@@ -21,6 +21,9 @@ svg{display:block;overflow:visible}
 #hud svg{width:64px;height:48px}
 #hud .gone{opacity:.22}
 #hats span{display:block}
+#inv{display:flex;gap:10px;margin-left:18px}
+#inv span{display:block;width:60px;height:60px}
+#inv svg{width:100%;height:100%}
 #back{width:56px;height:56px;border-radius:50%;background:#0004;padding:13px;margin-right:12px}
 #say{position:absolute;left:0;right:0;top:330px;margin:0;text-align:center;font-weight:400;font-size:110px;line-height:1;opacity:0;pointer-events:none}
 #say.show{animation:say 2.8s ease-out forwards}
@@ -56,11 +59,13 @@ svg{display:block;overflow:visible}
 </style></head><body>
 <div id="stage">
  <svg id="land" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+ <svg id="fixu" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
  <svg id="road" class="full" viewBox="0 0 1600 900" aria-hidden="true"><g id="curb" fill="none" stroke="#e6dfc4" stroke-linecap="round"/><g id="asph" fill="none" stroke="#575966" stroke-linecap="round"/><g id="dash" fill="none" stroke="#fff"/></svg>
+ <div id="ups"></div>
  <div id="house" class="sprite"><div></div></div>
  <div id="dozer" class="sprite"><div class="pop"><div class="flip"><div class="bob"></div></div></div></div>
  <div id="car" class="sprite" hidden><div class="bob"></div></div>
- <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></button><div id="hats" style="display:flex;gap:10px"></div></div>
+ <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></button><div id="hats" style="display:flex;gap:10px"></div><div id="inv"></div></div>
  <h2 id="say" class="out" aria-live="polite"></h2>
 
  <section id="title">
@@ -115,6 +120,20 @@ const PEBBLE=`<path d="M-20 14Q-26 0-12-8Q4-14 16-4Q24 8 12 16Q-4 22-20 14Z" fil
 const HOLE=`<ellipse rx="45" ry="37" fill="#9a6633" stroke-width="5" ${SW}/><ellipse cy="4" rx="35" ry="28" fill="#4a2a12"/><ellipse cy="10" rx="24" ry="17" fill="#1f1108"/><g fill="#7a4a24" stroke-width="3" ${SW}><circle cx="-44" cy="-26" r="6"/><circle cx="42" cy="-30" r="5"/><circle cx="46" cy="22" r="6"/></g>`;
 const DUCK=`<g stroke-width="3" ${SW}><path d="M-18 6Q-20-6-6-6Q4-8 8 0Q16 0 18-6Q22 10 6 14Q-14 16-18 6Z" fill="#ffd92e"/><circle cx="-8" cy="-12" r="8" fill="#ffd92e"/><path d="M-16-12L-24-10L-16-8Z" fill="#ff8a00"/></g><circle cx="-9" cy="-14" r="1.8" fill="${INK}"/>`;
 const CONE=`<path d="M-14 22L-4-22H4L14 22Z" fill="#ff7a1a" stroke-width="4" ${SW}/><path d="M-8 2H8" stroke="#fff" stroke-width="6"/><rect x="-20" y="20" width="40" height="8" rx="3" fill="#ff7a1a" stroke-width="4" ${SW}/>`;
+/* Power-ups: an icon on a shiny gold bubble, drawn in a −50…50 box */
+const BUB=`<circle r="47" fill="#fff6c2" stroke="#ffb400" stroke-width="7"/><path d="M-30-18A36 36 0 0 1-8-34" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`;
+const UPS={
+ bridge:{art:`<g stroke-width="4" ${SW}><rect x="-36" y="-4" width="72" height="24" rx="4" fill="#c98a4b"/><path d="M-36-22H36" stroke="#8a5a2b" stroke-width="7"/><path d="M-28-22V-4M0-22V-4M28-22V-4" stroke="#8a5a2b" stroke-width="6"/></g><path d="M-18-4V20M0-4V20M18-4V20" stroke="#8a5a2b" stroke-width="3"/>`,
+  got:'A bridge! Now you can cross the water.',use:'You built a bridge!',word:'Bridge!'},
+ dirt:{art:`<path d="M-38 22Q-24-22 0-24Q24-22 38 22Z" fill="#9a6633" stroke-width="4" ${SW}/><g fill="#6e4520"><circle cx="-12" cy="0" r="4"/><circle cx="10" cy="-10" r="3.5"/><circle cx="16" cy="10" r="4"/></g><path d="M-4-44L4-20" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M-2-22L12-18L6-4L-6-8Z" fill="#9aa0ad" stroke-width="3" ${SW}/>`,
+  got:'A pile of dirt! Now you can fill a hole.',use:'You filled the hole!',word:'Filled!'},
+ hammer:{art:`<g transform="rotate(-35)" stroke-width="4" ${SW}><rect x="-6" y="-12" width="12" height="52" rx="5" fill="#c98a4b"/><rect x="-28" y="-34" width="56" height="26" rx="6" fill="#9aa0ad"/><rect x="-28" y="-34" width="12" height="26" rx="4" fill="#c9ced8"/></g>`,
+  got:'A big hammer! Now you can smash a rock.',use:'Smash! The rock is gone!',word:'Smash!'},
+ hat:{art:`<g transform="translate(-34 -26) scale(1.06)"><path d="M8 38Q8 8 32 7Q56 8 56 38Z" fill="#ffc928" stroke-width="4" ${SW}/><path d="M32 9V36" stroke="#f0ae12" stroke-width="7"/><rect x="2" y="34" width="60" height="10" rx="5" fill="#f0ae12" stroke-width="4" ${SW}/></g>`,
+  got:'An extra hard hat!',word:'Hard hat!'}};
+const upSvg=k=>`<svg viewBox="-50 -50 100 100">${BUB}<g transform="scale(.8)">${UPS[k].art}</g></svg>`;
+/* Small seeded random, so a map redraws the same for the next builder */
+const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const mini=(c,r)=>{const s=60;let o=`<svg viewBox="-10 -10 ${c*s+20} ${r*s+20}">`;
  for(let y=0;y<r;y++)for(let x=0;x<c;x++)o+=`<rect x="${x*s+2}" y="${y*s+2}" width="${s-4}" height="${s-4}" rx="10" fill="${(x+y)%2?'#6cc757':'#7fd368'}"/>`;
  const m=r>>1;o+=`<path d="M${s/2} ${m*s+s/2}H${s*1.5}V${(m-1)*s+s/2}H${(c-1.5)*s}V${m*s+s/2}H${c*s-s/2}" fill="none" stroke="#575966" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -133,6 +152,9 @@ const sSplash=()=>{noise(0,.8,.45,4000,250);note(520,.05,.35,'sine',.28,140)};
 const sHole=()=>note(1100,0,1,'triangle',.25,130);
 const sHonk=()=>[0,.26].forEach(d=>{note(392,d,.2,'square',.07);note(494,d,.2,'square',.07)});
 const sPop=()=>note(500,0,.14,'triangle',.28,800);
+const sGot=()=>[784,988,1175,1568].forEach((f,i)=>note(f,i*.07,.16,'triangle',.25));
+const sSmash=()=>{noise(0,.5,.6,2500,200);note(110,0,.3,'square',.15,45)};
+const sBuild=()=>[0,.12,.24].forEach((d,i)=>{note(300+i*120,d,.1,'square',.08);noise(d,.08,.25,3000,800)});
 const sTick=()=>note(660,0,.08,'triangle',.22);
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
 const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
@@ -180,9 +202,9 @@ function gen(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size
 
 /* ---- Drawing ---- */
 const tf=(c,k=1)=>`translate(${cx(c)} ${cy(c)}) scale(${S.C/100*k})`;
-function drawLand(){const{cols,rows,C,ox,oy,g}=S;let o=`<rect width="1600" height="900" fill="#5fb84a"/><rect x="${ox-8}" y="${oy-8}" width="${cols*C+16}" height="${rows*C+16}" rx="${C*.25}" fill="#57ad43"/>`;
+function drawLand(){const{cols,rows,C,ox,oy,g}=S,rng=seeded(S.seed);let o=`<rect width="1600" height="900" fill="#5fb84a"/><rect x="${ox-8}" y="${oy-8}" width="${cols*C+16}" height="${rows*C+16}" rx="${C*.25}" fill="#57ad43"/>`;
  for(let i=0;i<g.length;i++){const c=at(i);o+=`<rect x="${ox+c.x*C+3}" y="${oy+c.y*C+3}" width="${C-6}" height="${C-6}" rx="${C*.16}" fill="${(c.x+c.y)%2?'#6cc757':'#78cf62'}"/>`;
-  if(!g[i]&&R()<.3){const x=ox+c.x*C+C*(.2+R()*.6),y=oy+c.y*C+C*(.2+R()*.6),s=C*.07;o+=`<path d="M${x-s} ${y}l${s*.6} ${-s*1.6}M${x} ${y}v${-s*2}M${x+s} ${y}l${-s*.6} ${-s*1.6}" stroke="#4e9e3c" stroke-width="${C*.03}" stroke-linecap="round"/>`}}
+  if(!g[i]&&rng()<.3){const x=ox+c.x*C+C*(.2+rng()*.6),y=oy+c.y*C+C*(.2+rng()*.6),s=C*.07;o+=`<path d="M${x-s} ${y}l${s*.6} ${-s*1.6}M${x} ${y}v${-s*2}M${x+s} ${y}l${-s*.6} ${-s*1.6}" stroke="#4e9e3c" stroke-width="${C*.03}" stroke-linecap="round"/>`}}
  /* Ponds: each water cell plus a bridge to each water neighbour, so a pond reads as one shape */
  const W=i=>g[i]==WATER;
  for(const[col,ins]of[['#1f7fcf',.03],['#49b2f5',.1]])for(let i=0;i<g.length;i++)if(W(i)){const c=at(i),x=ox+c.x*C,y=oy+c.y*C,e=C*ins;
@@ -194,7 +216,7 @@ function drawLand(){const{cols,rows,C,ox,oy,g}=S;let o=`<rect width="1600" heigh
  let duck=0;
  for(let i=0;i<g.length;i++){const c=at(i);
   if(g[i]==WATER){o+=`<path d="M${cx(c)-C*.22} ${cy(c)+C*.12}q${C*.11} ${-C*.08} ${C*.22} 0" fill="none" stroke="#bfe9ff" stroke-width="${C*.035}" stroke-linecap="round"/>`;if(!duck++)o+=`<g transform="${tf(c,.9)} translate(4 -6)">${DUCK}</g>`}
-  if(g[i]==ROCKT)o+=`<g transform="${tf(c,.95)}">${ROCK}</g>${R()<.5?`<g transform="${tf(c,.9)} translate(${any([-34,34])} 34)">${PEBBLE}</g>`:''}`;
+  if(g[i]==ROCKT)o+=`<g id="k${i}"><g transform="${tf(c,.95)}">${ROCK}</g>${rng()<.5?`<g transform="${tf(c,.9)} translate(${rng()<.5?-34:34} 34)">${PEBBLE}</g>`:''}</g>`;
   if(g[i]==PIT)o+=`<g transform="${tf(c,.9)}">${HOLE}</g>`}
  o+=`<g transform="translate(${ox-C*.2} ${cy(S.start)+C*.34}) scale(${C/100*.7})">${CONE}</g>`;
  $('land').innerHTML=o}
@@ -217,30 +239,59 @@ function puff(x,y,n=2){for(let i=0;i<n;i++){const p=document.createElement('div'
 function splash(c){for(let i=0;i<7;i++){const p=document.createElement('div'),a=-Math.PI*(.15+.7*i/6);p.className='drop';Object.assign(p.style,{left:cx(c)-9+'px',top:cy(c)-9+'px'});stage.append(p);
  p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*S.C*.8}px,${Math.sin(a)*S.C*.9}px)`,opacity:1,offset:.6},{transform:`translate(${Math.cos(a)*S.C}px,${Math.sin(a)*S.C*.4}px)`,opacity:0}],{duration:800,easing:'ease-out'}).onfinish=()=>p.remove()}}
 function confetti(){const cols=['#ffd92e','#e8364f','#2fc7a6','#fff','#8f5cf7','#ff8a00'];for(let i=0;i<40;i++){const b=document.createElement('div');b.className='bit';b.style.left=R()*1600+'px';b.style.background=any(cols);b.style.animationDelay=R()*1.2+'s';stage.append(b);setTimeout(()=>b.remove(),5000)}}
-function hats(){$('hats').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<S.hats?'':'gone'}">${HAT}</span>`).join('')}
+function hats(){$('hats').innerHTML=Array.from({length:Math.min(8,Math.max(5,S.hats))},(_,i)=>`<span class="${i<S.hats?'':'gone'}">${HAT}</span>`).join('')}
+
+function spawnUps(){$('ups').innerHTML='';S.ups=S.upsAt.map(({i,k},n)=>{const e=document.createElement('div'),c=at(i),w=S.C*.7;
+ e.className='sprite up';sizeOf(e,w,w);e.style.transform=`translate(${cx(c)-w/2}px,${cy(c)-w/2}px)`;e.innerHTML=`<div>${upSvg(k)}</div>`;$('ups').append(e);
+ e.firstChild.animate([{transform:'translateY(4%) scale(.95)'},{transform:'translateY(-6%) scale(1.04)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-n*230});
+ return{i,k,e}})}
+function inv(){$('inv').innerHTML=S.inv.map(k=>`<span>${upSvg(k)}</span>`).join('')}
+function grab(c){const u=S.ups.find(u=>u.i==id(c));if(!u)return;S.ups=S.ups.filter(x=>x!=u);sGot();
+ u.e.firstChild.getAnimations().forEach(a=>a.cancel());u.e.firstChild.animate([{transform:'none'},{transform:'scale(1.6)',opacity:1,offset:.4},{transform:'translateY(-60%) scale(.4)',opacity:0}],{duration:600,easing:'ease-out',fill:'forwards'}).onfinish=()=>u.e.remove();
+ if(u.k=='hat'){S.hats++;hats();$('hats').children[S.hats-1]?.animate([{transform:'scale(0)'},{transform:'scale(1.5)'},{transform:'none'}],{duration:500})}
+ else{S.inv.push(u.k);inv();$('inv').lastChild.animate([{transform:'scale(0)'},{transform:'scale(1.5)'},{transform:'none'}],{duration:500})}
+ say(UPS[u.k].word,UPS[u.k].got)}
+/* Use a held power-up on the obstacle at c, which becomes open ground */
+function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();S.g[id(c)]=GRASS;const C=S.C,x=cx(c),y=cy(c),fu=$('fixu');say(UPS[k].word,UPS[k].use);
+ if(k=='bridge'){sBuild();const w=C*.96,h=!!dx,pl=[-.3,-.1,.1,.3].map(f=>h?`<path d="M${x+f*C} ${y-w/2}V${y+w/2}"/>`:`<path d="M${x-w/2} ${y+f*C}H${x+w/2}"/>`).join('');
+  fu.insertAdjacentHTML('beforeend',`<rect x="${x-w/2}" y="${y-w/2}" width="${w}" height="${w}" rx="${C*.06}" fill="#c98a4b" stroke="${INK}" stroke-width="${C*.03}"/><g stroke="#8a5a2b" stroke-width="${C*.025}">${pl}</g><g fill="#6e4520" stroke="${INK}" stroke-width="${C*.02}">${[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>`<circle cx="${x+a*w*.42}" cy="${y+b*w*.42}" r="${C*.06}"/>`).join('')}</g>`)}
+ if(k=='dirt'){sBuild();puff(x,y,4);fu.insertAdjacentHTML('beforeend',`<ellipse cx="${x}" cy="${y}" rx="${C*.44}" ry="${C*.38}" fill="#9a6633"/><g fill="#6e4520"><circle cx="${x-C*.3}" cy="${y-C*.22}" r="${C*.04}"/><circle cx="${x+C*.3}" cy="${y+C*.24}" r="${C*.05}"/></g>`)}
+ if(k=='hammer'){sSmash();$('k'+id(c))?.remove();puff(x,y,5);fu.insertAdjacentHTML('beforeend',`<g transform="${tf(c,.6)}">${[[-50,-40],[50,40],[40,-50]].map(([a,b])=>`<g transform="translate(${a} ${b})">${PEBBLE}</g>`).join('')}</g>`)}}
 
 /* ---- Game ---- */
-function show(s){scene=s;$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';for(const e of[dz,$('house'),$('land'),$('road')])e.hidden=s=='title'}
+function show(s){scene=s;$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups')])e.hidden=s=='title'}
 function home(){clear();quiet();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
 function pick(i,speak=1){sel=(i+2)%2;SIZES.forEach((_,j)=>$('s'+j).classList.toggle('on',j==sel));if(speak){sTick();talk(SIZES[sel].name)}}
 function begin(i){const z=SIZES[i];S={size:z,cols:z.cols,rows:z.rows,level:1};S.C=Math.min(1600/(z.cols+1),900/(z.rows+1));S.ox=(1600-S.C*z.cols)/2;S.oy=(900-S.C*z.rows)/2;
  sizeOf(dz,S.C*1.1,S.C*.92);sizeOf($('car'),S.C*.95,S.C*.67);sizeOf($('house'),S.C*1.1,S.C*1.1);newLevel()}
-function newLevel(){Object.assign(S,gen());drawLand();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
-function newTurn(again){clear();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
+/* Power-ups that help with this map's obstacles, on squares you can reach without them */
+function placeUps(){const{g,start,goal}=S,n=S.size==SIZES[0]?2:3,d=new Array(g.length).fill(-1),q=[start],ok=[];d[id(start)]=0;
+ while(q.length){const c=q.shift();for(const m of nbrs(c))if(!g[id(m)]&&d[id(m)]<0){d[id(m)]=d[id(c)]+1;q.push(m)}}
+ d.forEach((v,i)=>{if(v>=2&&i!=id(goal))ok.push(i)});
+ const kinds=[g.includes(WATER)&&'bridge',g.includes(PIT)&&'dirt',g.includes(ROCKT)&&'hammer','hat'].filter(Boolean).sort(()=>R()-.5);
+ S.upsAt=[];for(let i=0;i<n&&ok.length;i++){const j=ok.splice(ri(ok.length),1)[0];S.upsAt.push({i:j,k:kinds[i%kinds.length]})}}
+function newLevel(){Object.assign(S,gen());S.base=S.g.slice();S.seed=ri(1e9);placeUps();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
+function newTurn(again){clear();S.g=S.base.slice();drawLand();$('fixu').innerHTML='';S.inv=[];inv();spawnUps();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
  const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean);
- after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')));
+ after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')+(S.ups.length?' Grab the golden bubbles to help you!':'')));
  $('house').firstChild.classList.remove('look');void $('house').offsetWidth;$('house').firstChild.classList.add('look')}
 const MOVE=240;
+const FIX={[ROCKT]:'hammer',[WATER]:'bridge',[PIT]:'dirt'};
 function drive([dx,dy]){if(busy){queued=[dx,dy];return}
  lastIn=performance.now();face(dx);const from=S.pos,to={x:from.x+dx,y:from.y+dy};
  if(!inside(to))return bump(dx,dy,0);
- const t=S.g[id(to)];
+ let t=S.g[id(to)];
+ if(FIX[t]&&S.inv.includes(FIX[t])){
+  if(t==ROCKT){busy=1;const k=S.C*.18;pop.animate([{transform:'none'},{transform:`translate(${dx*k}px,${dy*k}px)`},{transform:'none'}],{duration:220,iterations:2});
+   after(440,()=>{use('hammer',to,dx,dy);busy=0;drive([dx,dy])});return}
+  use(FIX[t],to,dx,dy);t=GRASS}
  if(t==ROCKT)return bump(dx,dy,1);
  busy=1;sMove();puff(cx(from)-dx*S.C*.4,cy(from)+S.C*.3-dy*S.C*.2);
  dz.animate([{transform:dzT(from)},{transform:dzT(to)}],{duration:MOVE,easing:'ease-in-out'});dz.style.transform=dzT(to);
  after(MOVE,()=>{if(t==WATER||t==PIT)return fall(t,from,to);
   addRoad(from,to);S.pos=to;
   if(to.x==S.goal.x&&to.y==S.goal.y)return win();
+  grab(to);
   busy=0;if(queued){const q=queued;queued=null;drive(q)}})}
 function bump(dx,dy,rock){busy=1;sBump();const k=S.C*.14;
  pop.animate([{transform:'none'},{transform:`translate(${dx*k}px,${dy*k}px)`},{transform:`translate(${-dx*k*.4}px,${-dy*k*.4}px)`},{transform:'none'}],{duration:260});

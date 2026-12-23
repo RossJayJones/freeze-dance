@@ -11,6 +11,15 @@ remote: arrow keys and one OK button.
 - Each builder has 5 hard hats. When they run out, the turn ends with
   "Great try!" and the next builder starts the same map.
 - Reach the house and a car drives along your new road. Then comes a new map.
+- Golden bubbles are power-ups. Drive over one to collect it; it waits in
+  the top bar and is used by itself when you need it:
+  - **Bridge**: drive into water and you build a bridge instead of splashing.
+  - **Dirt pile**: drive into a hole and you fill it in.
+  - **Big hammer**: bump a rock and you smash it, then drive through.
+  - **Hard hat**: one more hat.
+
+  Each map offers power-ups that suit its obstacles (two on Little, three on
+  Big), always reachable without help. The next builder gets them all back.
 
 Two sizes: **Little road** (9×5 squares, few obstacles, no traps at first) and
 **Big road** (12×6 squares, with traps from the start). Every map is random,
