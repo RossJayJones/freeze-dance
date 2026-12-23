@@ -46,10 +46,13 @@ h1{margin:0;font-weight:400;font-size:clamp(36px,8vh,84px);line-height:1.05}
 #cards span{font-size:clamp(20px,4.4vh,44px);padding:.12em .7em;border-radius:99px}
 #cards .on span{background:#fff;color:var(--ink)}
 .tip{margin:1.4vh 0 0;font-size:clamp(14px,2.3vh,21px);text-shadow:0 2px 0 #0004}
-#tunes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:1.2vh}
-#tunes button{min-height:44px;padding:0 20px;border-radius:99px;background:#0004;font-size:18px}
-#tunes form{display:flex;gap:8px;flex:0 1 460px}
-#link{flex:1;min-height:44px;border:0;border-radius:99px;padding:0 18px;font:16px system-ui,sans-serif;background:#fff;color:var(--ink)}
+#tunes{display:flex;flex-wrap:wrap;gap:clamp(8px,1.4vw,22px);justify-content:center;margin-top:2.6vh}
+#tunes button{width:clamp(110px,12vw,210px);padding:6px 6px 4px;border-radius:18px;background:#0003;opacity:.8;transition:transform .2s,opacity .2s,background .2s,box-shadow .2s}
+#tunes img,#tunes svg{width:100%;aspect-ratio:16/9;border-radius:12px;object-fit:cover;background:#0003}
+#tunes span{display:block;font-size:clamp(14px,2.2vh,22px);padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tunes .on{opacity:1;background:#fff;color:var(--ink)}
+.row1 #tunes .on{transform:scale(1.1);box-shadow:0 0 0 5px var(--ink),0 0 0 10px #fff}
+.row1 #cards .on{opacity:.8}
 #msg{margin:8px 0 0;font:16px/1.3 system-ui,sans-serif;min-height:1.3em}
 #tvbox{position:fixed;left:2.5vw;bottom:9vh;width:max(360px,27vw);aspect-ratio:16/9;visibility:hidden;background:#000;z-index:2}
 #tvbox iframe{width:100%;height:100%;border:0;display:block}
@@ -58,14 +61,13 @@ h1{margin:0;font-weight:400;font-size:clamp(36px,8vh,84px);line-height:1.05}
 .tv #say,.ice.tv #say{font-size:min(10vh,6.5vw)}
 .tv #icicles{height:9vh}
 @media(max-width:900px){#tvbox{left:50%;bottom:auto;top:22vh;transform:translateX(-50%);width:min(360px,92vw);min-height:200px}.tv #hero{left:50%;width:38vh;height:38vh}}
-#tunes button:hover{background:#0006}
 @media(max-width:620px){#cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
 </style>
 <main id="pick">
 <h1 class="out">Freeze dance</h1>
 <div id="cards"></div>
-<div><p class="tip">Arrow keys choose, Enter is OK. Or just tap.</p>
-<div id="tunes"><form id="yt"><input id="link" aria-label="YouTube link" placeholder="Paste a YouTube link" autocomplete="off"><button class="own">Use video</button></form><button id="add" class="own">Add our music</button><button id="drop" class="own" hidden>Use built-in tunes</button></div>
+<div><p class="tip">Arrows choose, OK to play. Press down to pick the music.</p>
+<div id="tunes" role="group" aria-label="Music"></div>
 <input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple hidden><p id="msg" role="status"></p></div>
 </main>
 
@@ -186,7 +188,7 @@ const st=n=>2**(n/12);
 /* Chords as [bass root, close voicing], in semitones from the character's key */
 const CHORD={I:[0,[0,4,7]],IV:[5,[0,5,9]],V:[-5,[-1,2,7]],vi:[-3,[0,4,9]]};
 const SONG=10; /* bars: 8 of groove, then 2 of build before the drop */
-function music(){hush();bpm=hero.bpm;t0=performance.now();if(yt){wantPlay=1;if(ytReady)yp.playVideo();return}if(songs.length)return playSong();if(!ac)return;
+function music(){hush();bpm=hero.bpm;t0=performance.now();if(yt){wantPlay=1;if(ytReady)yp.playVideo();return}if(tune=='files'&&songs.length)return playSong();if(!ac)return;
  const h=hero,prog=h.chords.split(' ').map(k=>CHORD[k]),step=15/bpm,s0=ac.currentTime+.05,loud=h.wave=='sine'||h.wave=='triangle'?.26:.08;
  bus=ac.createGain();bus.gain.value=.55;bus.connect(ac.destination);
  const duck=ac.createGain();duck.connect(bus);  /* pads and bass pump against the kick */
@@ -214,7 +216,7 @@ function music(){hush();bpm=hero.bpm;t0=performance.now();if(yt){wantPlay=1;if(y
   n++}};
  fill();loop=setInterval(fill,60)}
 function hush(){wantPlay=0;if(ytReady)yp.pauseVideo();el.pause();clearInterval(loop);if(bus){bus.gain.value=0;bus.disconnect();bus=null}}
-const dip=()=>{if(songs.length){el.volume=.06;after(750,()=>el.volume=.8)}else if(bus){const g=bus.gain,t=ac.currentTime;g.setValueAtTime(.55,t);g.linearRampToValueAtTime(.04,t+.12);g.setValueAtTime(.04,t+.75);g.linearRampToValueAtTime(.55,t+.9)}};
+const dip=()=>{if(tune=='files'&&songs.length){el.volume=.06;after(750,()=>el.volume=.8)}else if(bus){const g=bus.gain,t=ac.currentTime;g.setValueAtTime(.55,t);g.linearRampToValueAtTime(.04,t+.12);g.setValueAtTime(.04,t+.75);g.linearRampToValueAtTime(.55,t+.9)}};
 const fx=(list,type='sine',v=.22)=>{if(ac)list.forEach(([f,d,l=.18,s])=>note(f,ac.currentTime+d,l,type,v,ac.destination,s))};
 const sIce=()=>fx([[2100,0,.5],[1580,.07,.5],[1190,.14,.7]]),sGiggle=()=>fx([[620,0,.1,880],[700,.14,.1,980],[620,.28,.1,880],[760,.42,.16,1100]],'triangle',.35),sTick=()=>fx([[660,0,.08]],'triangle',.25),sWin=()=>fx([[523,0,.2],[659,.14,.2],[784,.28,.2],[1047,.42,.7]],'triangle',.35);
 /* In the Android TV app the page has no speechSynthesis, so the app lends its own voice */
@@ -223,29 +225,31 @@ const talk=t=>{try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new
 const quiet=()=>{try{TV?TV.stop():speechSynthesis.cancel()}catch{}};
 
 /* ---- Your own songs: kept in this browser only ---- */
-const el=new Audio();let songs=[],at=0,url='';
+const el=new Audio();let songs=[],at=0,url='',tune='built';
 const db=f=>{try{const q=indexedDB.open('freeze-dance',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{try{f(q.result.transaction('s','readwrite').objectStore('s'))}catch{}}}catch{}};
-const label=m=>{$('add').textContent=m||(songs.length?`Our music: ${songs.length} song${songs.length>1?'s':''} (change)`:'Add our music');$('drop').hidden=!songs.length&&!yt};
+const label=()=>{const e=$('t'+(TUNES.length-1))?.lastChild;if(e)e.textContent=songs.length?`Our music (${songs.length})`:'Our music'};
 const load=i=>{at=i%songs.length;URL.revokeObjectURL(url);el.src=url=URL.createObjectURL(songs[at])};
 const setSongs=(a,keep)=>{songs=a;el.pause();if(a.length)load(R()*a.length|0);label();if(keep)db(o=>a.length?o.put(a,'songs'):o.delete('songs'))};
 const playSong=()=>{el.volume=.8;el.play().catch(()=>{})};
 el.onended=()=>{load(at+1);if(scene=='dance')playSong()};
-el.onerror=()=>{if(!songs.length)return;songs=songs.filter((_,i)=>i!=at);if(songs.length){load(at);if(scene=='dance')playSong()}else if(scene=='dance')music();label(songs.length?'':'Those files would not play. Try others')};
-$('add').onclick=()=>$('files').click();
-$('files').onchange=e=>{const a=[...e.target.files];e.target.value='';if(a.length){yt='';try{delete localStorage.fdv}catch{}msg('');setSongs(a,1)}$('add').blur()};
-$('drop').onclick=()=>{yt='';msg('');$('link').value='';try{delete localStorage.fdv}catch{}setSongs([],1);$('drop').blur()};
+el.onerror=()=>{if(!songs.length)return;songs=songs.filter((_,i)=>i!=at);if(songs.length){load(at);if(scene=='dance')playSong()}else if(scene=='dance')music();label();if(!songs.length)msg('Those files would not play. Try others')};
+$('files').onchange=e=>{const a=[...e.target.files];e.target.value='';if(a.length){msg('');setSongs(a,1);pickTune(TUNES.length-1,0)}};
 db(o=>{const q=o.get('songs');q.onsuccess=()=>q.result?.length&&!songs.length&&setSongs(q.result)});
 
-/* ---- YouTube: official embedded player, always visible while it plays ---- */
+/* ---- YouTube: official embedded player, always visible while it plays.
+   The videos to choose from. Add one here (its id is the 11 letters after youtu.be/)
+   and it shows up in the music row. The owner must allow it to play on other sites. ---- */
+const VIDEOS=[
+ {id:'3eudRQs6ukY',name:'Do Re Mi'},
+ {id:'x37dqFWm3PI',name:'Melody'}
+];
 let yt='',yp,ytReady=0,arm=null,wantPlay=0;
-const vid=t=>(t.match(/(?:[?&]v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||t.trim().match(/^([\w-]{11})$/)||[])[1];
 const msg=t=>$('msg').textContent=t;
 const go=()=>{const f=arm;arm=null;f?.()};
-const noVideo=t=>{yt='';msg(t);label();tvc();if(scene=='dance'){music();go()}};
-const WHY={2:'That link looks wrong.',5:'YouTube could not play that video here.',100:'That video is private or gone.',101:'The owner does not allow that video on other pages. Try another.',150:'The owner does not allow that video on other pages. Try another.',153:'YouTube needs a web address. Open this through localhost, not as a file.'};
-function setVideo(t){const id=vid(t);if(!id)return msg('That does not look like a YouTube video link.');
- if(location.protocol=='file:')return msg(WHY[153]);
- yt=id;msg('Video ready.');$('link').value=t;label();try{localStorage.fdv=t}catch{}
+const noVideo=t=>{yt='';msg(t);pickTune(0,0);tvc();if(scene=='dance'){music();go()}};
+const WHY={2:'That video id looks wrong.',5:'YouTube could not play that video here.',100:'That video is private or gone.',101:'The owner does not allow that video on other pages. Try another.',150:'The owner does not allow that video on other pages. Try another.',153:'YouTube needs a web address. Open this through localhost, not as a file.'};
+function setVideo(id){if(location.protocol=='file:'){msg(WHY[153]);return pickTune(0,0)}
+ yt=id;msg('');
  if(yp){if(ytReady)yp.cueVideoById(id);return}
  const make=()=>{yp=new YT.Player('ytp',{videoId:id,playerVars:{rel:0,playsinline:1,origin:location.origin},events:{
   onReady:()=>{ytReady=1;if(yt!=id)yp.cueVideoById(yt);if(wantPlay)yp.playVideo()},
@@ -253,13 +257,12 @@ function setVideo(t){const id=vid(t);if(!id)return msg('That does not look like 
   onError:e=>noVideo(WHY[e.data]||'That video would not play.')}})};
  window.onYouTubeIframeAPIReady=make;const j=document.createElement('script');j.src='https://www.youtube.com/iframe_api';j.onerror=()=>noVideo('Could not reach YouTube. Check the connection.');document.head.append(j)}
 const tvc=()=>document.body.classList.toggle('tv',!!yt&&(scene=='dance'||scene=='freeze'));
-$('yt').onsubmit=e=>{e.preventDefault();setVideo($('link').value);document.activeElement.blur()};
 /* A click on the video moves the keyboard into it, so take it back */
 addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus()}},150));
 
 /* ---- Game ---- */
 const ROUNDS=7;
-let hero=CH[0],sel=0,mode=0,scene='pick',round=0,move=MOVES[0],pose=POSES[0],rig,wob=0,since=0,timers=[],bag=[];
+let hero=CH[0],sel=0,row=0,ti=0,mode=0,scene='pick',round=0,move=MOVES[0],pose=POSES[0],rig,wob=0,since=0,timers=[],bag=[];
 try{sel=Math.min(3,Math.max(0,+localStorage.fd||0))}catch{}
 const after=(ms,f)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]};
 const say=(t,loud=1)=>{$('say').textContent=t;if(loud)talk(t)};
@@ -268,15 +271,26 @@ const paint=()=>{document.body.style.setProperty('--bg',hero.bg);document.body.s
 const draws=(a,k)=>{if(!bag[k]?.length)bag[k]=[...a].sort(()=>R()-.5);return bag[k].pop()};
 
 $('cards').innerHTML=CH.map((c,i)=>`<button id="c${i}"><svg viewBox="-10 -8 260 300" aria-hidden="true"></svg><span>${c.name}</span></button>`).join('');
+/* The music row: built-in tunes, the videos above, then your own files */
+const NOTE='<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#ffd92e"/><path d="M66 64V26l40-8v38" fill="none" stroke="#1c1b3a" stroke-width="7" stroke-linejoin="round"/><ellipse cx="58" cy="64" rx="11" ry="8" fill="#1c1b3a"/><ellipse cx="98" cy="56" rx="11" ry="8" fill="#1c1b3a"/></svg>';
+const FOLDER='<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#2fc7a6"/><path d="M48 26h22l6 7h36v34H48z" fill="#fff"/><path d="M78 60V42l16-3v17" fill="none" stroke="#1c1b3a" stroke-width="4"/><circle cx="74" cy="60" r="5" fill="#1c1b3a"/><circle cx="90" cy="56" r="5" fill="#1c1b3a"/></svg>';
+const TUNES=[{k:'built',name:'Party tunes',pic:NOTE},...VIDEOS.map(v=>({k:v.id,name:v.name,pic:`<img alt="" src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg">`})),{k:'files',name:'Our music',pic:FOLDER}];
+$('tunes').innerHTML=TUNES.map((t,i)=>`<button id="t${i}">${t.pic}<span>${t.name}</span></button>`).join('');
 const rigs=CH.map((c,i)=>new Rig($('c'+i).firstChild,c));let mrig;
 $('ici').setAttribute('d','M0 0H1600V40'+Array.from({length:20},(_,i)=>{const x=1600-i*80;return`Q${x-28} 50 ${x-40} ${90+((i*67)%100)}Q${x-52} 50 ${x-80} 40`}).join('')+'Z');
 $('stars').innerHTML=Array.from({length:40},(_,i)=>`<circle cx="${(i*397)%1600}" cy="${(i*173)%600}" r="${2+i%3}"/>`).join('');
 $('star').innerHTML=Array(ROUNDS).fill('<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.9 7.5.9-5.5 5.2 1.4 7.4L12 18.2l-6.600 3.700 1.400-7.400L1.300 9.300l7.500-.9z"/></svg>').join('');
 
 function choose(i,loud=1){sel=(i+4)%4;hero=CH[sel];paint();CH.forEach((_,j)=>$('c'+j).classList.toggle('on',j==sel));try{localStorage.fd=sel}catch{}if(loud){sTick();talk(hero.name)}}
+function setRow(r){row=r;$('pick').classList.toggle('row1',!!r)}
+/* Choosing a tile is choosing the music. "Our music" with no songs yet plays the built-in tunes. */
+function pickTune(i,loud=1){ti=(i+TUNES.length)%TUNES.length;const t=TUNES[ti];tune=t.k=='built'||t.k=='files'?t.k:'video';
+ TUNES.forEach((_,j)=>$('t'+j).classList.toggle('on',j==ti));try{localStorage.fdm=t.k}catch{}
+ if(tune=='video'){if(yt!=t.k)setVideo(t.k)}else yt='';
+ if(loud){sTick();talk(t.k=='files'&&!songs.length?'Grown-ups: press OK to add music':t.name)}}
 function setMode(i,loud=1){mode=i;$('m0').classList.toggle('on',!i);$('m1').classList.toggle('on',!!i);if(loud){sTick();talk(i?'I am the DJ':'Surprise me')}}
 function show(s){clear();arm=null;scene=s;$('pick').hidden=s!='pick';$('mode').hidden=s!='mode';$('play').hidden=s=='pick'||s=='mode';$('back').hidden=s=='pick';tvc()}
-function home(){hush();quiet();look('');show('pick');choose(sel,0)}
+function home(){hush();quiet();look('');show('pick');setRow(0);choose(sel,0)}
 function modes(){show('mode');mrig=new Rig($('mpic'),hero);setMode(0,0);talk('Who stops the music?')}
 function start(){round=0;bag=[];wob=0;rig=new Rig($('hero'),hero,1);dance()}
 function stars(){[...$('star').children].forEach((e,i)=>e.classList.toggle('got',i<round))}
@@ -302,21 +316,28 @@ function finale(){show('bow');look('');stars();sWin();say('You did it! Take a bo
  after(6500,()=>{show('sleep');look('night');rig.shut(true);say('Good night, '+hero.name);$('hint').textContent='Press OK to play again';fx([[523,.2,.6],[440,.7,.6],[392,1.2,.6],[330,1.7,1.2]],'sine',.2)})}
 
 function ok(){audio();const t=performance.now()-since;
- if(scene=='pick')return modes();
+ if(scene=='pick')return row&&TUNES[ti].k=='files'?$('files').click():modes();
  if(scene=='mode')return start();
  if(scene=='dance'&&mode&&t>700)return freeze();
  if(scene=='freeze'&&t>700)return mode?thaw():wobble();
  if(scene=='sleep'&&t>1500)home()}
+/* Pick screen: the characters on top, the music row below. Up and down move between them. */
+function pickMove(d){const narrow=innerWidth<=620;
+ if(Math.abs(d)==1)return row?pickTune(ti+d):choose(sel+d);
+ if(row)return d<0&&(setRow(0),sTick(),talk(hero.name));
+ if(narrow&&(d<0?sel>=2:sel<2))return choose(sel+d);
+ if(d>0){setRow(1);pickTune(ti)}}
 const back=()=>scene=='mode'?home():scene!='pick'&&home();
 /* The TV app asks this when the remote's Back is pressed: false means leave the app */
 window.fdBack=()=>{if(scene=='pick')return false;back();return true};
 addEventListener('keydown',e=>{const k=e.key;if(e.target.tagName=='INPUT')return;
- if(document.activeElement?.matches('#back,.own')&&(k=='Enter'||k==' '))return;
+ if(document.activeElement?.id=='back'&&(k=='Enter'||k==' '))return;
  const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[k];
- if(d){e.preventDefault();audio();document.activeElement?.blur();if(scene=='pick')choose(sel+(innerWidth>620?Math.sign(d):d));else if(scene=='mode')setMode(d>0?1:0)}
+ if(d){e.preventDefault();audio();document.activeElement?.blur();if(scene=='pick')pickMove(d);else if(scene=='mode')setMode(d>0?1:0)}
  else if(k=='Enter'||k==' '){e.preventDefault();if(!e.repeat)ok()}
  else if(k=='Escape'||k=='Backspace'||k=='GoBack'){e.preventDefault();back()}});
-CH.forEach((_,i)=>{const b=$('c'+i);b.onclick=()=>{audio();b.blur();choose(i,0);modes()};b.onfocus=()=>choose(i,0)});
+CH.forEach((_,i)=>{const b=$('c'+i);b.onclick=()=>{audio();b.blur();setRow(0);choose(i,0);modes()};b.onfocus=()=>{setRow(0);choose(i,0)}});
+TUNES.forEach((t,i)=>{const b=$('t'+i);b.onclick=()=>{audio();b.blur();setRow(1);pickTune(i,0);if(t.k=='files')$('files').click()};b.onfocus=()=>{setRow(1);pickTune(i,0)}});
 [0,1].forEach(i=>{const b=$('m'+i);b.onclick=()=>{audio();b.blur();setMode(i,0);start()};b.onfocus=()=>setMode(i,0)});
 $('play').onclick=ok;$('back').onclick=()=>{$('back').blur();back()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene!='pick')home()});
@@ -333,7 +354,7 @@ function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;const idle=n/1000*
   else{p={L:25,R:25,t:80,y:-14+3*sin(s*1.6)};k=4}
   rig.to(p,dt,k)}
  requestAnimationFrame(frame)}
-try{localStorage.fdv&&setVideo(localStorage.fdv)}catch{}
+{let k='built';try{k=localStorage.fdm||k}catch{}pickTune(Math.max(0,TUNES.findIndex(t=>t.k==k)),0);label()}
 choose(sel,0);requestAnimationFrame(frame);
 }
 </script>
