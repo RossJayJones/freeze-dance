@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Road builder</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c1b3a;--grass:#5fb84a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--grass);color:#fff;font:28px/1.2 "Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+svg{display:block;overflow:visible}
+[hidden]{display:none!important}
+.out{-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden}
+.full{position:absolute;left:0;top:0;width:1600px;height:900px}
+.sprite{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+.sprite div,.sprite svg{width:100%;height:100%}
+.flip{transition:transform .15s}
+#hud{position:absolute;left:16px;top:12px;height:60px;display:flex;gap:10px;align-items:center}
+#hud svg{width:64px;height:48px}
+#hud .gone{opacity:.22}
+#hats span{display:block}
+#back{width:56px;height:56px;border-radius:50%;background:#0004;padding:13px;margin-right:12px}
+#say{position:absolute;left:0;right:0;top:330px;margin:0;text-align:center;font-weight:400;font-size:110px;line-height:1;opacity:0;pointer-events:none}
+#say.show{animation:say 2.8s ease-out forwards}
+@keyframes say{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.08)}16%{transform:none}80%{opacity:1}100%{opacity:0}}
+.puff{position:absolute;border-radius:50%;background:#e9dcc0;pointer-events:none;animation:puff .6s ease-out forwards}
+@keyframes puff{from{transform:scale(.4);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.drop{position:absolute;width:18px;height:18px;border-radius:50%;background:#bfe9ff;border:3px solid var(--ink);pointer-events:none}
+.bit{position:absolute;top:-30px;width:16px;height:24px;border-radius:3px;animation:fall 3.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(1000px) rotate(900deg)}}
+.hop{animation:hop .5s ease-out 3}
+@keyframes hop{50%{transform:translateY(-18%) scale(1.06)}}
+.look{animation:look 1s ease-in-out 4}
+@keyframes look{50%{transform:scale(1.25)}}
+
+#title{position:absolute;inset:0;text-align:center}
+#title h1{position:absolute;left:0;right:0;top:40px;margin:0;font-weight:400;font-size:130px;line-height:1}
+#sizes{position:absolute;left:0;right:0;top:250px;display:flex;justify-content:center;gap:90px}
+#sizes button{width:500px;height:430px;border-radius:44px;background:#0003;padding:26px 30px 18px;display:grid;grid-template-rows:1fr auto;justify-items:center;transform:scale(.88);opacity:.8;transition:transform .2s,opacity .2s,background .2s,box-shadow .2s}
+#sizes button.on{transform:none;opacity:1;background:#fff;color:var(--ink);box-shadow:0 0 0 10px var(--ink),0 0 0 20px #ffd92e}
+#sizes svg{width:100%;height:100%}
+#sizes span{font-size:58px;margin-top:10px}
+#tip{position:absolute;left:0;right:0;top:755px;margin:0;font-size:30px;text-shadow:0 2px 0 #0004}
+#tdoz{position:absolute;left:40px;top:690px;width:230px;height:192px}
+
+#panel{position:absolute;left:300px;top:150px;width:1000px;height:600px;border-radius:50px;background:#fff;color:var(--ink);text-align:center;padding:30px;box-shadow:0 0 0 12px var(--ink),0 20px 0 12px #0003}
+#panel.in{animation:pin .45s cubic-bezier(.2,1.5,.5,1)}
+@keyframes pin{from{transform:scale(.3);opacity:0}}
+#panel h2{margin:0;font-weight:400;font-size:120px;line-height:1.05}
+#ppic{height:250px;margin:14px auto}
+#ppic svg{height:100%;margin:auto}
+#pok{display:inline-block;margin-top:10px;padding:14px 60px;border-radius:99px;background:#ffd92e;font-size:60px;box-shadow:0 0 0 8px var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#say{opacity:1}}
+</style></head><body>
+<div id="stage">
+ <svg id="land" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+ <svg id="road" class="full" viewBox="0 0 1600 900" aria-hidden="true"><g id="curb" fill="none" stroke="#e6dfc4" stroke-linecap="round"/><g id="asph" fill="none" stroke="#575966" stroke-linecap="round"/><g id="dash" fill="none" stroke="#fff"/></svg>
+ <div id="house" class="sprite"><div></div></div>
+ <div id="dozer" class="sprite"><div class="pop"><div class="flip"><div class="bob"></div></div></div></div>
+ <div id="car" class="sprite" hidden><div class="bob"></div></div>
+ <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></button><div id="hats" style="display:flex;gap:10px"></div></div>
+ <h2 id="say" class="out" aria-live="polite"></h2>
+
+ <section id="title">
+  <svg class="full" viewBox="0 0 1600 900" aria-hidden="true"><rect width="1600" height="900" fill="#7cc8f5"/><circle cx="1420" cy="130" r="70" fill="#ffe36e"/><path d="M0 560Q300 470 640 540T1600 500V900H0Z" fill="#6cc757"/><path d="M0 640Q420 580 900 650T1600 620V900H0Z" fill="#5fb84a"/><rect y="830" width="1600" height="70" fill="#575966"/><path d="M0 865H1600" stroke="#fff" stroke-width="6" stroke-dasharray="40 34"/></svg>
+  <h1 class="out">Road builder</h1>
+  <div id="sizes"><button id="s0"></button><button id="s1"></button></div>
+  <p id="tip">Arrows choose, OK to play</p>
+  <div id="tdoz" class="sprite"><div class="bob"></div></div>
+ </section>
+
+ <section id="panel" hidden><h2></h2><div id="ppic"></div><span id="pok"></span></section>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,ri=n=>R()*n|0,any=a=>a[ri(a.length)];
+const INK='#1c1b3a',SW=`stroke="${INK}" stroke-linejoin="round"`;
+
+/* ---- Fit the 1600×900 stage to the screen ---- */
+const stage=$('stage');let scale=1;
+const fit=()=>{scale=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(${(innerWidth-1600*scale)/2}px,${(innerHeight-900*scale)/2}px) scale(${scale})`};
+addEventListener('resize',fit);fit();
+
+/* ---- Art ---- */
+const DOZER=`<svg viewBox="0 0 120 100"><ellipse cx="56" cy="93" rx="50" ry="6" fill="#0003"/>
+<path d="M78 62L98 66" stroke="#4a4a5a" stroke-width="8" stroke-linecap="round"/>
+<path d="M92 40Q114 50 110 90H94Q100 62 88 46Z" fill="#c9ced8" stroke-width="4" ${SW}/>
+<rect x="8" y="66" width="82" height="26" rx="13" fill="#3a3a4a" stroke-width="4" ${SW}/>
+<g fill="#9aa0ad"><circle cx="22" cy="79" r="7"/><circle cx="49" cy="79" r="7"/><circle cx="76" cy="79" r="7"/></g>
+<rect x="64" y="22" width="8" height="26" rx="2" fill="#4a4a5a" stroke-width="3" ${SW}/>
+<rect x="12" y="44" width="72" height="26" rx="7" fill="#ffc928" stroke-width="4" ${SW}/>
+<path d="M18 48V18Q18 12 24 12H50Q56 12 56 18V48Z" fill="#ffc928" stroke-width="4" ${SW}/>
+<rect x="24" y="18" width="26" height="20" rx="4" fill="#bfe9ff" stroke-width="3" ${SW}/>
+<circle cx="37" cy="31" r="6" fill="#f2c29b"/><path d="M30 28Q37 18 44 28Z" fill="#ff8a00"/><circle cx="40" cy="31" r="1.5" fill="${INK}"/>
+<path d="M20 57H78" stroke="#f0ae12" stroke-width="5" stroke-linecap="round"/></svg>`;
+const CAR=`<svg viewBox="0 0 100 70"><ellipse cx="50" cy="64" rx="44" ry="5" fill="#0003"/>
+<path d="M6 52V38Q6 32 14 31L28 30L38 16Q41 12 46 12H66Q71 12 74 17L82 30Q94 31 94 40V52Z" fill="#e8364f" stroke-width="4" ${SW}/>
+<path d="M36 30L44 18H55V30Z" fill="#bfe9ff" stroke-width="3" ${SW}/><path d="M60 18H66L74 30H60Z" fill="#bfe9ff" stroke-width="3" ${SW}/>
+<g stroke-width="4" ${SW}><circle cx="27" cy="53" r="10" fill="#3a3a4a"/><circle cx="74" cy="53" r="10" fill="#3a3a4a"/></g>
+<circle cx="27" cy="53" r="4" fill="#ddd"/><circle cx="74" cy="53" r="4" fill="#ddd"/><circle cx="90" cy="39" r="3.5" fill="#ffe9a8"/></svg>`;
+const HOUSE=`<svg viewBox="-55 -60 110 110"><ellipse cy="44" rx="48" ry="7" fill="#0003"/>
+<rect x="18" y="-46" width="12" height="26" fill="#a0522d" stroke-width="4" ${SW}/>
+<rect x="-36" y="-8" width="72" height="50" rx="4" fill="#ff9a66" stroke-width="5" ${SW}/>
+<path d="M-48-4L0-46L48-4Z" fill="#e8364f" stroke-width="5" ${SW}/>
+<rect x="-10" y="14" width="20" height="28" fill="#7a4a24" stroke-width="4" ${SW}/>
+<rect x="-30" y="4" width="14" height="14" fill="#ffe9a8" stroke-width="3" ${SW}/><rect x="16" y="4" width="14" height="14" fill="#ffe9a8" stroke-width="3" ${SW}/></svg>`;
+const HAT=`<svg viewBox="0 0 64 48"><path d="M8 38Q8 8 32 7Q56 8 56 38Z" fill="#ffc928" stroke-width="4" ${SW}/><path d="M32 9V36" stroke="#f0ae12" stroke-width="7"/><rect x="2" y="34" width="60" height="10" rx="5" fill="#f0ae12" stroke-width="4" ${SW}/></svg>`;
+/* Obstacles, drawn in a −50…50 box and scaled to the cell */
+const ROCK=`<ellipse cy="32" rx="42" ry="10" fill="#0002"/><path d="M-38 30Q-48 4-26-16Q-12-38 12-32Q38-26 42 2Q46 26 30 34Q0 42-38 30Z" fill="#9aa0ad" stroke-width="5" ${SW}/><path d="M-22-12Q-8-28 10-24" fill="none" stroke="#dde1e8" stroke-width="7" stroke-linecap="round"/><path d="M2 10Q18 4 28 16" fill="none" stroke="#6b7180" stroke-width="5" stroke-linecap="round"/>`;
+const PEBBLE=`<path d="M-20 14Q-26 0-12-8Q4-14 16-4Q24 8 12 16Q-4 22-20 14Z" fill="#b4b9c4" stroke-width="4" ${SW}/>`;
+const HOLE=`<ellipse rx="45" ry="37" fill="#9a6633" stroke-width="5" ${SW}/><ellipse cy="4" rx="35" ry="28" fill="#4a2a12"/><ellipse cy="10" rx="24" ry="17" fill="#1f1108"/><g fill="#7a4a24" stroke-width="3" ${SW}><circle cx="-44" cy="-26" r="6"/><circle cx="42" cy="-30" r="5"/><circle cx="46" cy="22" r="6"/></g>`;
+const DUCK=`<g stroke-width="3" ${SW}><path d="M-18 6Q-20-6-6-6Q4-8 8 0Q16 0 18-6Q22 10 6 14Q-14 16-18 6Z" fill="#ffd92e"/><circle cx="-8" cy="-12" r="8" fill="#ffd92e"/><path d="M-16-12L-24-10L-16-8Z" fill="#ff8a00"/></g><circle cx="-9" cy="-14" r="1.8" fill="${INK}"/>`;
+const CONE=`<path d="M-14 22L-4-22H4L14 22Z" fill="#ff7a1a" stroke-width="4" ${SW}/><path d="M-8 2H8" stroke="#fff" stroke-width="6"/><rect x="-20" y="20" width="40" height="8" rx="3" fill="#ff7a1a" stroke-width="4" ${SW}/>`;
+const mini=(c,r)=>{const s=60;let o=`<svg viewBox="-10 -10 ${c*s+20} ${r*s+20}">`;
+ for(let y=0;y<r;y++)for(let x=0;x<c;x++)o+=`<rect x="${x*s+2}" y="${y*s+2}" width="${s-4}" height="${s-4}" rx="10" fill="${(x+y)%2?'#6cc757':'#7fd368'}"/>`;
+ const m=r>>1;o+=`<path d="M${s/2} ${m*s+s/2}H${s*1.5}V${(m-1)*s+s/2}H${(c-1.5)*s}V${m*s+s/2}H${c*s-s/2}" fill="none" stroke="#575966" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>`;
+ o+=`<g transform="translate(${s*2.5} ${m*s+s/2}) scale(.5)">${ROCK}</g></svg>`;return o};
+
+/* ---- Sound: all synthesised ---- */
+let ac,nbuf;
+const audio=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+const note=(f,d,len,type='sine',v=.2,slide)=>{if(!ac)return;const at=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len+.02)};
+const noise=(d,len,v,freq,sweep)=>{if(!ac)return;nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=R()*2-1;return b})();
+ const at=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;s.loop=true;f.type='lowpass';f.frequency.setValueAtTime(freq,at);f.frequency.exponentialRampToValueAtTime(sweep,at+len);
+ g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(f).connect(g).connect(ac.destination);s.start(at);s.stop(at+len+.02)};
+const sMove=()=>{note(75,0,.1,'square',.07,55);note(85,.11,.1,'square',.07,60);noise(0,.22,.08,900,300)};
+const sBump=()=>{note(150,0,.2,'sine',.55,50);note(900,0,.05,'triangle',.12)};
+const sSplash=()=>{noise(0,.8,.45,4000,250);note(520,.05,.35,'sine',.28,140)};
+const sHole=()=>note(1100,0,1,'triangle',.25,130);
+const sHonk=()=>[0,.26].forEach(d=>{note(392,d,.2,'square',.07);note(494,d,.2,'square',.07)});
+const sPop=()=>note(500,0,.14,'triangle',.28,800);
+const sTick=()=>note(660,0,.08,'triangle',.22);
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
+const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
+
+/* ---- Speech: in the TV app the page has no speechSynthesis, so the app lends its own voice ---- */
+const TV=window.AndroidTV;
+const talk=t=>{try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch{}};
+const quiet=()=>{try{TV?TV.stop():speechSynthesis.cancel()}catch{}};
+const say=(t,s=t)=>{const e=$('say');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');talk(s)};
+
+let timers=[];
+const after=(ms,f)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]};
+
+/* ---- Boards. Each level lists [rocks, ponds, holes]; the last repeats. ---- */
+const SIZES=[
+ {name:'Little road',cols:9,rows:5,lv:[[3,0,0],[3,1,0],[3,1,1],[4,1,2],[4,2,2]]},
+ {name:'Big road',cols:12,rows:6,lv:[[5,1,1],[6,2,2],[7,2,3],[8,3,3]]}];
+const GRASS=0,ROCKT=1,WATER=2,PIT=3;
+let S={},scene='title',sel=0,busy=0,queued=null,lastIn=0,nags=0,rockSaid=0,since=0;
+const id=c=>c.y*S.cols+c.x,at=i=>({x:i%S.cols,y:i/S.cols|0});
+const inside=c=>c.x>=0&&c.y>=0&&c.x<S.cols&&c.y<S.rows;
+const nbrs=c=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).filter(inside);
+const cx=c=>S.ox+(c.x+.5)*S.C,cy=c=>S.oy+(c.y+.5)*S.C;
+/* Steps from a to b through open ground, or −1 */
+function dist(g,a,b){const d=new Array(g.length).fill(-1),q=[a];d[id(a)]=0;
+ while(q.length){const c=q.shift();if(c.x==b.x&&c.y==b.y)return d[id(c)];for(const n of nbrs(c))if(!g[id(n)]&&d[id(n)]<0){d[id(n)]=d[id(c)]+1;q.push(n)}}return -1}
+/* Random map with a guaranteed way through, and obstacles on the direct route */
+function gen(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)],easy=S.size==SIZES[0]&&S.level==1;
+ for(let t=0;;t++){const g=new Array(cols*rows).fill(GRASS),start={x:0,y:ri(rows)},side=easy?'r':any('rrtb');
+  const h=Math.ceil(cols/2),goal=side=='r'?{x:cols-1,y:ri(rows)}:{x:h+ri(cols-h),y:side=='t'?0:rows-1};goal.side=side;
+  const inner=side=='r'?{x:cols-2,y:goal.y}:{x:goal.x,y:side=='t'?1:rows-2};
+  const keep=new Set([start,{x:1,y:start.y},goal,inner].map(id));
+  const bx=side=='r'?1+ri(cols-2):goal.x,line=[];
+  for(let x=0;x<=bx;x++)line.push({x,y:start.y});
+  for(let y=Math.min(start.y,goal.y);y<=Math.max(start.y,goal.y);y++)line.push({x:bx,y});
+  for(let x=bx;x<=goal.x;x++)line.push({x,y:goal.y});
+  const free=c=>inside(c)&&!g[id(c)]&&!keep.has(id(c));
+  const seed=()=>{for(let k=0;k<40;k++){const c=R()<.6?any(line):{x:ri(cols),y:ri(rows)};if(free(c))return c}};
+  const put=(type,size)=>{let c=seed();if(!c)return;g[id(c)]=type;for(let k=1;k<size;k++){const n=any(nbrs(c).filter(free));if(!n)break;g[id(n)]=type;if(R()<.5)c=n}};
+  for(let i=0;i<np;i++)put(WATER,2+ri(3));
+  for(let i=0;i<nr;i++)put(ROCKT,R()<.3?2:1);
+  for(let i=0;i<nh;i++)put(PIT,1);
+  const d=dist(g,start,goal),man=goal.x+Math.abs(goal.y-start.y);
+  if(d>=0&&(t>400||d>=man+(easy?0:2)))return{g,start,goal}}}
+
+/* ---- Drawing ---- */
+const tf=(c,k=1)=>`translate(${cx(c)} ${cy(c)}) scale(${S.C/100*k})`;
+function drawLand(){const{cols,rows,C,ox,oy,g}=S;let o=`<rect width="1600" height="900" fill="#5fb84a"/><rect x="${ox-8}" y="${oy-8}" width="${cols*C+16}" height="${rows*C+16}" rx="${C*.25}" fill="#57ad43"/>`;
+ for(let i=0;i<g.length;i++){const c=at(i);o+=`<rect x="${ox+c.x*C+3}" y="${oy+c.y*C+3}" width="${C-6}" height="${C-6}" rx="${C*.16}" fill="${(c.x+c.y)%2?'#6cc757':'#78cf62'}"/>`;
+  if(!g[i]&&R()<.3){const x=ox+c.x*C+C*(.2+R()*.6),y=oy+c.y*C+C*(.2+R()*.6),s=C*.07;o+=`<path d="M${x-s} ${y}l${s*.6} ${-s*1.6}M${x} ${y}v${-s*2}M${x+s} ${y}l${-s*.6} ${-s*1.6}" stroke="#4e9e3c" stroke-width="${C*.03}" stroke-linecap="round"/>`}}
+ /* Ponds: each water cell plus a bridge to each water neighbour, so a pond reads as one shape */
+ const W=i=>g[i]==WATER;
+ for(const[col,ins]of[['#1f7fcf',.03],['#49b2f5',.1]])for(let i=0;i<g.length;i++)if(W(i)){const c=at(i),x=ox+c.x*C,y=oy+c.y*C,e=C*ins;
+  o+=`<rect x="${x+e}" y="${y+e}" width="${C-2*e}" height="${C-2*e}" rx="${C*.3}" fill="${col}"/>`;
+  const r=c.x<cols-1&&W(i+1),d=c.y<rows-1&&W(i+cols);
+  if(r)o+=`<rect x="${x+C/2}" y="${y+e}" width="${C}" height="${C-2*e}" fill="${col}"/>`;
+  if(d)o+=`<rect x="${x+e}" y="${y+C/2}" width="${C-2*e}" height="${C}" fill="${col}"/>`;
+  if(r&&d&&W(i+cols+1))o+=`<rect x="${x+C/2}" y="${y+C/2}" width="${C}" height="${C}" fill="${col}"/>`}
+ let duck=0;
+ for(let i=0;i<g.length;i++){const c=at(i);
+  if(g[i]==WATER){o+=`<path d="M${cx(c)-C*.22} ${cy(c)+C*.12}q${C*.11} ${-C*.08} ${C*.22} 0" fill="none" stroke="#bfe9ff" stroke-width="${C*.035}" stroke-linecap="round"/>`;if(!duck++)o+=`<g transform="${tf(c,.9)} translate(4 -6)">${DUCK}</g>`}
+  if(g[i]==ROCKT)o+=`<g transform="${tf(c,.95)}">${ROCK}</g>${R()<.5?`<g transform="${tf(c,.9)} translate(${any([-34,34])} 34)">${PEBBLE}</g>`:''}`;
+  if(g[i]==PIT)o+=`<g transform="${tf(c,.9)}">${HOLE}</g>`}
+ o+=`<g transform="translate(${ox-C*.2} ${cy(S.start)+C*.34}) scale(${C/100*.7})">${CONE}</g>`;
+ $('land').innerHTML=o}
+const edge=(c,side)=>side=='r'?[S.ox+S.cols*S.C,cy(c)]:side=='l'?[S.ox,cy(c)]:side=='t'?[cx(c),S.oy]:[cx(c),S.oy+S.rows*S.C];
+function seg([x1,y1],[x2,y2]){for(const k of['curb','asph','dash'])$(k).insertAdjacentHTML('beforeend',`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`)}
+function clearRoad(){const C=S.C;
+ for(const[k,w]of[['curb',.8],['asph',.64],['dash',.05]]){const e=$(k);e.innerHTML='';e.setAttribute('stroke-width',C*w)}
+ $('dash').setAttribute('stroke-dasharray',`${C*.16} ${C*.14}`);
+ S.edges=new Set;seg(edge(S.start,'l'),[cx(S.start),cy(S.start)]);seg(edge(S.goal,S.goal.side),[cx(S.goal),cy(S.goal)])}
+function addRoad(a,b){const k=id(a)+'-'+id(b);if(S.edges.has(k))return;S.edges.add(k);S.edges.add(id(b)+'-'+id(a));seg([cx(a),cy(a)],[cx(b),cy(b)])}
+
+/* ---- Sprites ---- */
+const dz=$('dozer'),pop=dz.querySelector('.pop'),flip=dz.querySelector('.flip');
+const sizeOf=(e,w,h)=>{e.style.width=w+'px';e.style.height=h+'px'};
+const dzT=c=>`translate(${cx(c)-S.C*.55}px,${cy(c)-S.C*.6}px)`;
+const place=c=>{dz.getAnimations().forEach(a=>a.cancel());dz.style.transform=dzT(c)};
+const face=f=>{if(f){S.face=f;flip.style.transform=`scaleX(${f})`}};
+for(const b of document.querySelectorAll('.bob'))b.animate([{transform:'translateY(0)'},{transform:'translateY(-2.5%)'}],{duration:170,iterations:Infinity,direction:'alternate'});
+function puff(x,y,n=2){for(let i=0;i<n;i++){const p=document.createElement('div'),s=S.C*(.2+R()*.12);p.className='puff';Object.assign(p.style,{left:x-s/2+(R()-.5)*S.C*.3+'px',top:y-s/2+(R()-.5)*S.C*.15+'px',width:s+'px',height:s+'px',animationDelay:i*80+'ms'});stage.insertBefore(p,dz);setTimeout(()=>p.remove(),800)}}
+function splash(c){for(let i=0;i<7;i++){const p=document.createElement('div'),a=-Math.PI*(.15+.7*i/6);p.className='drop';Object.assign(p.style,{left:cx(c)-9+'px',top:cy(c)-9+'px'});stage.append(p);
+ p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*S.C*.8}px,${Math.sin(a)*S.C*.9}px)`,opacity:1,offset:.6},{transform:`translate(${Math.cos(a)*S.C}px,${Math.sin(a)*S.C*.4}px)`,opacity:0}],{duration:800,easing:'ease-out'}).onfinish=()=>p.remove()}}
+function confetti(){const cols=['#ffd92e','#e8364f','#2fc7a6','#fff','#8f5cf7','#ff8a00'];for(let i=0;i<40;i++){const b=document.createElement('div');b.className='bit';b.style.left=R()*1600+'px';b.style.background=any(cols);b.style.animationDelay=R()*1.2+'s';stage.append(b);setTimeout(()=>b.remove(),5000)}}
+function hats(){$('hats').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<S.hats?'':'gone'}">${HAT}</span>`).join('')}
+
+/* ---- Game ---- */
+function show(s){scene=s;$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';for(const e of[dz,$('house'),$('land'),$('road')])e.hidden=s=='title'}
+function home(){clear();quiet();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
+function pick(i,speak=1){sel=(i+2)%2;SIZES.forEach((_,j)=>$('s'+j).classList.toggle('on',j==sel));if(speak){sTick();talk(SIZES[sel].name)}}
+function begin(i){const z=SIZES[i];S={size:z,cols:z.cols,rows:z.rows,level:1};S.C=Math.min(1600/(z.cols+1),900/(z.rows+1));S.ox=(1600-S.C*z.cols)/2;S.oy=(900-S.C*z.rows)/2;
+ sizeOf(dz,S.C*1.1,S.C*.92);sizeOf($('car'),S.C*.95,S.C*.67);sizeOf($('house'),S.C*1.1,S.C*1.1);newLevel()}
+function newLevel(){Object.assign(S,gen());drawLand();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
+function newTurn(again){clear();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
+ const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean);
+ after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')));
+ $('house').firstChild.classList.remove('look');void $('house').offsetWidth;$('house').firstChild.classList.add('look')}
+const MOVE=240;
+function drive([dx,dy]){if(busy){queued=[dx,dy];return}
+ lastIn=performance.now();face(dx);const from=S.pos,to={x:from.x+dx,y:from.y+dy};
+ if(!inside(to))return bump(dx,dy,0);
+ const t=S.g[id(to)];
+ if(t==ROCKT)return bump(dx,dy,1);
+ busy=1;sMove();puff(cx(from)-dx*S.C*.4,cy(from)+S.C*.3-dy*S.C*.2);
+ dz.animate([{transform:dzT(from)},{transform:dzT(to)}],{duration:MOVE,easing:'ease-in-out'});dz.style.transform=dzT(to);
+ after(MOVE,()=>{if(t==WATER||t==PIT)return fall(t,from,to);
+  addRoad(from,to);S.pos=to;
+  if(to.x==S.goal.x&&to.y==S.goal.y)return win();
+  busy=0;if(queued){const q=queued;queued=null;drive(q)}})}
+function bump(dx,dy,rock){busy=1;sBump();const k=S.C*.14;
+ pop.animate([{transform:'none'},{transform:`translate(${dx*k}px,${dy*k}px)`},{transform:`translate(${-dx*k*.4}px,${-dy*k*.4}px)`},{transform:'none'}],{duration:260});
+ if(rock&&performance.now()-rockSaid>5000){rockSaid=performance.now();say('Bonk!','Bonk! Go around the rock.')}
+ after(260,()=>{busy=0;queued=null})}
+function fall(t,from,to){quiet();S.hats--;
+ const hat=$('hats').children[S.hats];hat.animate([{transform:'none'},{transform:'translateY(-50px) rotate(40deg) scale(1.3)',opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>hat.className='gone';
+ if(t==PIT){sHole();pop.animate([{transform:'none'},{transform:'rotate(300deg) scale(.05)',opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'});say('Whoops!','Whoops! Down the hole!')}
+ else{sSplash();splash(to);pop.animate([{transform:'none'},{transform:'translateY(30%) scale(1,.3)',opacity:0}],{duration:700,easing:'ease-in',fill:'forwards'});say('Splash!','Splash! Oops, the water!')}
+ after(1700,()=>{if(!S.hats)return turnOver();
+  place(from);pop.getAnimations().forEach(a=>a.cancel());pop.animate([{transform:'scale(0)'},{transform:'scale(1.2)'},{transform:'none'}],{duration:450,easing:'ease-out'});sPop();
+  talk(S.hats==1?'Last hard hat! You can do it!':'Try another way!');busy=0;queued=null})}
+function win(){busy=1;sWin();confetti();say('Hooray!','Hooray! You built the road!');
+ /* Shortest way along the road, so the car skips any loops */
+ const prev=new Map([[id(S.start),-1]]),q=[id(S.start)];
+ while(q.length){const a=q.shift();for(const n of nbrs(at(a)).map(id))if(S.edges.has(a+'-'+n)&&!prev.has(n)){prev.set(n,a);q.push(n)}}
+ const path=[];for(let i=id(S.goal);i>=0;i=prev.get(i))path.unshift(at(i));
+ const pts=[edge(S.start,'l').map((v,i)=>i?v:v-S.C*.6),...path.slice(0,-1).map(c=>[cx(c),cy(c)])]; /* stops just before the bulldozer */
+ const car=$('car'),w=S.C*.95,h=S.C*.67,T=([x,y],f)=>`translate(${x-w/2}px,${y-h*.7}px) scaleX(${f})`,frames=[];let f=1;
+ pts.forEach((p,i)=>{const o=i/(pts.length-1),nf=i<pts.length-1&&pts[i+1][0]!=p[0]?Math.sign(pts[i+1][0]-p[0]):f;frames.push({transform:T(p,f),offset:o});if(nf!=f){f=nf;frames.push({transform:T(p,f),offset:o})}});
+ const dur=pts.length*300;
+ after(1200,()=>{car.hidden=false;sHonk();const a=car.animate(frames,{duration:dur,easing:'linear',fill:'forwards'});
+  after(dur,()=>{sHonk();$('house').firstChild.classList.remove('hop','look');void car.offsetWidth;$('house').firstChild.classList.add('hop');talk('The car got to the house!');
+   after(1800,()=>{a.cancel();car.hidden=true;panel('win')})})})}
+function turnOver(){busy=1;sTry();panel('try')}
+function panel(k){const p=$('panel');show('panel');since=performance.now();p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
+ p.dataset.k=k;p.querySelector('h2').textContent=k=='win'?'Hooray!':'Great try!';
+ $('ppic').innerHTML=k=='win'?HOUSE:`<div style="display:flex;height:100%;gap:20px;justify-content:center">${DOZER}${HAT}</div>`;
+ $('pok').textContent=k=='win'?'New road':'Next builder';
+ if(k=='win')confetti();
+ talk(k=='win'?'Hooray! You did it! Press OK for a new road.':"Great try, builder! That's your turn. Next builder, press OK.")}
+function next(){if(performance.now()-since<700)return;sPop();if($('panel').dataset.k=='win'){S.level++;newLevel()}else newTurn(1)}
+function honk(){sHonk();pop.animate([{transform:'none'},{transform:'scale(1.12,.9)'},{transform:'none'}],{duration:300})}
+/* A gentle reminder if nobody drives for a while */
+setInterval(()=>{if(scene=='play'&&!busy&&nags<2&&performance.now()-lastIn>15000){nags++;lastIn=performance.now();say('Drive to the house!','Use the arrows to drive the bulldozer to the house.');const h=$('house').firstChild;h.classList.remove('look');void h.offsetWidth;h.classList.add('look')}},1000);
+
+/* ---- Controls: the remote's arrows, OK and Back. Mouse and touch work too. ---- */
+const back=()=>{if(scene=='title')return false;home();return true};
+/* The TV app asks this when the remote's Back is pressed: false means leave the app */
+window.fdBack=back;
+const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+addEventListener('keydown',e=>{const k=e.key,d=DIR[k],okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack';
+ if(!d&&!okk&&!bk)return;e.preventDefault();document.activeElement?.blur();audio();
+ if(bk)return back();
+ if(scene=='title'){if(d)d[0]&&pick(sel+d[0]);else if(!e.repeat)begin(sel)}
+ else if(scene=='play'){if(d)drive(d);else if(!e.repeat&&!busy)honk()}
+ else if(scene=='panel'&&okk&&!e.repeat)next()});
+SIZES.forEach((z,i)=>{const b=$('s'+i);b.innerHTML=`${mini(z.cols-4,z.rows-2)}<span>${z.name}</span>`;b.onclick=()=>{audio();b.blur();pick(i,0);begin(i)}});
+$('panel').onclick=()=>{audio();next()};
+$('back').onclick=e=>{e.stopPropagation();$('back').blur();back()};
+$('stage').addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest('#hud'))return;audio();
+ const x=(e.clientX-stage.getBoundingClientRect().left)/scale,y=(e.clientY-stage.getBoundingClientRect().top)/scale,dx=x-cx(S.pos),dy=y-cy(S.pos);
+ if(Math.max(Math.abs(dx),Math.abs(dy))<S.C*.5)return honk();
+ drive(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)])});
+
+dz.querySelector('.bob').innerHTML=DOZER;$('car').firstChild.innerHTML=CAR;$('house').firstChild.innerHTML=HOUSE;
+$('tdoz').firstChild.innerHTML=DOZER;
+home();
+}
+</script>
+</body></html>
