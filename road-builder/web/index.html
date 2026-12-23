@@ -230,7 +230,7 @@ const sMove=()=>{note(75,0,.1,'square',.07,55);note(85,.11,.1,'square',.07,60);n
 const sBump=()=>{note(150,0,.2,'sine',.55,50);note(900,0,.05,'triangle',.12)};
 const sSplash=()=>{noise(0,.8,.45,4000,250);note(520,.05,.35,'sine',.28,140)};
 const sHole=()=>note(1100,0,1,'triangle',.25,130);
-const sHonk=()=>[0,.26].forEach(d=>{note(392,d,.2,'square',.07);note(494,d,.2,'square',.07)});
+const sHonk=()=>HORNS[0]();
 const sPop=()=>note(500,0,.14,'triangle',.28,800);
 const sGot=()=>[784,988,1175,1568].forEach((f,i)=>note(f,i*.07,.16,'triangle',.25));
 const sSmash=()=>{noise(0,.5,.6,2500,200);note(110,0,.3,'square',.15,45)};
@@ -238,11 +238,26 @@ const sBuild=()=>[0,.12,.24].forEach((d,i)=>{note(300+i*120,d,.1,'square',.08);n
 const sGem=()=>[1319,1760,2093].forEach((f,i)=>note(f,i*.05,.25,'sine',.18));
 const sRoar=()=>{note(240,0,.8,'sawtooth',.11,95);note(120,0,.8,'square',.05,60);noise(0,.8,.3,1400,250)};
 const sAchoo=()=>{note(300,0,.35,'triangle',.25,520);note(150,0,.4,'sawtooth',.06,110);noise(.38,.45,.55,5000,600)};
-const HORNS=[()=>sHonk(),
- ()=>[0,.24].forEach(d=>{note(560,d,.16,'sawtooth',.07,330);note(840,d,.1,'square',.03,500)}),
- ()=>{note(125,0,.95,'sawtooth',.1,100);note(250,0,.95,'triangle',.06,200)},
- ()=>[523,659,784].forEach((f,i)=>{note(f,i*.13,i==2?.45:.12,'square',.06);note(f,i*.13,i==2?.45:.12,'sawtooth',.04)}),
- ()=>{note(700,0,.45,'sine',.22,1150);note(1150,.45,.45,'sine',.22,700)}];
+/* A held sound for horns and animals: oscillators through a filter, fading in, holding, then letting go.
+   f and cut are [time, value] points; mul sets each oscillator's pitch against f, for horn chords. */
+const tone=({d=0,len=.3,f=[[0,440]],types=['sawtooth'],mul=[1],det=[],v=.15,filt='lowpass',cut=[[0,2000]],q=1,att=.02,rel=.06,vib=0,vibHz=6})=>{
+ if(!ac)return;const at=ac.currentTime+d,end=at+len,g=ac.createGain(),fl=ac.createBiquadFilter();fl.type=filt;fl.Q.value=q;
+ const pts=(p,ps,k=1)=>ps.forEach(([t,x],i)=>i?p.linearRampToValueAtTime(x*k,at+t):p.setValueAtTime(x*k,at));
+ pts(fl.frequency,cut);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+att);g.gain.setValueAtTime(v,Math.max(at+att,end-rel));g.gain.linearRampToValueAtTime(0,end);
+ fl.connect(g).connect(ac.destination);
+ let lg;if(vib){const l=ac.createOscillator();lg=ac.createGain();l.frequency.value=vibHz;lg.gain.value=vib;l.connect(lg);l.start(at);l.stop(end+.05)}
+ types.forEach((ty,k)=>{const o=ac.createOscillator();o.type=ty;o.detune.value=det[k]||0;pts(o.frequency,f,mul[k]||1);if(lg)lg.connect(o.frequency);o.connect(fl);o.start(at);o.stop(end+.05)})};
+const HORNS=[
+ /* car horn: two notes together, beep-beeep */
+ ()=>[[0,.15],[.24,.34]].forEach(([d,len])=>tone({d,len,f:[[0,415]],types:['sawtooth','sawtooth'],mul:[1,1.26],v:.1,cut:[[0,1700]],q:2,att:.01,rel:.04})),
+ /* duck: a nasal quack, quack that drops in pitch */
+ ()=>[0,.3].forEach(d=>tone({d,len:.2,f:[[0,640],[.2,450]],types:['sawtooth','square'],det:[0,12],v:.32,filt:'bandpass',cut:[[0,1400],[.2,900]],q:3.5,att:.01,rel:.07})),
+ /* cow: a low mmm-ooo that opens up then closes */
+ ()=>tone({len:1.15,f:[[0,118],[.3,148],[.8,138],[1.15,100]],types:['sawtooth','sawtooth'],det:[0,10],v:.2,cut:[[0,260],[.35,950],[.85,650],[1.15,280]],q:4,att:.14,rel:.3,vib:2.5,vibHz:5}),
+ /* trumpet: ta-ta-ta-taaa, brassy as the sound opens */
+ ()=>[[392,0,.12],[523,.15,.12],[659,.3,.12],[784,.45,.55]].forEach(([fr,d,len],i)=>tone({d,len,f:[[0,fr*.97],[.03,fr]],types:['sawtooth','square'],v:.09,cut:[[0,500],[.05,3200],[len,1800]],q:1.5,att:.02,rel:.05,vib:i==3?7:0,vibHz:5.5})),
+ /* fire engine: nee-naw, nee-naw */
+ ()=>[0,.9].forEach(d=>[[960,0],[770,.45]].forEach(([fr,t])=>tone({d:d+t,len:.43,f:[[0,fr]],types:['triangle','square'],v:.07,cut:[[0,2400]],att:.02,rel:.03})))];
 const sTick=()=>note(660,0,.08,'triangle',.22);
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
 const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
