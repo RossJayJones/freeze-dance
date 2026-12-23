@@ -320,7 +320,7 @@ const SIZES=[
  {name:'Big road',cols:12,rows:6,lv:[[5,1,1,1],[6,2,2,1],[7,2,3,2],[8,3,3,2]],ex:[[1,1,0,0],[2,1,1,1],[2,2,1,1],[3,2,1,1]]}];
 const GRASS=0,ROCKT=1,WATER=2,PIT=3,DRAGON=4,LION=5, /* a dragon's lair or a lion's den: no power-up helps, just go round */
  BOULDER=6, /* round boulder: push it along, or into a hole or water to fill it */
- GATE=7,FENCE=8; /* a fence can't be crossed; its gate opens with a key */
+ GATE=7,FENCE=8; /* a hedge (FENCE) can't be crossed; its gate opens with a key */
 const exOf=()=>S.size.ex[Math.min(S.level-1,S.size.ex.length-1)];
 let S={},sceneAt=0,scene='title',sel=0,row=0,mode=0,f1=0,busy=0,queued=null,lastIn=0,nags=0,since=0;
 const id=c=>c.y*S.cols+c.x,at=i=>({x:i%S.cols,y:i/S.cols|0});
@@ -409,6 +409,16 @@ function drawLand(){const{cols,rows,C,ox,oy,g}=S,rng=seeded(S.seed);let o=`<rect
   if(r)o+=`<rect x="${x+C/2}" y="${y+e}" width="${C}" height="${C-2*e}" fill="${col}"/>`;
   if(d)o+=`<rect x="${x+e}" y="${y+C/2}" width="${C-2*e}" height="${C}" fill="${col}"/>`;
   if(r&&d&&W(i+cols+1))o+=`<rect x="${x+C/2}" y="${y+C/2}" width="${C}" height="${C}" fill="${col}"/>`}
+ /* Hedges: like the ponds, each square joins its hedge or gate neighbours into one leafy shape */
+ const Hd=i=>g[i]==FENCE,HG=i=>g[i]==FENCE||g[i]==GATE;
+ for(const[col,ins]of[['#2b6e2f',.06],['#3f9e45',.12]])for(let i=0;i<g.length;i++)if(Hd(i)){const c=at(i),x=ox+c.x*C,y=oy+c.y*C,e=C*ins;
+  o+=`<rect x="${x+e}" y="${y+e}" width="${C-2*e}" height="${C-2*e}" rx="${C*.32}" fill="${col}"/>`;
+  for(const[nx,ny]of[[1,0],[-1,0],[0,1],[0,-1]]){const n={x:c.x+nx,y:c.y+ny};if(!inside(n)||!HG(id(n)))continue;
+   o+=nx?`<rect x="${x+C/2+Math.min(0,nx)*C/2}" y="${y+e}" width="${C/2}" height="${C-2*e}" fill="${col}"/>`:`<rect x="${x+e}" y="${y+C/2+Math.min(0,ny)*C/2}" width="${C-2*e}" height="${C/2}" fill="${col}"/>`}
+  /* Where the hedge turns, square off the inside of the bend */
+  const J=(nx,ny)=>{const n={x:c.x+nx,y:c.y+ny};return inside(n)&&HG(id(n))};
+  for(const sx of[-1,1])for(const sy of[-1,1])if(J(sx,0)&&J(0,sy))o+=`<rect x="${sx>0?x+C/2:x+e}" y="${sy>0?y+C/2:y+e}" width="${C/2-e}" height="${C/2-e}" fill="${col}"/>`}
+ for(let i=0;i<g.length;i++)if(Hd(i)){const c=at(i);for(let k=0;k<4;k++){const x=ox+c.x*C+C*(.25+rng()*.5),y=oy+c.y*C+C*(.25+rng()*.5);o+=`<circle cx="${x}" cy="${y}" r="${C*(.06+rng()*.04)}" fill="#6cc757"/>`}}
  let duck=0;
  for(let i=0;i<g.length;i++){const c=at(i);
   if(g[i]==WATER){o+=`<path d="M${cx(c)-C*.22} ${cy(c)+C*.12}q${C*.11} ${-C*.08} ${C*.22} 0" fill="none" stroke="#bfe9ff" stroke-width="${C*.035}" stroke-linecap="round"/>`;if(!duck++)o+=`<g transform="${tf(c,.9)} translate(4 -6)">${DUCK}</g>`}
@@ -416,20 +426,16 @@ function drawLand(){const{cols,rows,C,ox,oy,g}=S,rng=seeded(S.seed);let o=`<rect
   if(g[i]==PIT)o+=`<g transform="${tf(c,.9)}">${HOLE}</g>`;
   if(g[i]==DRAGON)o+=`<g transform="${tf(c,.95)}">${CAVE}</g>`;
   if(g[i]==LION)o+=`<g transform="${tf(c,.95)}">${DEN}</g>`;
-  if(g[i]==FENCE||g[i]==GATE)o+=fenceArt(i)}
+  if(g[i]==GATE)o+=fenceArt(i)}
  o+=`<g transform="translate(${ox-C*.2} ${cy(S.start)+C*.34}) scale(${C/100*.7})">${CONE}</g>`;
  $('land').innerHTML=o}
-/* Fences join up with the fence or gate next door; a gate has a padlock */
+/* A wooden garden gate in the hedge, facing you, with a padlock */
 const isF=i=>S.g[i]==FENCE||S.g[i]==GATE;
-const fenceDir=i=>{const c=at(i),v=[{x:c.x,y:c.y-1},{x:c.x,y:c.y+1}].some(n=>inside(n)&&isF(id(n))),h=[{x:c.x-1,y:c.y},{x:c.x+1,y:c.y}].some(n=>inside(n)&&isF(id(n)));return v&&!h?'v':'h'};
-function fenceArt(i){const c=at(i),C=S.C,x=cx(c),y=cy(c),v=fenceDir(i)=='v',gate=S.g[i]==GATE,L=(a,b,d,e,w,col)=>`<line x1="${a}" y1="${b}" x2="${d}" y2="${e}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
- let o='';const rails=v?[-.14,.14].map(k=>[x+k*C,y-C/2,x+k*C,y+C/2]):[-.16,.1].map(k=>[x-C/2,y+k*C,x+C/2,y+k*C]);
- if(!gate){for(const[a,b,d,e]of rails)o+=L(a,b,d,e,C*.12,INK)+L(a,b,d,e,C*.07,'#c98a4b');
-  o+=`<rect x="${x-C*.09}" y="${y-C*.3}" width="${C*.18}" height="${C*.56}" rx="${C*.05}" fill="#a86f3a" stroke="${INK}" stroke-width="${C*.035}"/>`;return o}
- const w=v?C*.42:C*.9,h=v?C*.9:C*.5;
- o+=`<g id="k${i}"><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${C*.05}" fill="#e2a462" stroke="${INK}" stroke-width="${C*.04}"/>`;
- o+=L(x-w/2+C*.05,y+h/2-C*.05,x+w/2-C*.05,y-h/2+C*.05,C*.05,'#a86f3a');
- o+=`<path d="M${x-C*.08} ${y-C*.02}v${-C*.06}a${C*.08} ${C*.08} 0 0 1 ${C*.16} 0v${C*.06}" fill="none" stroke="${INK}" stroke-width="${C*.04}"/><rect x="${x-C*.13}" y="${y-C*.04}" width="${C*.26}" height="${C*.2}" rx="${C*.04}" fill="#ffc928" stroke="${INK}" stroke-width="${C*.035}"/></g>`;return o}
+function gatePosts(x,y,C){return[-1,1].map(s=>`<rect x="${x+s*C*.38-C*.08}" y="${y-C*.4}" width="${C*.16}" height="${C*.76}" rx="${C*.05}" fill="#a86f3a" stroke="${INK}" stroke-width="${C*.035}"/>`).join('')}
+function fenceArt(i){const c=at(i),C=S.C,x=cx(c),y=cy(c),w=C*.6,h=C*.5,t=y-h/2+C*.02;
+ const slats=[-2,-1,0,1,2].map(k=>`<rect x="${x+k*w/5-w/12}" y="${t}" width="${w/6}" height="${h}" rx="${C*.03}" fill="#e2a462" stroke="${INK}" stroke-width="${C*.025}"/>`).join('');
+ return`<g id="k${i}"><ellipse cx="${x}" cy="${y+C*.34}" rx="${C*.42}" ry="${C*.08}" fill="#0002"/>${slats}<rect x="${x-w/2}" y="${t+h*.18}" width="${w}" height="${C*.07}" fill="#c98a4b" stroke="${INK}" stroke-width="${C*.025}"/><rect x="${x-w/2}" y="${t+h*.68}" width="${w}" height="${C*.07}" fill="#c98a4b" stroke="${INK}" stroke-width="${C*.025}"/>${gatePosts(x,y,C)}
+ <path d="M${x-C*.08} ${y-C*.02}v${-C*.06}a${C*.08} ${C*.08} 0 0 1 ${C*.16} 0v${C*.06}" fill="none" stroke="${INK}" stroke-width="${C*.04}"/><rect x="${x-C*.13}" y="${y-C*.04}" width="${C*.26}" height="${C*.2}" rx="${C*.04}" fill="#ffc928" stroke="${INK}" stroke-width="${C*.035}"/></g>`}
 const edge=(c,side)=>side=='r'?[S.ox+S.cols*S.C,cy(c)]:side=='l'?[S.ox,cy(c)]:side=='t'?[cx(c),S.oy]:[cx(c),S.oy+S.rows*S.C];
 function seg([x1,y1],[x2,y2]){for(const k of['curb','asph','dash'])$(k).insertAdjacentHTML('beforeend',`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`)}
 /* Road colours and dashes from the garage's road style */
@@ -527,8 +533,8 @@ function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();bump2(powItem(k))
  if(k=='bridge'){sBuild();const w=C*.96,h=!!dx,pl=[-.3,-.1,.1,.3].map(f=>h?`<path d="M${x+f*C} ${y-w/2}V${y+w/2}"/>`:`<path d="M${x-w/2} ${y+f*C}H${x+w/2}"/>`).join('');
   fu.insertAdjacentHTML('beforeend',`<rect x="${x-w/2}" y="${y-w/2}" width="${w}" height="${w}" rx="${C*.06}" fill="#c98a4b" stroke="${INK}" stroke-width="${C*.03}"/><g stroke="#8a5a2b" stroke-width="${C*.025}">${pl}</g><g fill="#6e4520" stroke="${INK}" stroke-width="${C*.02}">${[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>`<circle cx="${x+a*w*.42}" cy="${y+b*w*.42}" r="${C*.06}"/>`).join('')}</g>`)}
  if(k=='dirt'){sDirt();puff(x,y,4);fu.insertAdjacentHTML('beforeend',`<ellipse cx="${x}" cy="${y}" rx="${C*.44}" ry="${C*.38}" fill="#9a6633"/><g fill="#6e4520"><circle cx="${x-C*.3}" cy="${y-C*.22}" r="${C*.04}"/><circle cx="${x+C*.3}" cy="${y+C*.24}" r="${C*.05}"/></g>`)}
- if(k=='key'){sGate();$('k'+id(c))?.remove();const v=fenceDir(id(c))=='v',C=S.C;
-  fu.insertAdjacentHTML('beforeend',v?`<rect x="${x-C*.42}" y="${y-C*.48}" width="${C*.2}" height="${C*.4}" rx="${C*.04}" fill="#e2a462" stroke="${INK}" stroke-width="${C*.035}" transform="rotate(-50 ${x} ${y-C*.48})"/>`:`<rect x="${x-C*.48}" y="${y-C*.45}" width="${C*.4}" height="${C*.2}" rx="${C*.04}" fill="#e2a462" stroke="${INK}" stroke-width="${C*.035}" transform="rotate(-40 ${x-C*.48} ${y-C*.35})"/>`)}
+ if(k=='key'){sGate();$('k'+id(c))?.remove();const C=S.C;
+  fu.insertAdjacentHTML('beforeend',`<ellipse cx="${x}" cy="${y+C*.1}" rx="${C*.34}" ry="${C*.3}" fill="#b98652"/><path d="M${x-C*.3} ${y-C*.22}L${x-C*.12} ${y-C*.3}V${y+C*.22}L${x-C*.3} ${y+C*.3}Z" fill="#e2a462" stroke="${INK}" stroke-width="${C*.03}" stroke-linejoin="round"/>${gatePosts(x,y,C)}`)}
  if(k=='hammer'){sSmash();$('k'+id(c))?.remove();puff(x,y,5);fu.insertAdjacentHTML('beforeend',`<g transform="${tf(c,.6)}">${[[-50,-40],[50,40],[40,-50]].map(([a,b])=>`<g transform="translate(${a} ${b})">${PEBBLE}</g>`).join('')}</g>`)}}
 
 /* Little pictures for each gift in the garage */
