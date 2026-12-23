@@ -10,11 +10,12 @@ remote: arrow keys and one OK button.
 - Rocks block the way: the bulldozer bumps and stays put.
 - Water and holes are traps: drive in and you lose a hard hat, then the
   bulldozer pops back to where it was.
-- A dragon's lair is a trap no power-up helps with: drive in and the sleepy
-  dragon wakes with an "Achoo!" that blows the bulldozer back and costs a
-  hard hat. Go round it. Dragons appear from the third Little map, and from
-  the start on Big.
-- Each builder has 5 hard hats. When they run out, the turn ends with
+- A dragon's lair or a lion's den is a trap no power-up helps with: drive in
+  and the sleepy dragon sneezes ("Achoo!") or the lion roars, blowing the
+  bulldozer back and costing a hard hat. Go round them. They appear from the
+  third Little map, and from the start on Big; each one is a dragon or a lion
+  at random.
+- Each builder has 5 hard hats (3 in Hard mode). When they run out, the turn ends with
   "Great try!" and the next builder starts the same map.
 - Reach the house and a car drives along your new road. Then comes a new map.
 - Golden bubbles are power-ups. Drive over one to collect it. They stack,
