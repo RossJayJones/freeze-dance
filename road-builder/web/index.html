@@ -506,16 +506,24 @@ function peek(r,now){const k=S.C*.3,once=[{transform:'translateY(0)',opacity:0},
  else{r.firstChild.style.opacity=0;r.firstChild.animate([{transform:'translateY(0)',opacity:0},{transform:'translateY(0)',opacity:0,offset:.7},{transform:`translateY(${-k}px)`,opacity:1,offset:.76},{transform:`translateY(${-k}px)`,opacity:1,offset:.9},{transform:'translateY(0)',opacity:0,offset:.96},{transform:'translateY(0)',opacity:0}],{duration:6000+R()*3000,iterations:Infinity,delay:-R()*6000})}}
 /* Squares a sheep or boulder may move onto: open grass with nothing on it and no road */
 const busyCell=i=>S.roadCells.has(i)||i==id(S.pos)||i==S.next||i==id(S.goal)||S.portOf?.[i]!=null||S.sheep.some(s=>s.i==i)||S.ups.some(u=>u.i==i)||S.gems.some(u=>u.i==i);
-const sheepOk=c=>inside(c)&&S.g[id(c)]==GRASS&&!busyCell(id(c));
+/* Sheep may stand on bubbles and gems, but not on the road, the bulldozer, a rabbit hole or another sheep */
+const sheepOk=c=>{if(!inside(c))return 0;const i=id(c);return S.g[i]==GRASS&&!S.roadCells.has(i)&&i!=id(S.pos)&&i!=S.next&&i!=id(S.goal)&&S.portOf?.[i]==null&&!S.sheep.some(s=>s.i==i)};
 const hop=(sh,c,ms=420)=>{const w=S.C*.82,a=at(sh.i),T=p=>`translate(${cx(p)-w/2}px,${cy(p)-w/2-.04*S.C}px)`;sh.i=id(c);
  sh.e.animate([{transform:T(a)},{transform:`translate(${(cx(a)+cx(c))/2-w/2}px,${(cy(a)+cy(c))/2-w/2-.25*S.C}px)`,offset:.5},{transform:T(c)}],{duration:ms,easing:'ease-in-out'});sh.e.style.transform=T(c)};
 function wander(sh){if(scene!='play'||!S.sheep.includes(sh))return;
  if(R()<.6){const n=any(nbrs(at(sh.i)).filter(sheepOk));if(n)hop(sh,n)}
  after(2200+R()*2600,()=>wander(sh))}
-/* Honking shoos nearby sheep: each runs up to two squares away from the bulldozer */
-function shoo(){const p=S.pos,far=c=>Math.abs(c.x-p.x)+Math.abs(c.y-p.y);let n=0;
- for(const sh of S.sheep){if(far(at(sh.i))>3)continue;const d=n++*120;
-  after(d,()=>{sBaa();for(let k=0;k<2;k++)after(k*330,()=>{const c=at(sh.i),m=nbrs(c).filter(sheepOk).filter(x=>far(x)>far(c)).sort((x,y)=>far(y)-far(x))[0];if(m)hop(sh,m,320);else sh.e.firstChild.animate([{transform:'none'},{transform:'translateY(-25%)'},{transform:'none'}],{duration:300})})})}}
+/* A sheep runs up to two squares away from the bulldozer. If it's boxed in, it leaps to the
+   nearest free spot instead, so a sheep can never leave you stuck. */
+function runOff(sh){const p=S.pos,far=c=>Math.abs(c.x-p.x)+Math.abs(c.y-p.y);sBaa();
+ const c0=at(sh.i),away=nbrs(c0).filter(sheepOk).sort((x,y)=>far(y)-far(x));
+ if(!away.length){let best=null,bd=1e9;for(let i=0;i<S.g.length;i++){const c=at(i);if(!sheepOk(c)||far(c)<2)continue;const d=Math.abs(c.x-c0.x)+Math.abs(c.y-c0.y);if(d<bd){bd=d;best=c}}
+  if(best)leap(sh,best);return}
+ hop(sh,away[0],320);after(330,()=>{const c=at(sh.i),m=nbrs(c).filter(sheepOk).filter(x=>far(x)>far(c)).sort((x,y)=>far(y)-far(x))[0];if(m)hop(sh,m,320)})}
+const leap=(sh,c)=>{const w=S.C*.82,a=at(sh.i),T=p=>`translate(${cx(p)-w/2}px,${cy(p)-w/2-.04*S.C}px)`;sh.i=id(c);
+ sh.e.animate([{transform:T(a)},{transform:`translate(${(cx(a)+cx(c))/2-w/2}px,${Math.min(cy(a),cy(c))-w/2-1.1*S.C}px) scale(1.2)`,offset:.5},{transform:T(c)}],{duration:700,easing:'ease-in-out'});sh.e.style.transform=T(c)};
+/* Honking shoos nearby sheep */
+function shoo(){const p=S.pos;let n=0;for(const sh of S.sheep){const c=at(sh.i);if(Math.abs(c.x-p.x)+Math.abs(c.y-p.y)>3)continue;after(n++*120,()=>runOff(sh))}}
 /* A boulder moves when there's room behind it, and never so that the house can't be reached */
 function pushOk(to,b){if(!inside(b))return 0;const bi=id(b),bt=S.g[bi];
  if(!(bt==GRASS||bt==WATER||bt==PIT))return 0;if(bt==GRASS&&busyCell(bi))return 0;if(S.sheep.some(s=>s.i==bi))return 0;
@@ -667,8 +675,8 @@ function drive([dx,dy]){if(busy){queued=[dx,dy];return}
   if(S.portOf[id(to)]!=null)return tunnel(to,at(S.portOf[id(to)]));
   grab(to);gem(to);
   busy=0;if(queued){const q=queued;queued=null;drive(q)}})}
-/* Bumping a sheep: it baas and hops, and you stay put */
-function baa(dx,dy,sh){bump(dx,dy,0);sBaa();say('Baa!',null);sh.e.firstChild.animate([{transform:'none'},{transform:'translateY(-30%) rotate(8deg)'},{transform:'none'}],{duration:350})}
+/* Bumping a sheep: it baas and trots off, and you stay put */
+function baa(dx,dy,sh){bump(dx,dy,0);say('Baa!',null);sh.e.firstChild.animate([{transform:'none'},{transform:'translateY(-30%) rotate(8deg)'},{transform:'none'}],{duration:350});after(380,()=>runOff(sh))}
 /* Down one rabbit hole and up the other */
 function tunnel(a,b){busy=1;sTunnel();peek(S.rabbits[id(b)],1);
  pop.animate([{transform:'none'},{transform:'translateY(25%) scale(.1)',opacity:0}],{duration:350,easing:'ease-in',fill:'forwards'});
