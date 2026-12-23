@@ -31,8 +31,16 @@ remote: arrow keys and one OK button.
 - Gems sparkle on every map (three on Little, five on Big). Drive over them
   to add to the gem counter in the corner. The total is saved in
   `localStorage`, so it carries on across maps, turns and restarts. The game
-  says the total at every tenth gem and when you finish a road. Gems come
-  back for the next builder.
+  says the total when you finish a road. Gems come back for the next builder.
+- Every 10 gems unlocks a gift for the bulldozer, put on straight away: new
+  paint, a hat for the driver, a funny horn, or a new kind of road (rainbow,
+  brick, candy). **Garage** on the title screen shows them all. Arrows
+  choose, and moving onto a gift puts it on; locked ones show how many gems
+  they need. The look is shared by the whole family and remembered. Gifts
+  come in this order, one every 10 gems: red paint, crown, quack horn,
+  rainbow road, blue paint, cowboy hat, moo horn, brick road, pink paint,
+  party hat, trumpet, candy road, green paint, pirate hat, siren, purple
+  paint, rainbow paint (170 gems).
 
 Two sizes: **Little road** (9×5 squares, few obstacles, no traps at first) and
 **Big road** (12×6 squares, with traps from the start). Every map is random,

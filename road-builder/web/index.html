@@ -50,12 +50,28 @@ svg{display:block;overflow:visible}
 #sizes button.on{transform:none;opacity:1;background:#fff;color:var(--ink);box-shadow:0 0 0 10px var(--ink),0 0 0 20px #ffd92e}
 #sizes svg{width:100%;height:100%}
 #sizes span{font-size:58px;margin-top:10px}
-#modes{position:absolute;left:0;right:0;top:665px;display:flex;justify-content:center;gap:36px}
-#modes button{width:290px;height:90px;border-radius:99px;background:#0003;font-size:50px;display:flex;align-items:center;justify-content:center;gap:14px;opacity:.85;transition:transform .2s,background .2s,box-shadow .2s}
+#modes{position:absolute;left:0;right:0;top:665px;display:flex;justify-content:center;gap:26px}
+#modes button{width:270px;height:90px;border-radius:99px;background:#0003;font-size:50px;display:flex;align-items:center;justify-content:center;gap:14px;opacity:.85;transition:transform .2s,background .2s,box-shadow .2s}
 #modes svg{height:40px;width:auto}
 #modes button.on{background:#fff;color:var(--ink);opacity:1}
 .row1 #modes button.f{transform:scale(1.08);box-shadow:0 0 0 8px var(--ink),0 0 0 16px #ffd92e}
 .row1 #sizes button.on{box-shadow:none;transform:scale(.94)}
+#garage{position:absolute;inset:0;background:#5b8fd9}
+#garage h1{position:absolute;left:0;right:0;top:24px;margin:0;text-align:center;font-weight:400;font-size:100px;line-height:1}
+#gview{position:absolute;left:50px;top:170px;width:560px;height:620px;border-radius:44px;overflow:hidden;background:#0003;display:grid;grid-template-rows:1fr 130px;padding:30px 10px 30px}
+#gview>div:first-child svg{width:100%;height:100%}
+#grows{position:absolute;left:650px;top:150px;width:920px}
+#grows .gr{height:162px}
+#grows h3{margin:0 0 4px 6px;font-weight:400;font-size:34px;line-height:1;text-shadow:0 2px 0 #0004}
+#grows .items{display:flex;gap:14px}
+#grows .it{position:relative;width:112px;height:112px;border-radius:26px;background:#0003;padding:10px;transition:transform .15s,box-shadow .15s,background .15s}
+#grows .it svg{width:100%;height:100%}
+#grows .it.on{background:#fff}
+#grows .it.f{transform:scale(1.12);box-shadow:0 0 0 7px var(--ink),0 0 0 14px #ffd92e;z-index:1}
+#grows .lock>svg:first-child{opacity:.25}
+#grows .lock b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;line-height:1}
+#grows .lock b svg{width:44px;height:44px}
+#gtip{position:absolute;left:0;right:0;top:830px;margin:0;text-align:center;font-size:30px;text-shadow:0 2px 0 #0004}
 #tip{position:absolute;left:0;right:0;top:790px;margin:0;font-size:30px;text-shadow:0 2px 0 #0004}
 #tdoz{position:absolute;left:40px;top:690px;width:230px;height:192px}
 
@@ -68,6 +84,10 @@ svg{display:block;overflow:visible}
 #pok{display:inline-block;margin-top:10px;padding:14px 60px;border-radius:99px;background:#ffd92e;font-size:60px;box-shadow:0 0 0 8px var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#say{opacity:1}}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="rbw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".2" stop-color="#ff9f1a"/><stop offset=".4" stop-color="#ffd92e"/><stop offset=".6" stop-color="#5cd66a"/><stop offset=".8" stop-color="#4aa3ff"/><stop offset="1" stop-color="#a77cf7"/></linearGradient>
+<linearGradient id="rroad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="700" y2="0" spreadMethod="reflect"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".2" stop-color="#ff9f1a"/><stop offset=".4" stop-color="#ffd92e"/><stop offset=".6" stop-color="#5cd66a"/><stop offset=".8" stop-color="#4aa3ff"/><stop offset="1" stop-color="#a77cf7"/></linearGradient>
+</defs></svg>
 <div id="view"><div id="stage">
  <svg id="land" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
  <svg id="fixu" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
@@ -84,11 +104,17 @@ svg{display:block;overflow:visible}
   <svg class="full" viewBox="0 0 1600 900" aria-hidden="true"><rect width="1600" height="900" fill="#7cc8f5"/><circle cx="1420" cy="130" r="70" fill="#ffe36e"/><path d="M0 560Q300 470 640 540T1600 500V900H0Z" fill="#6cc757"/><path d="M0 640Q420 580 900 650T1600 620V900H0Z" fill="#5fb84a"/><rect y="830" width="1600" height="70" fill="#575966"/><path d="M0 865H1600" stroke="#fff" stroke-width="6" stroke-dasharray="40 34"/></svg>
   <h1 class="out">Road builder</h1>
   <div id="sizes"><button id="s0"></button><button id="s1"></button></div>
-  <div id="modes"><button id="m0"><svg viewBox="0 0 40 40"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></svg>Easy</button><button id="m1"><svg viewBox="0 0 120 40"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/><g transform="translate(40 0)"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(80 0)"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></g></svg>Hard</button><button id="m2"><svg viewBox="0 0 40 40"><path d="M14 30V8l20-4v22" fill="none" stroke="#1c1b3a" stroke-width="4" stroke-linejoin="round"/><circle cx="9" cy="30" r="6" fill="#ff8a00" stroke="#1c1b3a" stroke-width="3"/><circle cx="29" cy="26" r="6" fill="#ff8a00" stroke="#1c1b3a" stroke-width="3"/></svg>Music</button></div>
+  <div id="modes"><button id="m0"><svg viewBox="0 0 40 40"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></svg>Easy</button><button id="m1"><svg viewBox="0 0 120 40"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/><g transform="translate(40 0)"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(80 0)"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></g></svg>Hard</button><button id="m2"><svg viewBox="0 0 40 40"><path d="M14 30V8l20-4v22" fill="none" stroke="#1c1b3a" stroke-width="4" stroke-linejoin="round"/><circle cx="9" cy="30" r="6" fill="#ff8a00" stroke="#1c1b3a" stroke-width="3"/><circle cx="29" cy="26" r="6" fill="#ff8a00" stroke="#1c1b3a" stroke-width="3"/></svg>Music</button><button id="m3"><svg viewBox="0 0 40 40"><path d="M3 18L20 5L37 18V36H3Z" fill="#ff9a66" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/><rect x="9" y="20" width="22" height="16" fill="#fff" stroke="#1c1b3a" stroke-width="3"/><path d="M9 25H31M9 30H31" stroke="#1c1b3a" stroke-width="2"/></svg>Garage</button></div>
   <p id="tip">Arrows choose, OK to play</p>
   <div id="tdoz" class="sprite"><div class="bob"></div></div>
  </section>
 
+ <section id="garage" hidden>
+  <h1 class="out">Garage</h1>
+  <div id="gview"><div id="gdoz"></div><div id="groad"></div></div>
+  <div id="grows"></div>
+  <p id="gtip">Arrows choose, OK when done</p>
+ </section>
  <div id="gemc" aria-label="Gems"></div>
  <div id="pow" aria-label="Power-ups" hidden></div>
  <section id="panel" hidden><h2></h2><div id="ppic"></div><span id="pok"></span></section>
@@ -106,17 +132,35 @@ const fit=()=>{const w=view.clientWidth,h=view.clientHeight;scale=Math.min(w/160
 addEventListener('resize',fit);fit();
 
 /* ---- Art ---- */
-const DOZER=`<svg viewBox="0 0 120 100"><ellipse cx="56" cy="93" rx="50" ry="6" fill="#0003"/>
+const dozerSvg=(l=LOOK)=>{const[body,dark]=LOOKS.paint[l.paint].c;return`<svg viewBox="0 0 120 100"><ellipse cx="56" cy="93" rx="50" ry="6" fill="#0003"/>
 <path d="M78 62L98 66" stroke="#4a4a5a" stroke-width="8" stroke-linecap="round"/>
 <path d="M92 40Q114 50 110 90H94Q100 62 88 46Z" fill="#c9ced8" stroke-width="4" ${SW}/>
 <rect x="8" y="66" width="82" height="26" rx="13" fill="#3a3a4a" stroke-width="4" ${SW}/>
 <g fill="#9aa0ad"><circle cx="22" cy="79" r="7"/><circle cx="49" cy="79" r="7"/><circle cx="76" cy="79" r="7"/></g>
 <rect x="64" y="22" width="8" height="26" rx="2" fill="#4a4a5a" stroke-width="3" ${SW}/>
-<rect x="12" y="44" width="72" height="26" rx="7" fill="#ffc928" stroke-width="4" ${SW}/>
-<path d="M18 48V18Q18 12 24 12H50Q56 12 56 18V48Z" fill="#ffc928" stroke-width="4" ${SW}/>
+<rect x="12" y="44" width="72" height="26" rx="7" fill="${body}" stroke-width="4" ${SW}/>
+<path d="M18 48V18Q18 12 24 12H50Q56 12 56 18V48Z" fill="${body}" stroke-width="4" ${SW}/>
 <rect x="24" y="18" width="26" height="20" rx="4" fill="#bfe9ff" stroke-width="3" ${SW}/>
-<circle cx="37" cy="31" r="6" fill="#f2c29b"/><path d="M30 28Q37 18 44 28Z" fill="#ff8a00"/><circle cx="40" cy="31" r="1.5" fill="${INK}"/>
-<path d="M20 57H78" stroke="#f0ae12" stroke-width="5" stroke-linecap="round"/></svg>`;
+<circle cx="37" cy="31" r="6" fill="#f2c29b"/>${HATS[l.hat]}<circle cx="40" cy="31" r="1.5" fill="${INK}"/>
+<path d="M20 57H78" stroke="${dark}" stroke-width="5" stroke-linecap="round"/></svg>`};
+/* ---- Garage: looks for the bulldozer. Every 10 gems unlocks the next one in UNLOCK. ---- */
+const HATS=[`<path d="M30 28Q37 18 44 28Z" fill="#ff8a00"/>`,
+ `<path d="M30 27L30.5 17.5L34 22.5L37 15.5L40 22.5L43.5 17.5L44 27Z" fill="#ffd92e" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`,
+ `<path d="M32 26Q32 17 37 18Q42 17 42 26Z" fill="#b5652f" stroke="${INK}" stroke-width="1.5"/><ellipse cx="37" cy="26.5" rx="10.5" ry="2.6" fill="#b5652f" stroke="${INK}" stroke-width="1.5"/>`,
+ `<path d="M31 27L37 11L43 27Z" fill="#2fc7a6" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M33 22H41" stroke="#fff" stroke-width="2"/><circle cx="37" cy="11" r="2.6" fill="#ffd92e" stroke="${INK}" stroke-width="1"/>`,
+ `<path d="M27.5 27Q37 14 46.5 27Z" fill="${INK}"/><circle cx="37" cy="22.5" r="2.2" fill="#fff"/>`];
+const ROADS=[{curb:'#e6dfc4',asph:'#575966',dash:'#fff',w:.05,a:[.16,.14]},{curb:'#fff',asph:'url(#rroad)',dash:'#fff',w:.05,a:[.16,.14]},
+ {curb:'#7a3a26',asph:'#c4553a',dash:'#eaa27e',w:.62,a:[.035,.2]},{curb:'#fff',asph:'#ff8ad8',dash:'#fff',w:.62,a:[.1,.12]}];
+const LOOKS={
+ paint:[['Yellow','yellow paint',['#ffc928','#f0ae12']],['Red','red paint',['#ff5a5a','#c93a3a']],['Blue','blue paint',['#4aa3ff','#2b7fd6']],['Pink','pink paint',['#ff8ad8','#d95fb3']],
+  ['Green','green paint',['#5cd66a','#3aa64a']],['Purple','purple paint',['#a77cf7','#7f55d6']],['Rainbow','rainbow paint',['url(#rbw)','#fff']]].map(([n,g,c])=>({n,g,c})),
+ hat:[['Hard hat','a hard hat'],['Crown','a crown'],['Cowboy hat','a cowboy hat'],['Party hat','a party hat'],['Pirate hat','a pirate hat']].map(([n,g],i)=>({n,g,i})),
+ horn:[['Beep beep','a beep horn'],['Quack','a quack horn'],['Moo','a moo horn'],['Trumpet','a trumpet horn'],['Siren','a siren']].map(([n,g],i)=>({n,g,i})),
+ road:[['Road','a grey road'],['Rainbow road','a rainbow road'],['Brick road','a brick road'],['Candy road','a candy road']].map(([n,g],i)=>({n,g,i}))};
+const UNLOCK=[['paint',1],['hat',1],['horn',1],['road',1],['paint',2],['hat',2],['horn',2],['road',2],['paint',3],['hat',3],['horn',3],['road',3],['paint',4],['hat',4],['horn',4],['paint',5],['paint',6]];
+const need=(cat,i)=>i?10*(UNLOCK.findIndex(([c,j])=>c==cat&&j==i)+1):0;
+let LOOK={paint:0,hat:0,horn:0,road:0};try{Object.assign(LOOK,JSON.parse(localStorage.rbLook||'{}'))}catch{}
+const saveLook=()=>{try{localStorage.rbLook=JSON.stringify(LOOK)}catch{}};
 /* Faces right: long bonnet and headlight at the front, boot and tail light behind */
 const CAR=`<svg viewBox="0 0 100 70"><ellipse cx="50" cy="64" rx="44" ry="5" fill="#0003"/>
 <g transform="translate(100 0) scale(-1 1)"><path d="M6 52V38Q6 32 14 31L28 30L38 16Q41 12 46 12H66Q71 12 74 17L82 30Q94 31 94 40V52Z" fill="#e8364f" stroke-width="4" ${SW}/>
@@ -184,6 +228,11 @@ const sSmash=()=>{noise(0,.5,.6,2500,200);note(110,0,.3,'square',.15,45)};
 const sBuild=()=>[0,.12,.24].forEach((d,i)=>{note(300+i*120,d,.1,'square',.08);noise(d,.08,.25,3000,800)});
 const sGem=()=>[1319,1760,2093].forEach((f,i)=>note(f,i*.05,.25,'sine',.18));
 const sAchoo=()=>{note(300,0,.35,'triangle',.25,520);note(150,0,.4,'sawtooth',.06,110);noise(.38,.45,.55,5000,600)};
+const HORNS=[()=>sHonk(),
+ ()=>[0,.24].forEach(d=>{note(560,d,.16,'sawtooth',.07,330);note(840,d,.1,'square',.03,500)}),
+ ()=>{note(125,0,.95,'sawtooth',.1,100);note(250,0,.95,'triangle',.06,200)},
+ ()=>[523,659,784].forEach((f,i)=>{note(f,i*.13,i==2?.45:.12,'square',.06);note(f,i*.13,i==2?.45:.12,'sawtooth',.04)}),
+ ()=>{note(700,0,.45,'sine',.22,1150);note(1150,.45,.45,'sine',.22,700)}];
 const sTick=()=>note(660,0,.08,'triangle',.22);
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
 const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
@@ -309,9 +358,11 @@ function drawLand(){const{cols,rows,C,ox,oy,g}=S,rng=seeded(S.seed);let o=`<rect
  $('land').innerHTML=o}
 const edge=(c,side)=>side=='r'?[S.ox+S.cols*S.C,cy(c)]:side=='l'?[S.ox,cy(c)]:side=='t'?[cx(c),S.oy]:[cx(c),S.oy+S.rows*S.C];
 function seg([x1,y1],[x2,y2]){for(const k of['curb','asph','dash'])$(k).insertAdjacentHTML('beforeend',`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`)}
-function clearRoad(){const C=S.C;
- for(const[k,w]of[['curb',.8],['asph',.64],['dash',.05]]){const e=$(k);e.innerHTML='';e.setAttribute('stroke-width',C*w)}
- $('dash').setAttribute('stroke-dasharray',`${C*.16} ${C*.14}`);
+/* Road colours and dashes from the garage's road style */
+function roadStyle(){const st=ROADS[LOOK.road],C=S.C;if(!C)return;
+ for(const[k,w]of[['curb',.8],['asph',.64],['dash',st.w]]){const e=$(k);e.setAttribute('stroke-width',C*w);e.setAttribute('stroke',st[k])}
+ $('dash').setAttribute('stroke-dasharray',`${C*st.a[0]} ${C*st.a[1]}`)}
+function clearRoad(){for(const k of['curb','asph','dash'])$(k).innerHTML='';roadStyle();
  S.edges=new Set;seg(edge(S.start,'l'),[cx(S.start),cy(S.start)]);seg(edge(S.goal,S.goal.side),[cx(S.goal),cy(S.goal)])}
 function addRoad(a,b){const k=id(a)+'-'+id(b);if(S.edges.has(k))return;S.edges.add(k);S.edges.add(id(b)+'-'+id(a));seg([cx(a),cy(a)],[cx(b),cy(b)])}
 
@@ -365,15 +416,47 @@ function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();bump2(powItem(k))
  if(k=='dirt'){sBuild();puff(x,y,4);fu.insertAdjacentHTML('beforeend',`<ellipse cx="${x}" cy="${y}" rx="${C*.44}" ry="${C*.38}" fill="#9a6633"/><g fill="#6e4520"><circle cx="${x-C*.3}" cy="${y-C*.22}" r="${C*.04}"/><circle cx="${x+C*.3}" cy="${y+C*.24}" r="${C*.05}"/></g>`)}
  if(k=='hammer'){sSmash();$('k'+id(c))?.remove();puff(x,y,5);fu.insertAdjacentHTML('beforeend',`<g transform="${tf(c,.6)}">${[[-50,-40],[50,40],[40,-50]].map(([a,b])=>`<g transform="translate(${a} ${b})">${PEBBLE}</g>`).join('')}</g>`)}}
 
+/* Little pictures for each gift in the garage */
+const swatch=(cat,i)=>{
+ if(cat=='paint')return`<svg viewBox="-50 -50 100 100"><circle r="40" fill="${LOOKS.paint[i].c[0]}" stroke="${INK}" stroke-width="6"/><path d="M-22-18A28 28 0 0 1-4-28" stroke="#fff" stroke-opacity=".7" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+ if(cat=='hat')return`<svg viewBox="25 9 24 26"><circle cx="37" cy="31" r="6" fill="#f2c29b"/>${HATS[i]}<circle cx="40" cy="31" r="1.3" fill="${INK}"/></svg>`;
+ if(cat=='horn')return`<svg viewBox="-50 -50 100 100"><g stroke-width="5" ${SW}>${[
+  `<path d="M-32-12H-14L6-30V30L-14 12H-32Z" fill="#ffc928"/><path d="M16-14Q26 0 16 14M24-24Q40 0 24 24" fill="none" stroke-linecap="round"/>`,
+  `<g transform="scale(2)">${DUCK}</g>`,
+  `<ellipse cx="-30" cy="-22" rx="12" ry="7" fill="#fff"/><ellipse cx="30" cy="-22" rx="12" ry="7" fill="#fff"/><ellipse rx="30" ry="30" fill="#fff"/><circle cx="12" cy="-14" r="8" fill="${INK}"/><ellipse cy="16" rx="22" ry="13" fill="#ffb3c7"/><circle cx="-8" cy="16" r="3" fill="${INK}"/><circle cx="8" cy="16" r="3" fill="${INK}"/><circle cx="-11" cy="-4" r="4" fill="${INK}" stroke="none"/><circle cx="11" cy="-4" r="4" fill="${INK}" stroke="none"/>`,
+  `<path d="M-38-6H6L32-26V26L6 6H-38Z" fill="#ffd92e"/><rect x="-26" y="-16" width="7" height="10" fill="#ffd92e"/><rect x="-12" y="-16" width="7" height="10" fill="#ffd92e"/>`,
+  `<path d="M-26 20V0Q-26-28 0-28Q26-28 26 0V20Z" fill="#ff5a5a"/><rect x="-36" y="18" width="72" height="13" rx="5" fill="#9aa0ad"/><path d="M-12-14Q-6-20 2-20" stroke="#fff" fill="none" stroke-linecap="round"/>`][i]}</g></svg>`;
+ const st=ROADS[i];return`<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="#6cc757"/><rect y="18" width="100" height="64" fill="${st.curb}"/><rect y="24" width="100" height="52" fill="${flat(st.asph)}"/><line x1="-10" y1="50" x2="110" y2="50" stroke="${st.dash}" stroke-width="${st.w*80}" stroke-dasharray="${st.a[0]*80} ${st.a[1]*80}"/></svg>`};
+/* The board's rainbow spans the whole screen; small pictures use one that fits their own size */
+const flat=a=>a=='url(#rroad)'?'url(#rbw)':a;
+const GROWS=[['paint','Paint'],['hat','Hat'],['horn','Horn'],['road','Road']];
+const LOCK=`<svg viewBox="0 0 40 40"><rect x="8" y="17" width="24" height="18" rx="4" fill="#ffd92e" stroke="${INK}" stroke-width="3"/><path d="M13 17V12a7 7 0 0 1 14 0v5" fill="none" stroke="${INK}" stroke-width="4"/></svg>`;
+let gr=0,gc=0;
+function gview(){$('gdoz').innerHTML=dozerSvg();const st=ROADS[LOOK.road];
+ $('groad').innerHTML=`<svg viewBox="0 0 540 130" width="100%" height="100%"><rect x="-20" y="10" width="580" height="110" fill="${st.curb}"/><rect x="-20" y="21" width="580" height="88" fill="${flat(st.asph)}"/><line x1="-20" y1="65" x2="560" y2="65" stroke="${st.dash}" stroke-width="${st.w*137}" stroke-dasharray="${st.a[0]*137} ${st.a[1]*137}"/></svg>`;
+ GROWS.forEach(([cat],r)=>LOOKS[cat].forEach((_,i)=>{const e=$(`g${r}_${i}`);e.classList.toggle('on',LOOK[cat]==i);e.classList.toggle('f',r==gr&&i==gc)}))}
+function garage(){gr=0;gc=LOOK.paint;
+ $('grows').innerHTML=GROWS.map(([cat,label],r)=>`<div class="gr"><h3>${label}</h3><div class="items">${LOOKS[cat].map((_,i)=>{const n=need(cat,i),open=gems>=n;
+  return`<button class="it${open?'':' lock'}" id="g${r}_${i}">${swatch(cat,i)}${open?'':`<b class="out">${LOCK}${n}</b>`}</button>`}).join('')}</div></div>`).join('');
+ GROWS.forEach(([cat],r)=>LOOKS[cat].forEach((_,i)=>$(`g${r}_${i}`).onclick=e=>{e.stopPropagation();audio();gfocus(r,i)}));
+ show('garage');gview();talk('The garage! Choose how your bulldozer looks.')}
+/* Up and down move between rows, landing on what's chosen there */
+function grow(r){gr=Math.max(0,Math.min(GROWS.length-1,r));const cat=GROWS[gr][0];gc=LOOK[cat];sTick();talk(GROWS[gr][1]+'. '+LOOKS[cat][gc].n);gview()}
+/* Left and right: moving onto a gift puts it on, if it's unlocked */
+function gfocus(r,c){gr=Math.max(0,Math.min(GROWS.length-1,r));const cat=GROWS[gr][0];gc=Math.max(0,Math.min(LOOKS[cat].length-1,c));
+ const it=LOOKS[cat][gc],n=need(cat,gc);
+ if(gems>=n){LOOK[cat]=gc;saveLook();renderLook();if(cat=='horn')HORNS[gc]();else sTick();talk(it.n)}
+ else{sTick();talk(`Collect ${n} gems for ${it.g}.`)}
+ gview()}
 /* ---- Game ---- */
-function show(s){scene=s;$('gemc').classList.toggle('top',s=='title');$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';if(s=='title')$('pow').hidden=true;for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups'),$('dragons')])e.hidden=s=='title'}
+function show(s){scene=s;const menu=s=='title'||s=='garage';$('gemc').classList.toggle('top',menu);$('title').hidden=s!='title';$('garage').hidden=s!='garage';$('panel').hidden=s!='panel';$('hud').hidden=menu;if(menu)$('pow').hidden=true;for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups'),$('dragons')])e.hidden=menu}
 function home(){clear();quiet();stopMusic();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
 function pick(i,speak=1){sel=(i+2)%2;SIZES.forEach((_,j)=>$('s'+j).classList.toggle('on',j==sel));if(speak){sTick();talk(SIZES[sel].name)}}
 const MODES=['Easy','Hard. You need the power-ups!'];
 function setMode(i,speak=1){mode=(i+2)%2;try{localStorage.rbMode=mode}catch{}[0,1].forEach(j=>$('m'+j).classList.toggle('on',j==mode));if(speak){sTick();talk(MODES[mode])}}
 function setRow(r){row=r;$('title').classList.toggle('row1',r==1);if(r)focus1(mode,0)}
 /* Bottom row: Easy and Hard pick on focus; Music toggles with OK */
-function focus1(i,speak=1){f1=Math.max(0,Math.min(2,i));[0,1,2].forEach(j=>$('m'+j).classList.toggle('f',j==f1));if(f1<2)setMode(f1,speak);else if(speak){sTick();talk(musicOn?'Music on':'Music off')}}
+function focus1(i,speak=1){f1=Math.max(0,Math.min(3,i));[0,1,2,3].forEach(j=>$('m'+j).classList.toggle('f',j==f1));if(f1<2)setMode(f1,speak);else if(speak){sTick();talk(f1==2?(musicOn?'Music on':'Music off'):'Garage')}}
 function toggleMusic(){musicOn=!musicOn;try{localStorage.rbMusic=musicOn?'1':'0'}catch{}$('m2').classList.toggle('on',musicOn);sPop();talk(musicOn?'Music on':'Music off')}
 function begin(i){const z=SIZES[i];S={size:z,cols:z.cols,rows:z.rows,level:1,hard:mode==1};S.C=Math.min(1600/(z.cols+1),900/(z.rows+1));S.ox=(1600-S.C*z.cols)/2;S.oy=(900-S.C*z.rows)/2;
  sizeOf(dz,S.C*1.1,S.C*.92);sizeOf($('car'),S.C*.95,S.C*.67);sizeOf($('house'),S.C*1.1,S.C*1.1);newLevel()}
@@ -395,7 +478,10 @@ function gem(c){const g=S.gems.find(g=>g.i==id(c));if(!g)return;S.gems=S.gems.fi
  const w=S.C*.62,from=g.e.style.transform,to=`translate(${44-w/2}px,${864-w/2}px)`;g.e.firstChild.getAnimations().forEach(a=>a.cancel());
  g.e.animate([{transform:from},{transform:from+' scale(1.5)',offset:.2},{transform:to+' scale(.6)'}],{duration:700,easing:'ease-in',fill:'forwards'}).onfinish=()=>{g.e.remove();
   gems++;try{localStorage.rbGems=gems}catch{}gemCount();$('gemc').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350});
-  if(gems%10==0){sGot();say(gems+' gems!',`Wow! ${gems} gems!`)}}}
+  const u=gems%10==0&&UNLOCK[gems/10-1];
+  if(u){const it=LOOKS[u[0]][u[1]];LOOK[u[0]]=u[1];saveLook();renderLook();sGot();pop.animate([{transform:'none'},{transform:'scale(1.4)'},{transform:'none'}],{duration:600});
+   if(u[0]=='horn')after(600,()=>HORNS[u[1]]());say(it.n+'!',`${gems} gems! You got ${it.g}!`)}
+  else if(gems%10==0){sGot();say(gems+' gems!',`Wow! ${gems} gems!`)}}}
 function newLevel(){if(S.hard)Object.assign(S,genHard());else{Object.assign(S,gen());placeUps()}S.base=S.g.slice();S.seed=ri(1e9);placeGems();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
 function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();spawnDragons();$('fixu').innerHTML='';if(again||!S.inv)S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
  const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean),drg=has(DRAGON)?" Don't wake the sleeping dragon!":'';
@@ -457,12 +543,12 @@ function win(){busy=1;stopMusic();sWin();confetti();say('Hooray!','Hooray! You b
 function turnOver(){busy=1;stopMusic();sTry();panel('try')}
 function panel(k){const p=$('panel');show('panel');since=performance.now();p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
  p.dataset.k=k;p.querySelector('h2').textContent=k=='win'?'Hooray!':'Great try!';
- $('ppic').innerHTML=k=='win'?HOUSE:`<div style="display:flex;height:100%;gap:20px;justify-content:center">${DOZER}${HAT}</div>`;
+ $('ppic').innerHTML=k=='win'?HOUSE:`<div style="display:flex;height:100%;gap:20px;justify-content:center">${dozerSvg()}${HAT}</div>`;
  $('pok').textContent=k=='win'?'New road':'Next builder';
  if(k=='win')confetti();
  talk(k=='win'?`Hooray! You did it! You have ${gems} ${gems==1?'gem':'gems'}. Press OK for a new road.`:"Great try, builder! That's your turn. Next builder, press OK.")}
 function next(){if(performance.now()-since<700)return;sPop();if($('panel').dataset.k=='win'){S.level++;newLevel()}else newTurn(1)}
-function honk(){sHonk();pop.animate([{transform:'none'},{transform:'scale(1.12,.9)'},{transform:'none'}],{duration:300})}
+function honk(){HORNS[LOOK.horn]();pop.animate([{transform:'none'},{transform:'scale(1.12,.9)'},{transform:'none'}],{duration:300})}
 /* A gentle reminder if nobody drives for a while */
 setInterval(()=>{if(scene=='play'&&!busy&&nags<2&&performance.now()-lastIn>15000){nags++;lastIn=performance.now();say('Drive to the house!','Use the arrows to drive the bulldozer to the house.');const h=$('house').firstChild;h.classList.remove('look');void h.offsetWidth;h.classList.add('look')}},1000);
 
@@ -476,7 +562,8 @@ const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 function press(k,rep){const d=DIR[k],okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack';
  if(!d&&!okk&&!bk)return false;document.activeElement?.blur();audio();
  if(bk){back();return true}
- if(scene=='title'){if(!d){if(!rep)row&&f1==2?toggleMusic():begin(sel)}else if(d[1]){if((d[1]>0)!=(row==1)){setRow(d[1]>0?1:0);row?focus1(mode):pick(sel)}}else row?focus1(f1+d[0]):pick(sel+d[0])}
+ if(scene=='garage'){if(!d){if(!rep)home()}else if(d[1])grow(gr+d[1]);else gfocus(gr,gc+d[0])}
+ else if(scene=='title'){if(!d){if(!rep)row&&f1==2?toggleMusic():row&&f1==3?garage():begin(sel)}else if(d[1]){if((d[1]>0)!=(row==1)){setRow(d[1]>0?1:0);row?focus1(mode):pick(sel)}}else row?focus1(f1+d[0]):pick(sel+d[0])}
  else if(scene=='play'){if(d)drive(d);else if(!rep&&!busy)honk()}
  else if(scene=='panel'&&okk&&!rep)next();
  return true}
@@ -494,6 +581,7 @@ if(!TV&&navigator.getGamepads){let held='',due=0,was=[];
 SIZES.forEach((z,i)=>{const b=$('s'+i);b.innerHTML=`${mini(z.cols-4,z.rows-2)}<span>${z.name}</span>`;b.onclick=()=>{audio();b.blur();pick(i,0);begin(i)}});
 [0,1].forEach(i=>$('m'+i).onclick=()=>{audio();$('m'+i).blur();setRow(1);focus1(i,0);talk(MODES[i])});
 $('m2').onclick=()=>{audio();$('m2').blur();setRow(1);focus1(2,0);toggleMusic()};
+$('m3').onclick=()=>{audio();$('m3').blur();setRow(1);focus1(3,0);garage()};
 $('panel').onclick=()=>{audio();next()};
 $('back').onclick=e=>{e.stopPropagation();$('back').blur();back()};
 $('stage').addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest('#hud'))return;audio();
@@ -501,8 +589,9 @@ $('stage').addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest
  if(Math.max(Math.abs(dx),Math.abs(dy))<S.C*.5)return honk();
  drive(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)])});
 
-dz.querySelector('.bob').innerHTML=DOZER;$('car').firstChild.innerHTML=CAR;$('house').firstChild.innerHTML=HOUSE;
-$('tdoz').firstChild.innerHTML=DOZER;
+/* Redraw everything that shows the bulldozer's look */
+function renderLook(){dz.querySelector('.bob').innerHTML=dozerSvg();$('tdoz').firstChild.innerHTML=dozerSvg();roadStyle();if(scene=='garage')gview()}$('car').firstChild.innerHTML=CAR;$('house').firstChild.innerHTML=HOUSE;
+renderLook();
 try{mode=+localStorage.rbMode||0}catch{}setMode(mode,0);$('m2').classList.toggle('on',musicOn);gemCount();home();
 }
 </script>
