@@ -5,14 +5,18 @@ on another edge. The bulldozer lays road behind it as it goes. Made for a TV
 remote: arrow keys and one OK button.
 
 - Arrows drive one square at a time. OK honks the horn.
+- A game controller works too: the stick or D-pad drives (hold to keep going),
+  ✕/A, □/X, △/Y and Start are OK, and ○/B is Back.
 - Rocks block the way: the bulldozer bumps and stays put.
 - Water and holes are traps: drive in and you lose a hard hat, then the
   bulldozer pops back to where it was.
 - Each builder has 5 hard hats. When they run out, the turn ends with
   "Great try!" and the next builder starts the same map.
 - Reach the house and a car drives along your new road. Then comes a new map.
-- Golden bubbles are power-ups. Drive over one to collect it; it waits in
-  the top bar and is used by itself when you need it:
+- Golden bubbles are power-ups. Drive over one to collect it. They stack,
+  and the counter in the bottom right shows how many of each kind you have.
+  They're used by themselves when you need them, and carry on to the next
+  map. A new builder starts with none:
   - **Bridge**: drive into water and you build a bridge instead of splashing.
   - **Dirt pile**: drive into a hole and you fill it in.
   - **Big hammer**: bump a rock and you smash it, then drive through.
