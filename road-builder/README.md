@@ -42,6 +42,10 @@ remote: arrow keys and one OK button.
   rainbow road, blue paint, cowboy hat, moo horn, brick road, pink paint,
   party hat, trumpet, candy road, green paint, pirate hat, siren, purple
   paint, rainbow paint (170 gems).
+- The garage's last row, **Voice**, picks the speaking voice from the
+  English voices installed on the TV (free, no gems needed). Each one says
+  hello as you move onto it. The app starts with the most natural installed
+  voice, at a near-normal pitch.
 
 Two sizes: **Little road** (9×5 squares, few obstacles, no traps at first) and
 **Big road** (12×6 squares, with traps from the start). Every map is random,

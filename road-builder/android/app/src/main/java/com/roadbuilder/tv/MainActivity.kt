@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -15,6 +16,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import org.json.JSONArray
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.webkit.WebViewAssetLoader
@@ -31,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var wantVoice: String? = null  // asked for by the page before speech was ready
 
     // Controller stick and D-pad: the direction held now, as a D-pad key code, or 0
     private val pad = Handler(Looper.getMainLooper())
@@ -97,6 +100,44 @@ class MainActivity : ComponentActivity() {
         fun stop() {
             tts?.stop()
         }
+
+        /** The English voices installed on this TV, by name, for the garage's Voice row */
+        @JavascriptInterface
+        fun voices(): String = JSONArray(localVoices().map { it.name }).toString()
+
+        @JavascriptInterface
+        fun voice(): String = tts?.voice?.name ?: ""
+
+        @JavascriptInterface
+        fun setVoice(name: String) {
+            wantVoice = name
+            if (ttsReady) localVoices().find { it.name == name }?.let { tts?.voice = it }
+        }
+    }
+
+    /**
+     * Choose the most natural English voice on this TV: highest quality, installed (no network
+     * needed, so no delay), preferring US English. A raised pitch makes synthetic voices sound
+     * more robotic, so keep it close to normal. Logs the choices (tag RoadBuilderTTS) for tuning.
+     */
+    /** Installed English voices that need no network: American first, then British, then others */
+    private fun localVoices() = (try { tts?.voices?.toList() } catch (e: Exception) { null } ?: emptyList())
+        .filter {
+            it.locale.language == "en" && !it.isNetworkConnectionRequired &&
+                !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+        }
+        .sortedWith(compareBy({ when (it.locale.country) { "US" -> 0; "GB" -> 1; else -> 2 } }, { it.name }))
+
+    private fun pickVoice() {
+        val t = tts ?: return
+        val ok = localVoices()
+        ok.forEach { Log.i("RoadBuilderTTS", "${it.name} ${it.locale} quality=${it.quality}") }
+        val best = ok.find { it.name == wantVoice }
+            ?: ok.maxWithOrNull(compareBy({ it.quality }, { if (it.locale.country == "US") 1 else 0 }, { -it.latency }))
+        if (best != null) t.voice = best
+        Log.i("RoadBuilderTTS", "chose ${t.voice?.name}")
+        t.setPitch(1.05f)
+        t.setSpeechRate(0.95f)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -106,10 +147,7 @@ class MainActivity : ComponentActivity() {
 
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (ttsReady) {
-                tts?.setPitch(1.25f)
-                tts?.setSpeechRate(0.95f)
-            }
+            if (ttsReady) pickVoice()
         }
 
         val assets = WebViewAssetLoader.Builder()
