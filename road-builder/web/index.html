@@ -29,7 +29,11 @@ svg{display:block;overflow:visible}
 #gemc{position:absolute;left:20px;top:836px;height:56px;padding:0 24px 0 10px;border-radius:99px;background:#0004;display:flex;gap:8px;align-items:center;font-size:44px;line-height:1;pointer-events:none}
 #gemc.top{top:20px}
 #gemc svg{width:48px;height:48px}
-#back{width:56px;height:56px;border-radius:50%;background:#0004;padding:13px;margin-right:12px}
+#back{position:relative;width:56px;height:56px;border-radius:50%;background:#0004;padding:13px;margin-right:12px}
+/* With a controller, the back button grows a square, showing that the square button goes back */
+#back .pk{display:none;width:44px;height:44px;margin-left:10px;border-radius:12px;background:#fff;padding:6px;flex:none}
+body.pad #back{width:auto;height:64px;display:flex;align-items:center;border-radius:32px;padding:10px 12px 10px 14px;background:#0005}
+body.pad #back>svg:first-child{width:38px;height:38px;flex:none}body.pad #back .pk{display:block}
 #say{position:absolute;left:0;right:0;top:330px;margin:0;text-align:center;font-weight:400;font-size:110px;line-height:1;opacity:0;pointer-events:none}
 #say.show{animation:say 2.8s ease-out forwards}
 @keyframes say{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.08)}16%{transform:none}80%{opacity:1}100%{opacity:0}}
@@ -97,7 +101,7 @@ svg{display:block;overflow:visible}
  <div id="house" class="sprite"><div></div></div>
  <div id="dozer" class="sprite"><div class="pop"><div class="flip"><div class="bob"></div></div></div></div>
  <div id="car" class="sprite" hidden><div class="bob"></div></div>
- <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></button><div id="hats" style="display:flex;gap:10px"></div></div>
+ <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg><svg class="pk" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="#e25aa8" stroke-width="3.5"/></svg></button><div id="hats" style="display:flex;gap:10px"></div></div>
   <h2 id="say" class="out" aria-live="polite"></h2>
 
  <section id="title">
@@ -606,7 +610,9 @@ if(!TV&&navigator.getGamepads){let held='',due=0,was=[];
   const x=b(14)?-1:b(15)?1:g.axes[0]||0,y=b(12)?-1:b(13)?1:g.axes[1]||0,m=Math.max(Math.abs(x),Math.abs(y));
   const dir=m<(held?.35:.55)?'':Math.abs(x)>Math.abs(y)?(x>0?'ArrowRight':'ArrowLeft'):(y>0?'ArrowDown':'ArrowUp');
   if(dir!=held){held=dir;if(dir){press(dir,false);due=t+400}}else if(dir&&t>=due){press(dir,true);due=t+260}
-  [[0,'Enter'],[2,'Enter'],[3,'Enter'],[9,'Enter'],[1,'Escape']].forEach(([i,k])=>{if(b(i)&&!was[i])press(k,false);was[i]=b(i)})};
+  /* cross, circle, triangle and Start are OK; square is Back */
+  [[0,'Enter'],[1,'Enter'],[3,'Enter'],[9,'Enter'],[2,'Escape']].forEach(([i,k])=>{if(b(i)&&!was[i])press(k,false);was[i]=b(i)});
+  if(dir||g.buttons.some(x=>x.pressed))document.body.classList.add('pad')};
  setInterval(poll,50)}
 SIZES.forEach((z,i)=>{const b=$('s'+i);b.innerHTML=`${mini(z.cols-4,z.rows-2)}<span>${z.name}</span>`;b.onclick=()=>{audio();b.blur();pick(i,0);begin(i)}});
 [0,1].forEach(i=>$('m'+i).onclick=()=>{audio();$('m'+i).blur();setRow(1);focus1(i,0);talk(MODES[i])});
