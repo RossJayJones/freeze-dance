@@ -205,11 +205,11 @@ const CONE=`<path d="M-14 22L-4-22H4L14 22Z" fill="#ff7a1a" stroke-width="4" ${S
 const BUB=`<circle r="47" fill="#fff6c2" stroke="#ffb400" stroke-width="7"/><path d="M-30-18A36 36 0 0 1-8-34" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`;
 const UPS={
  bridge:{art:`<g stroke-width="4" ${SW}><rect x="-36" y="-4" width="72" height="24" rx="4" fill="#c98a4b"/><path d="M-36-22H36" stroke="#8a5a2b" stroke-width="7"/><path d="M-28-22V-4M0-22V-4M28-22V-4" stroke="#8a5a2b" stroke-width="6"/></g><path d="M-18-4V20M0-4V20M18-4V20" stroke="#8a5a2b" stroke-width="3"/>`,
-  got:'A bridge! Now you can cross the water.',use:'You built a bridge!',name:'Bridge!',word:'Bridge!'},
+  got:'A bridge! Now you can cross the water.',name:'Bridge!',word:'Bridge!'},
  dirt:{art:`<path d="M-38 22Q-24-22 0-24Q24-22 38 22Z" fill="#9a6633" stroke-width="4" ${SW}/><g fill="#6e4520"><circle cx="-12" cy="0" r="4"/><circle cx="10" cy="-10" r="3.5"/><circle cx="16" cy="10" r="4"/></g><path d="M-4-44L4-20" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M-2-22L12-18L6-4L-6-8Z" fill="#9aa0ad" stroke-width="3" ${SW}/>`,
-  got:'A pile of dirt! Now you can fill a hole.',use:'You filled the hole!',name:'Dirt!',word:'Filled!'},
+  got:'A pile of dirt! Now you can fill a hole.',name:'Dirt!',word:'Filled!'},
  hammer:{art:`<g transform="rotate(-35)" stroke-width="4" ${SW}><rect x="-6" y="-12" width="12" height="52" rx="5" fill="#c98a4b"/><rect x="-28" y="-34" width="56" height="26" rx="6" fill="#9aa0ad"/><rect x="-28" y="-34" width="12" height="26" rx="4" fill="#c9ced8"/></g>`,
-  got:'A big hammer! Now you can smash a rock.',use:'Smash! The rock is gone!',name:'Hammer!',word:'Smash!'},
+  got:'A big hammer! Now you can smash a rock.',name:'Hammer!',word:'Smash!'},
  hat:{art:`<g transform="translate(-34 -26) scale(1.06)"><path d="M8 38Q8 8 32 7Q56 8 56 38Z" fill="#ffc928" stroke-width="4" ${SW}/><path d="M32 9V36" stroke="#f0ae12" stroke-width="7"/><rect x="2" y="34" width="60" height="10" rx="5" fill="#f0ae12" stroke-width="4" ${SW}/></g>`,
   got:'An extra hard hat!',name:'Hard hat!'}};
 const upSvg=k=>`<svg viewBox="-50 -50 100 100">${BUB}<g transform="scale(.8)">${UPS[k].art}</g></svg>`;
@@ -241,6 +241,8 @@ const sPop=()=>note(500,0,.14,'triangle',.28,800);
 const sGot=()=>[784,988,1175,1568].forEach((f,i)=>note(f,i*.07,.16,'triangle',.25));
 const sSmash=()=>{noise(0,.5,.6,2500,200);note(110,0,.3,'square',.15,45)};
 const sBuild=()=>[0,.12,.24].forEach((d,i)=>{note(300+i*120,d,.1,'square',.08);noise(d,.08,.25,3000,800)});
+/* Filling a hole: three shovelfuls of dirt, then a soft thump */
+const sDirt=()=>{[0,.16,.32].forEach(d=>{noise(d,.13,.32,1800,350);note(110,d+.05,.12,'sine',.25,70)});note(80,.5,.3,'sine',.4,45);noise(.5,.25,.2,600,150)};
 const sGem=()=>[1319,1760,2093].forEach((f,i)=>note(f,i*.05,.25,'sine',.18));
 const sRoar=()=>{note(240,0,.8,'sawtooth',.11,95);note(120,0,.8,'square',.05,60);noise(0,.8,.3,1400,250)};
 const sAchoo=()=>{note(300,0,.35,'triangle',.25,520);note(150,0,.4,'sawtooth',.06,110);noise(.38,.45,.55,5000,600)};
@@ -264,6 +266,9 @@ const HORNS=[
  ()=>[[392,0,.12],[523,.15,.12],[659,.3,.12],[784,.45,.55]].forEach(([fr,d,len],i)=>tone({d,len,f:[[0,fr*.97],[.03,fr]],types:['sawtooth','square'],v:.09,cut:[[0,500],[.05,3200],[len,1800]],q:1.5,att:.02,rel:.05,vib:i==3?7:0,vibHz:5.5})),
  /* fire engine: nee-naw, nee-naw */
  ()=>[0,.9].forEach(d=>[[960,0],[770,.45]].forEach(([fr,t])=>tone({d:d+t,len:.43,f:[[0,fr]],types:['triangle','square'],v:.07,cut:[[0,2400]],att:.02,rel:.03})))];
+/* Cartoon spring for bumping a rock, and a friendly uh-oh for the last hard hat */
+const sBoing=()=>tone({len:.4,f:[[0,170],[.04,480],[.4,240]],types:['triangle','sine'],mul:[1,2],v:.18,cut:[[0,3000]],att:.005,rel:.15,vib:35,vibHz:16});
+const sUhOh=()=>{tone({len:.2,f:[[0,520],[.2,500]],types:['triangle','sine'],v:.16,cut:[[0,2500]],rel:.05});tone({d:.24,len:.38,f:[[0,400],[.38,370]],types:['triangle','sine'],v:.16,cut:[[0,2500]],rel:.12,vib:8,vibHz:6})};
 const sTick=()=>note(660,0,.08,'triangle',.22);
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
 const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
@@ -292,7 +297,8 @@ const duck=()=>{if(!mbus)return;const g=mbus.gain,t=ac.currentTime;g.cancelSched
 const TV=window.AndroidTV;
 const talk=t=>{duck();try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.05;const v=LOOK.voice!=null&&speechSynthesis.getVoices().find(v=>v.name==VOICES()[LOOK.voice]);if(v)u.voice=v;speechSynthesis.speak(u)}catch{}};
 const quiet=()=>{try{TV?TV.stop():speechSynthesis.cancel()}catch{}};
-const say=(t,s=t)=>{const e=$('say');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');talk(s)};
+/* Big word on screen, spoken too unless s is null (reactions during play are sound effects instead) */
+const say=(t,s=t)=>{const e=$('say');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');if(s!==null)talk(s)};
 
 let timers=[];
 const after=(ms,f)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]};
@@ -302,7 +308,7 @@ const SIZES=[
  {name:'Little road',cols:9,rows:5,lv:[[3,0,0,0],[3,1,0,0],[3,1,1,1],[4,1,2,1],[4,2,2,2]]},
  {name:'Big road',cols:12,rows:6,lv:[[5,1,1,1],[6,2,2,1],[7,2,3,2],[8,3,3,2]]}];
 const GRASS=0,ROCKT=1,WATER=2,PIT=3,DRAGON=4,LION=5; /* a dragon's lair or a lion's den: no power-up helps, just go round */
-let S={},sceneAt=0,scene='title',sel=0,row=0,mode=0,f1=0,busy=0,queued=null,lastIn=0,nags=0,rockSaid=0,since=0;
+let S={},sceneAt=0,scene='title',sel=0,row=0,mode=0,f1=0,busy=0,queued=null,lastIn=0,nags=0,since=0;
 const id=c=>c.y*S.cols+c.x,at=i=>({x:i%S.cols,y:i/S.cols|0});
 const inside=c=>c.x>=0&&c.y>=0&&c.x<S.cols&&c.y<S.rows;
 const nbrs=c=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).filter(inside);
@@ -442,10 +448,10 @@ function grab(c){const u=S.ups.find(u=>u.i==id(c));if(!u)return;S.ups=S.ups.filt
 function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();bump2(powItem(k));
  /* Hard mode: the bubble comes back, so a power-up spent in the wrong place can't leave you stuck */
  const tk=S.hard?S.taken.findIndex(u=>u.k==k):-1;
- if(tk>=0){const u=S.taken.splice(tk,1)[0];after(1500,()=>{const n=makeUp(u.i,u.k,0);S.ups.push(n);n.e.animate([{transform:n.e.style.transform+' scale(0)'},{transform:n.e.style.transform}],{duration:400,easing:'ease-out'})})}S.g[id(c)]=GRASS;const C=S.C,x=cx(c),y=cy(c),fu=$('fixu');say(UPS[k].word,UPS[k].use);
+ if(tk>=0){const u=S.taken.splice(tk,1)[0];after(1500,()=>{const n=makeUp(u.i,u.k,0);S.ups.push(n);n.e.animate([{transform:n.e.style.transform+' scale(0)'},{transform:n.e.style.transform}],{duration:400,easing:'ease-out'})})}S.g[id(c)]=GRASS;const C=S.C,x=cx(c),y=cy(c),fu=$('fixu');say(UPS[k].word,null);
  if(k=='bridge'){sBuild();const w=C*.96,h=!!dx,pl=[-.3,-.1,.1,.3].map(f=>h?`<path d="M${x+f*C} ${y-w/2}V${y+w/2}"/>`:`<path d="M${x-w/2} ${y+f*C}H${x+w/2}"/>`).join('');
   fu.insertAdjacentHTML('beforeend',`<rect x="${x-w/2}" y="${y-w/2}" width="${w}" height="${w}" rx="${C*.06}" fill="#c98a4b" stroke="${INK}" stroke-width="${C*.03}"/><g stroke="#8a5a2b" stroke-width="${C*.025}">${pl}</g><g fill="#6e4520" stroke="${INK}" stroke-width="${C*.02}">${[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>`<circle cx="${x+a*w*.42}" cy="${y+b*w*.42}" r="${C*.06}"/>`).join('')}</g>`)}
- if(k=='dirt'){sBuild();puff(x,y,4);fu.insertAdjacentHTML('beforeend',`<ellipse cx="${x}" cy="${y}" rx="${C*.44}" ry="${C*.38}" fill="#9a6633"/><g fill="#6e4520"><circle cx="${x-C*.3}" cy="${y-C*.22}" r="${C*.04}"/><circle cx="${x+C*.3}" cy="${y+C*.24}" r="${C*.05}"/></g>`)}
+ if(k=='dirt'){sDirt();puff(x,y,4);fu.insertAdjacentHTML('beforeend',`<ellipse cx="${x}" cy="${y}" rx="${C*.44}" ry="${C*.38}" fill="#9a6633"/><g fill="#6e4520"><circle cx="${x-C*.3}" cy="${y-C*.22}" r="${C*.04}"/><circle cx="${x+C*.3}" cy="${y+C*.24}" r="${C*.05}"/></g>`)}
  if(k=='hammer'){sSmash();$('k'+id(c))?.remove();puff(x,y,5);fu.insertAdjacentHTML('beforeend',`<g transform="${tf(c,.6)}">${[[-50,-40],[50,40],[40,-50]].map(([a,b])=>`<g transform="translate(${a} ${b})">${PEBBLE}</g>`).join('')}</g>`)}}
 
 /* Little pictures for each gift in the garage */
@@ -548,27 +554,27 @@ function drive([dx,dy]){if(busy){queued=[dx,dy];return}
   busy=0;if(queued){const q=queued;queued=null;drive(q)}})}
 function bump(dx,dy,rock){busy=1;sBump();const k=S.C*.14;
  pop.animate([{transform:'none'},{transform:`translate(${dx*k}px,${dy*k}px)`},{transform:`translate(${-dx*k*.4}px,${-dy*k*.4}px)`},{transform:'none'}],{duration:260});
- if(rock&&performance.now()-rockSaid>5000){rockSaid=performance.now();say('Bonk!','Bonk! Go around the rock.')}
+ if(rock){sBoing();say('Bonk!',null)}
  after(260,()=>{busy=0;queued=null})}
 function loseHat(){S.hats--;const hat=$('hats').children[S.hats];hat.animate([{transform:'none'},{transform:'translateY(-50px) rotate(40deg) scale(1.3)',opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>hat.className='gone'}
 function fall(t,from,to){quiet();loseHat();
- if(t==PIT){sHole();pop.animate([{transform:'none'},{transform:'rotate(300deg) scale(.05)',opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'});say('Whoops!','Whoops! Down the hole!')}
- else{sSplash();splash(to);pop.animate([{transform:'none'},{transform:'translateY(30%) scale(1,.3)',opacity:0}],{duration:700,easing:'ease-in',fill:'forwards'});say('Splash!','Splash! Oops, the water!')}
+ if(t==PIT){sHole();pop.animate([{transform:'none'},{transform:'rotate(300deg) scale(.05)',opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'});say('Whoops!',null)}
+ else{sSplash();splash(to);pop.animate([{transform:'none'},{transform:'translateY(30%) scale(1,.3)',opacity:0}],{duration:700,easing:'ease-in',fill:'forwards'});say('Splash!',null)}
  after(1700,()=>{if(!S.hats)return turnOver();
   place(from);pop.getAnimations().forEach(a=>a.cancel());pop.animate([{transform:'scale(0)'},{transform:'scale(1.2)'},{transform:'none'}],{duration:450,easing:'ease-out'});sPop();
-  talk(S.hats==1?'Last hard hat! You can do it!':'Try another way!');busy=0;queued=null})}
+  if(S.hats==1)after(300,sUhOh);busy=0;queued=null})}
 /* Waking a sleepy animal: the dragon sneezes, the lion roars, and the bulldozer is blown back */
 function dragon(from,to,dx,dy,lion){busy=1;quiet();const d=S.dragons[id(to)],k=S.C*.4;
  dz.animate([{transform:dzT(from)},{transform:`translate(${cx(from)-S.C*.55+dx*k}px,${cy(from)-S.C*.6+dy*k}px)`}],{duration:220,easing:'ease-out',fill:'forwards'});sMove();
- after(250,()=>{if(lion){sRoar();say('Roar!','Roar! You woke the lion!')}else{sAchoo();say('Achoo!','Achoo! You woke the dragon!')}
+ after(250,()=>{if(lion){sRoar();say('Roar!',null)}else{sAchoo();say('Achoo!',null)}
   const art=d?.firstChild;art?.querySelector('.awake')?.setAttribute('opacity','1');art?.querySelector('.zzz')?.setAttribute('opacity','0');
   art?.animate([{transform:'none'},{transform:'scale(1.35) rotate(-6deg)',offset:.3},{transform:'scale(1.2) rotate(6deg)',offset:.5},{transform:'scale(1.3) translateY(-8%)',offset:.6},{transform:'none'}],{duration:1200});
   after(380,()=>{puff(cx(to)-dx*S.C*.3,cy(to)-dy*S.C*.3,6);loseHat();
    dz.getAnimations().forEach(a=>a.cancel());dz.animate([{transform:`translate(${cx(from)-S.C*.55+dx*k}px,${cy(from)-S.C*.6+dy*k}px)`},{transform:dzT(from)}],{duration:450,easing:'ease-out'});
    pop.animate([{transform:'none'},{transform:'rotate(-360deg)'}],{duration:500,easing:'ease-out'})});
   after(1600,()=>{art?.querySelector('.awake')?.setAttribute('opacity','0');art?.querySelector('.zzz')?.setAttribute('opacity','1')});
-  after(1800,()=>{if(!S.hats)return turnOver();talk(S.hats==1?'Last hard hat! You can do it!':`Shh! Go around the ${lion?'lion':'dragon'}.`);busy=0;queued=null})})}
-function win(){busy=1;stopMusic();sWin();confetti();say('Hooray!','Hooray! You built the road!');
+  after(1800,()=>{if(!S.hats)return turnOver();if(S.hats==1)sUhOh();busy=0;queued=null})})}
+function win(){busy=1;stopMusic();sWin();confetti();say('Hooray!',null);
  /* Shortest way along the road, so the car skips any loops */
  const prev=new Map([[id(S.start),-1]]),q=[id(S.start)];
  while(q.length){const a=q.shift();for(const n of nbrs(at(a)).map(id))if(S.edges.has(a+'-'+n)&&!prev.has(n)){prev.set(n,a);q.push(n)}}
@@ -578,7 +584,7 @@ function win(){busy=1;stopMusic();sWin();confetti();say('Hooray!','Hooray! You b
  pts.forEach((p,i)=>{const o=i/(pts.length-1),nf=i<pts.length-1&&pts[i+1][0]!=p[0]?Math.sign(pts[i+1][0]-p[0]):f;frames.push({transform:T(p,f),offset:o});if(nf!=f){f=nf;frames.push({transform:T(p,f),offset:o})}});
  const dur=pts.length*300;
  after(1200,()=>{car.hidden=false;sHonk();const a=car.animate(frames,{duration:dur,easing:'linear',fill:'forwards'});
-  after(dur,()=>{sHonk();$('house').firstChild.classList.remove('hop','look');void car.offsetWidth;$('house').firstChild.classList.add('hop');talk('The car got to the house! Two gems!');
+  after(dur,()=>{sHonk();$('house').firstChild.classList.remove('hop','look');void car.offsetWidth;$('house').firstChild.classList.add('hop');
    const unlock=Math.floor((gems+2)/10)>Math.floor(gems/10);houseGems();
    after(unlock?3600:2200,()=>{a.cancel();car.hidden=true;panel('win')})})})}
 function turnOver(){busy=1;stopMusic();sTry();panel('try')}

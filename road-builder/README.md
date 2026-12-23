@@ -5,6 +5,11 @@ on another edge. The bulldozer lays road behind it as it goes. Made for a TV
 remote: arrow keys and one OK button.
 
 - Arrows drive one square at a time. OK honks the horn.
+- The game speaks its instructions (what to do on each map, what a new
+  power-up is for, the menus and garage). Things that happen while driving
+  are sound effects with a big word on screen instead: a boing for a rock,
+  a splash, a fall, a sneeze or roar, and an "uh-oh" tune on the last hard
+  hat.
 - A game controller works too: the stick or D-pad drives (hold to keep going),
   ✕/A, ○/B, △/Y and Start are OK, and □/X is Back (○ was too easy to hit by
   mistake). Once the controller is used, a pink □ badge on the back button
