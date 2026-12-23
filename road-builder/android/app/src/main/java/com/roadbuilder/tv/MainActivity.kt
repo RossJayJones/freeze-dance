@@ -3,7 +3,12 @@ package com.roadbuilder.tv
 import android.annotation.SuppressLint
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -18,11 +23,67 @@ import androidx.webkit.WebViewAssetLoader
  * Shows the web game (web/index.html, packed into the app's assets) full screen.
  * The page is served from https://appassets.androidplatform.net so it gets a real
  * web address, so storage persists.
+ *
+ * Game controllers: the WebView doesn't report gamepads to the page, so the app turns the
+ * stick and D-pad into arrow keys and the face buttons into OK and Back.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+
+    // Controller stick and D-pad: the direction held now, as a D-pad key code, or 0
+    private val pad = Handler(Looper.getMainLooper())
+    private var padDir = 0
+    private val padRepeat = object : Runnable {
+        override fun run() {
+            if (padDir != 0) { tap(padDir); pad.postDelayed(this, 260) }
+        }
+    }
+
+    private fun tap(code: Int) {
+        web.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        web.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+
+    /** Stick or D-pad (which many controllers send as a "hat" axis) becomes arrow keys, repeating while held */
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
+        if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE)
+            return super.dispatchGenericMotionEvent(e)
+        var x = e.getAxisValue(MotionEvent.AXIS_HAT_X)
+        var y = e.getAxisValue(MotionEvent.AXIS_HAT_Y)
+        if (Math.abs(x) < 0.5f && Math.abs(y) < 0.5f) {
+            x = e.getAxisValue(MotionEvent.AXIS_X)
+            y = e.getAxisValue(MotionEvent.AXIS_Y)
+        }
+        val m = Math.max(Math.abs(x), Math.abs(y))
+        val dir = when {
+            m < (if (padDir != 0) 0.35f else 0.55f) -> 0  // a little stickiness, so it doesn't flicker
+            Math.abs(x) > Math.abs(y) -> if (x > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+            else -> if (y > 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
+        }
+        if (dir != padDir) {
+            padDir = dir
+            pad.removeCallbacks(padRepeat)
+            if (dir != 0) { tap(dir); pad.postDelayed(padRepeat, 400) }
+        }
+        return true
+    }
+
+    /** Face buttons: A, X, Y and Start are OK; B is Back */
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START -> {
+                val k = KeyEvent(e.downTime, e.eventTime, e.action, KeyEvent.KEYCODE_ENTER, e.repeatCount)
+                return web.dispatchKeyEvent(k)
+            }
+            KeyEvent.KEYCODE_BUTTON_B -> {
+                if (e.action == KeyEvent.ACTION_UP) onBackPressedDispatcher.onBackPressed()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(e)
+    }
 
     /** What the page calls instead of speechSynthesis, which the WebView lacks */
     inner class Bridge {
@@ -90,6 +151,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        padDir = 0
+        pad.removeCallbacks(padRepeat)
         tts?.stop()
         web.onPause()
     }

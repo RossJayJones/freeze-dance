@@ -48,6 +48,10 @@ The players are small children who can't read yet, and a parent holds the remote
 - Controls are the remote only: arrow keys, Enter/OK and Back. Every screen
   must work with those alone. Make the focused thing obvious, with a big
   highlight. Mouse and touch can work too, but are never required.
+- The family also plays with a game controller. The WebView doesn't report
+  gamepads to the page, so `MainActivity.kt` turns the stick and D-pad into
+  arrow keys (repeating while held) and the face buttons into OK and Back.
+  In a browser the page reads the Gamepad API itself.
 - Speech goes through one helper. Inside the app, use
   `window.AndroidTV.speak(text)` and `window.AndroidTV.stop()`, because the
   WebView has no `speechSynthesis`. In a browser, use `speechSynthesis`.
@@ -55,6 +59,11 @@ The players are small children who can't read yet, and a parent holds the remote
   for example by going up a screen. Return `false` on the first screen to leave
   the app. Rename the hook per game if you like, but keep `MainActivity.kt`
   in step.
+- The TV's WebView gives the page 960×540 CSS pixels (1920×1080 at 2×). If you
+  lay out on a fixed-size stage and scale it, put it in a `position:fixed;
+  inset:0; overflow:hidden` box and measure that box. Anything wider than the
+  screen widens the page, `innerWidth` then reports the wrong size, and the
+  game shows at full size, cut off. A desktop browser doesn't show this.
 - Store data with `localStorage` for settings and IndexedDB for files. Inside
   the app the page is served from `https://appassets.androidplatform.net`, so
   storage persists.

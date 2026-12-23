@@ -22,9 +22,10 @@ svg{display:block;overflow:visible}
 #hud svg{width:64px;height:48px}
 #hud .gone{opacity:.22}
 #hats span{display:block}
-#inv{display:flex;gap:10px;margin-left:18px}
-#inv span{display:block;width:60px;height:60px}
-#inv svg{width:100%;height:100%}
+#pow{position:absolute;right:20px;top:826px;height:70px;display:flex;gap:16px;align-items:center;padding:0 22px 0 8px;border-radius:99px;background:#0004;pointer-events:none}
+#pow div{display:flex;align-items:center;gap:6px;font-size:52px;line-height:1;transition:opacity .3s}
+#pow svg{width:64px;height:64px}
+#pow .zero{opacity:.35}
 #gemc{position:absolute;left:20px;top:836px;height:56px;padding:0 24px 0 10px;border-radius:99px;background:#0004;display:flex;gap:8px;align-items:center;font-size:44px;line-height:1;pointer-events:none}
 #gemc.top{top:20px}
 #gemc svg{width:48px;height:48px}
@@ -75,7 +76,7 @@ svg{display:block;overflow:visible}
  <div id="house" class="sprite"><div></div></div>
  <div id="dozer" class="sprite"><div class="pop"><div class="flip"><div class="bob"></div></div></div></div>
  <div id="car" class="sprite" hidden><div class="bob"></div></div>
- <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></button><div id="hats" style="display:flex;gap:10px"></div><div id="inv"></div></div>
+ <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></button><div id="hats" style="display:flex;gap:10px"></div></div>
   <h2 id="say" class="out" aria-live="polite"></h2>
 
  <section id="title">
@@ -88,6 +89,7 @@ svg{display:block;overflow:visible}
  </section>
 
  <div id="gemc" aria-label="Gems"></div>
+ <div id="pow" aria-label="Power-ups" hidden></div>
  <section id="panel" hidden><h2></h2><div id="ppic"></div><span id="pok"></span></section>
 </div></div>
 
@@ -217,13 +219,16 @@ const id=c=>c.y*S.cols+c.x,at=i=>({x:i%S.cols,y:i/S.cols|0});
 const inside=c=>c.x>=0&&c.y>=0&&c.x<S.cols&&c.y<S.rows;
 const nbrs=c=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).filter(inside);
 const cx=c=>S.ox+(c.x+.5)*S.C,cy=c=>S.oy+(c.y+.5)*S.C;
+/* The house's square. On the bottom edge it stays left of the power-up counter. */
+function placeGoal(side,h){const{cols,rows,C,ox}=S,bmax=Math.min(cols-1,Math.floor((1160-C*.6-ox)/C-.5));if(side=='b'&&bmax<h)side='t';
+ const g=side=='r'?{x:cols-1,y:ri(rows)}:{x:h+ri((side=='b'?bmax:cols-1)-h+1),y:side=='t'?0:rows-1};g.side=side;return g}
 /* Steps from a to b through open ground, or −1 */
 function dist(g,a,b){const d=new Array(g.length).fill(-1),q=[a];d[id(a)]=0;
  while(q.length){const c=q.shift();if(c.x==b.x&&c.y==b.y)return d[id(c)];for(const n of nbrs(c))if(!g[id(n)]&&d[id(n)]<0){d[id(n)]=d[id(c)]+1;q.push(n)}}return -1}
 /* Random map with a guaranteed way through, and obstacles on the direct route */
 function gen(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)],easy=S.size==SIZES[0]&&S.level==1;
  for(let t=0;;t++){const g=new Array(cols*rows).fill(GRASS),start={x:0,y:ri(rows)},side=easy?'r':any('rrtb');
-  const h=Math.ceil(cols/2),goal=side=='r'?{x:cols-1,y:ri(rows)}:{x:h+ri(cols-h),y:side=='t'?0:rows-1};goal.side=side;
+  const h=Math.ceil(cols/2),goal=placeGoal(side,h);
   const inner=side=='r'?{x:cols-2,y:goal.y}:{x:goal.x,y:side=='t'?1:rows-2};
   const keep=new Set([start,{x:1,y:start.y},goal,inner].map(id));
   const bx=side=='r'?1+ri(cols-2):goal.x,line=[];
@@ -247,7 +252,7 @@ const K2U={[WATER]:'bridge',[ROCKT]:'hammer',[PIT]:'dirt'};
    needed. Later levels have two, with the second power-up waiting between them. */
 function genHard(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)];
  for(let t=0;;t++){const g=new Array(cols*rows).fill(GRASS),start={x:0,y:ri(rows)},side=S.level==1?'r':any('rrtb');
-  const h=Math.ceil(cols/2),goal=side=='r'?{x:cols-1,y:ri(rows)}:{x:h+ri(cols-h),y:side=='t'?0:rows-1};goal.side=side;
+  const h=Math.ceil(cols/2),goal=placeGoal(side,h);
   const inner=side=='r'?{x:cols-2,y:goal.y}:{x:goal.x,y:side=='t'?1:rows-2};
   const keep=new Set([start,{x:1,y:start.y},goal,inner].map(id));
   const hi=side=='r'?goal.x-2:goal.x-1,two=S.level>=(S.size==SIZES[0]?3:2)&&hi-2>=4,mid=(2+hi)>>1;
@@ -317,14 +322,22 @@ function makeUp(i,k,n){const e=document.createElement('div'),c=at(i),w=S.C*.7;
  e.firstChild.animate([{transform:'translateY(4%) scale(.95)'},{transform:'translateY(-6%) scale(1.04)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-n*230});
  return{i,k,e}}
 function spawnUps(){$('ups').innerHTML='';S.ups=S.upsAt.map(({i,k},n)=>makeUp(i,k,n))}
-function inv(){$('inv').innerHTML=S.inv.map(k=>`<span>${upSvg(k)}</span>`).join('')}
+/* Power-up counter, bottom right: each kind on this map or in hand, with how many you have */
+function inv(){const ks=['bridge','dirt','hammer'].filter(k=>S.inv.includes(k)||S.upsAt.some(u=>u.k==k)),p=$('pow');p.hidden=!ks.length;
+ p.innerHTML=ks.map(k=>{const n=S.inv.filter(x=>x==k).length;return`<div data-k="${k}" class="${n?'':'zero'}">${upSvg(k)}<b class="out">${n}</b></div>`}).join('')}
+const powItem=k=>$('pow').querySelector(`[data-k="${k}"]`);
+const bump2=e=>e?.animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:450,easing:'ease-out'});
 function grab(c){const u=S.ups.find(u=>u.i==id(c));if(!u)return;S.ups=S.ups.filter(x=>x!=u);sGot();if(S.hard&&u.k!='hat')S.taken.push(u);
- u.e.firstChild.getAnimations().forEach(a=>a.cancel());u.e.firstChild.animate([{transform:'none'},{transform:'scale(1.6)',opacity:1,offset:.4},{transform:'translateY(-60%) scale(.4)',opacity:0}],{duration:600,easing:'ease-out',fill:'forwards'}).onfinish=()=>u.e.remove();
+ u.e.firstChild.getAnimations().forEach(a=>a.cancel());
+ if(u.k!='hat'){inv();S.inv.push(u.k); /* the counter goes up when the bubble lands */
+  /* Fly into the counter, then count it */
+  const it=powItem(u.k),p=$('pow'),w=S.C*.7,tx=p.offsetLeft+it.offsetLeft+32,ty=p.offsetTop+it.offsetTop+32,from=u.e.style.transform;
+  u.e.animate([{transform:from},{transform:from+' scale(1.5)',offset:.25},{transform:`translate(${tx-w/2}px,${ty-w/2}px) scale(.9)`}],{duration:800,easing:'ease-in',fill:'forwards'}).onfinish=()=>{u.e.remove();inv();bump2(powItem(u.k))}}
+ else u.e.firstChild.animate([{transform:'none'},{transform:'scale(1.6)',opacity:1,offset:.4},{transform:'translateY(-60%) scale(.4)',opacity:0}],{duration:600,easing:'ease-out',fill:'forwards'}).onfinish=()=>u.e.remove();
  if(u.k=='hat'){S.hats++;hats();$('hats').children[S.hats-1]?.animate([{transform:'scale(0)'},{transform:'scale(1.5)'},{transform:'none'}],{duration:500})}
- else{S.inv.push(u.k);inv();$('inv').lastChild.animate([{transform:'scale(0)'},{transform:'scale(1.5)'},{transform:'none'}],{duration:500})}
  say(UPS[u.k].name,UPS[u.k].got)}
 /* Use a held power-up on the obstacle at c, which becomes open ground */
-function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();
+function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();bump2(powItem(k));
  /* Hard mode: the bubble comes back, so a power-up spent in the wrong place can't leave you stuck */
  const tk=S.hard?S.taken.findIndex(u=>u.k==k):-1;
  if(tk>=0){const u=S.taken.splice(tk,1)[0];after(1500,()=>{const n=makeUp(u.i,u.k,0);S.ups.push(n);n.e.animate([{transform:n.e.style.transform+' scale(0)'},{transform:n.e.style.transform}],{duration:400,easing:'ease-out'})})}S.g[id(c)]=GRASS;const C=S.C,x=cx(c),y=cy(c),fu=$('fixu');say(UPS[k].word,UPS[k].use);
@@ -334,7 +347,7 @@ function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();
  if(k=='hammer'){sSmash();$('k'+id(c))?.remove();puff(x,y,5);fu.insertAdjacentHTML('beforeend',`<g transform="${tf(c,.6)}">${[[-50,-40],[50,40],[40,-50]].map(([a,b])=>`<g transform="translate(${a} ${b})">${PEBBLE}</g>`).join('')}</g>`)}}
 
 /* ---- Game ---- */
-function show(s){scene=s;$('gemc').classList.toggle('top',s=='title');$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups')])e.hidden=s=='title'}
+function show(s){scene=s;$('gemc').classList.toggle('top',s=='title');$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';if(s=='title')$('pow').hidden=true;for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups')])e.hidden=s=='title'}
 function home(){clear();quiet();stopMusic();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
 function pick(i,speak=1){sel=(i+2)%2;SIZES.forEach((_,j)=>$('s'+j).classList.toggle('on',j==sel));if(speak){sTick();talk(SIZES[sel].name)}}
 const MODES=['Easy','Hard. You need the power-ups!'];
@@ -365,7 +378,7 @@ function gem(c){const g=S.gems.find(g=>g.i==id(c));if(!g)return;S.gems=S.gems.fi
   gems++;try{localStorage.rbGems=gems}catch{}gemCount();$('gemc').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350});
   if(gems%10==0){sGot();say(gems+' gems!',`Wow! ${gems} gems!`)}}}
 function newLevel(){if(S.hard)Object.assign(S,genHard());else{Object.assign(S,gen());placeUps()}S.base=S.g.slice();S.seed=ri(1e9);placeGems();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
-function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();$('fixu').innerHTML='';S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
+function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();$('fixu').innerHTML='';if(again||!S.inv)S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
  const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean);
  after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')+(S.hard?' '+S.walls.map((w,i)=>(i?'Then find ':'Find ')+{[WATER]:'the bridge to cross the river.',[ROCKT]:'the hammer to smash the rock wall.',[PIT]:'the dirt to fill the ditch.'}[w]).join(' '):S.ups.length?' Grab the golden bubbles to help you!':'')));
  $('house').firstChild.classList.remove('look');void $('house').offsetWidth;$('house').firstChild.classList.add('look')}
@@ -428,12 +441,25 @@ const back=()=>{if(scene=='title')return false;home();return true};
 window.fdBack=back;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(scene=='play')startMusic()});
 const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-addEventListener('keydown',e=>{const k=e.key,d=DIR[k],okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack';
- if(!d&&!okk&&!bk)return;e.preventDefault();document.activeElement?.blur();audio();
- if(bk)return back();
- if(scene=='title'){if(!d){if(!e.repeat)row&&f1==2?toggleMusic():begin(sel)}else if(d[1]){if((d[1]>0)!=(row==1)){setRow(d[1]>0?1:0);row?focus1(mode):pick(sel)}}else row?focus1(f1+d[0]):pick(sel+d[0])}
- else if(scene=='play'){if(d)drive(d);else if(!e.repeat&&!busy)honk()}
- else if(scene=='panel'&&okk&&!e.repeat)next()});
+/* One handler for keys and game controllers. Returns true if the key was used. */
+function press(k,rep){const d=DIR[k],okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack';
+ if(!d&&!okk&&!bk)return false;document.activeElement?.blur();audio();
+ if(bk){back();return true}
+ if(scene=='title'){if(!d){if(!rep)row&&f1==2?toggleMusic():begin(sel)}else if(d[1]){if((d[1]>0)!=(row==1)){setRow(d[1]>0?1:0);row?focus1(mode):pick(sel)}}else row?focus1(f1+d[0]):pick(sel+d[0])}
+ else if(scene=='play'){if(d)drive(d);else if(!rep&&!busy)honk()}
+ else if(scene=='panel'&&okk&&!rep)next();
+ return true}
+addEventListener('keydown',e=>{if(press(e.key,e.repeat))e.preventDefault()});
+/* Game controllers in a browser: stick and D-pad drive, bottom button is OK, right button is Back.
+   (In the TV app, the app turns the controller into key presses instead, because the WebView
+   doesn't report gamepads.) Holding a direction repeats it at about driving speed. */
+if(!TV&&navigator.getGamepads){let held='',due=0,was=[];
+ const poll=()=>{const g=[...navigator.getGamepads()].find(Boolean);if(!g)return;const t=performance.now(),b=i=>g.buttons[i]?.pressed;
+  const x=b(14)?-1:b(15)?1:g.axes[0]||0,y=b(12)?-1:b(13)?1:g.axes[1]||0,m=Math.max(Math.abs(x),Math.abs(y));
+  const dir=m<(held?.35:.55)?'':Math.abs(x)>Math.abs(y)?(x>0?'ArrowRight':'ArrowLeft'):(y>0?'ArrowDown':'ArrowUp');
+  if(dir!=held){held=dir;if(dir){press(dir,false);due=t+400}}else if(dir&&t>=due){press(dir,true);due=t+260}
+  [[0,'Enter'],[2,'Enter'],[3,'Enter'],[9,'Enter'],[1,'Escape']].forEach(([i,k])=>{if(b(i)&&!was[i])press(k,false);was[i]=b(i)})};
+ setInterval(poll,50)}
 SIZES.forEach((z,i)=>{const b=$('s'+i);b.innerHTML=`${mini(z.cols-4,z.rows-2)}<span>${z.name}</span>`;b.onclick=()=>{audio();b.blur();pick(i,0);begin(i)}});
 [0,1].forEach(i=>$('m'+i).onclick=()=>{audio();$('m'+i).blur();setRow(1);focus1(i,0);talk(MODES[i])});
 $('m2').onclick=()=>{audio();$('m2').blur();setRow(1);focus1(2,0);toggleMusic()};
