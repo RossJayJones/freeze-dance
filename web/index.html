@@ -217,7 +217,10 @@ function hush(){wantPlay=0;if(ytReady)yp.pauseVideo();el.pause();clearInterval(l
 const dip=()=>{if(songs.length){el.volume=.06;after(750,()=>el.volume=.8)}else if(bus){const g=bus.gain,t=ac.currentTime;g.setValueAtTime(.55,t);g.linearRampToValueAtTime(.04,t+.12);g.setValueAtTime(.04,t+.75);g.linearRampToValueAtTime(.55,t+.9)}};
 const fx=(list,type='sine',v=.22)=>{if(ac)list.forEach(([f,d,l=.18,s])=>note(f,ac.currentTime+d,l,type,v,ac.destination,s))};
 const sIce=()=>fx([[2100,0,.5],[1580,.07,.5],[1190,.14,.7]]),sGiggle=()=>fx([[620,0,.1,880],[700,.14,.1,980],[620,.28,.1,880],[760,.42,.16,1100]],'triangle',.35),sTick=()=>fx([[660,0,.08]],'triangle',.25),sWin=()=>fx([[523,0,.2],[659,.14,.2],[784,.28,.2],[1047,.42,.7]],'triangle',.35);
-const talk=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch{}};
+/* In the Android TV app the page has no speechSynthesis, so the app lends its own voice */
+const TV=window.AndroidTV;
+const talk=t=>{try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch{}};
+const quiet=()=>{try{TV?TV.stop():speechSynthesis.cancel()}catch{}};
 
 /* ---- Your own songs: kept in this browser only ---- */
 const el=new Audio();let songs=[],at=0,url='';
@@ -273,7 +276,7 @@ $('star').innerHTML=Array(ROUNDS).fill('<svg viewBox="0 0 24 24"><path d="M12 1.
 function choose(i,loud=1){sel=(i+4)%4;hero=CH[sel];paint();CH.forEach((_,j)=>$('c'+j).classList.toggle('on',j==sel));try{localStorage.fd=sel}catch{}if(loud){sTick();talk(hero.name)}}
 function setMode(i,loud=1){mode=i;$('m0').classList.toggle('on',!i);$('m1').classList.toggle('on',!!i);if(loud){sTick();talk(i?'I am the DJ':'Surprise me')}}
 function show(s){clear();arm=null;scene=s;$('pick').hidden=s!='pick';$('mode').hidden=s!='mode';$('play').hidden=s=='pick'||s=='mode';$('back').hidden=s=='pick';tvc()}
-function home(){hush();try{speechSynthesis.cancel()}catch{}look('');show('pick');choose(sel,0)}
+function home(){hush();quiet();look('');show('pick');choose(sel,0)}
 function modes(){show('mode');mrig=new Rig($('mpic'),hero);setMode(0,0);talk('Who stops the music?')}
 function start(){round=0;bag=[];wob=0;rig=new Rig($('hero'),hero,1);dance()}
 function stars(){[...$('star').children].forEach((e,i)=>e.classList.toggle('got',i<round))}
@@ -305,6 +308,8 @@ function ok(){audio();const t=performance.now()-since;
  if(scene=='freeze'&&t>700)return mode?thaw():wobble();
  if(scene=='sleep'&&t>1500)home()}
 const back=()=>scene=='mode'?home():scene!='pick'&&home();
+/* The TV app asks this when the remote's Back is pressed: false means leave the app */
+window.fdBack=()=>{if(scene=='pick')return false;back();return true};
 addEventListener('keydown',e=>{const k=e.key;if(e.target.tagName=='INPUT')return;
  if(document.activeElement?.matches('#back,.own')&&(k=='Enter'||k==' '))return;
  const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[k];

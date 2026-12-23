@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.FreezeDance" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/stage</item>
+    </style>
+    <color name="stage">#1F6FD6</color>
+</resources>
