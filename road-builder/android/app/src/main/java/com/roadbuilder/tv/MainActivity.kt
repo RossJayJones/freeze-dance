@@ -123,7 +123,8 @@ class MainActivity : ComponentActivity() {
     /** Installed English voices that need no network: American first, then British, then others */
     private fun localVoices() = (try { tts?.voices?.toList() } catch (e: Exception) { null } ?: emptyList())
         .filter {
-            it.locale.language == "en" && !it.isNetworkConnectionRequired &&
+            // "en-US-language" and the like just stand for the engine's default voice: skip them
+            it.locale.language == "en" && !it.isNetworkConnectionRequired && !it.name.endsWith("-language") &&
                 !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
         }
         .sortedWith(compareBy({ when (it.locale.country) { "US" -> 0; "GB" -> 1; else -> 2 } }, { it.name }))
