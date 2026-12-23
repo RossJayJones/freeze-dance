@@ -3,6 +3,7 @@ package com.freezedance.tv
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -71,6 +72,9 @@ class MainActivity : ComponentActivity() {
         val assets = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
+
+        // Debug builds can be inspected from chrome://inspect on the computer
+        WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
 
         web = WebView(this).apply {
             setBackgroundColor(0xFF1F6FD6.toInt())
