@@ -285,18 +285,35 @@ const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'t
 
 /* ---- Music: a bouncy loop in C (C G Am F), kick, boom-ba-boom bass, chord stabs and a bell tune.
    Scheduled a little ahead from a timer, like a drum machine. ---- */
-const PROG=[[0,[0,4,7]],[-5,[-1,2,7]],[-3,[0,4,9]],[-7,[0,5,9]]];
-const TUNE='4 7 4 7 12 - 7 -|2 7 11 14 11 - 7 -|0 4 9 12 16 - 12 9|9 7 5 4 2 - - -|7 - 7 4 7 - 12 -|11 - 11 7 14 - 11 -|12 11 9 7 4 7 9 -|5 4 2 4 0 - - -'.split('|').map(b=>b.split(' '));
+/* Background songs: each is 8 bars of 8 steps (eighth notes). prog gives each bar's root and
+   chord (semitones from C); tune gives the melody, '-' holding the note before. The drum,
+   bass and chord rows list the steps they play on. Each new map plays the next song. */
+const SONGS=[
+ {name:'Bulldozer bounce',bpm:116,key:0,lead:['triangle',.11],sparkle:.035,
+  prog:[[0,[0,4,7]],[-5,[-1,2,7]],[-3,[0,4,9]],[-7,[0,5,9]]],
+  tune:'4 7 4 7 12 - 7 -|2 7 11 14 11 - 7 -|0 4 9 12 16 - 12 9|9 7 5 4 2 - - -|7 - 7 4 7 - 12 -|11 - 11 7 14 - 11 -|12 11 9 7 4 7 9 -|5 4 2 4 0 - - -',
+  kick:[0,4],snare:[2,6],hat:[1,3,5,7],chords:[2,6],bass:{0:0,3:0,4:7,6:12},hold:.9},
+ {name:'Digger boogie',bpm:128,key:2,lead:['square',.045],sparkle:.025,
+  prog:[[0,[0,4,7]],[5,[0,5,9]],[0,[0,4,7]],[7,[-1,2,7]],[0,[0,4,7]],[5,[0,5,9]],[7,[-1,2,7]],[0,[0,4,7]]],
+  tune:'0 - 4 - 7 - 4 -|5 - 9 - 12 - 9 -|7 7 4 4 0 - 4 -|2 - 7 - 11 - - -|12 - 7 - 4 - 7 -|9 - 5 - 9 12 - -|11 - 7 - 2 - 7 -|4 2 0 - - - - -',
+  kick:[0,4],snare:[2,6],hat:[1,3,5,7],chords:[1,3,5,7],bass:{0:0,2:4,4:7,6:9},hold:.6},
+ {name:'Sunny stroll',bpm:96,key:-3,lead:['sine',.16],sparkle:.02,
+  prog:[[0,[0,4,7]],[-3,[0,4,9]],[-7,[0,5,9]],[-5,[-1,2,7]]],
+  tune:'7 - - 9 7 - 4 -|9 - - 12 9 - 4 -|5 - 9 - 12 - 9 -|7 - - - 2 - - -|4 - 7 - 12 - 11 -|9 - 12 - 16 - - -|14 - 12 - 9 - 5 -|7 - 11 - 14 - - -',
+  kick:[0],snare:[4],hat:[0,2,4,6],chords:[0,4],bass:{0:0,4:7},hold:1.8}];
+SONGS.forEach(z=>z.tune=z.tune.split('|').map(b=>b.split(' ')));
+let songN=-1; /* the first map plays the first song */
 let mbus,mloop=0,musicOn=1;try{musicOn=localStorage.rbMusic!='0'}catch{}
 const MV=.5;
-function startMusic(){if(!ac||!musicOn||mloop)return;const st=n=>2**(n/12),step=60/116/2,s0=ac.currentTime+.1;let n=0;
+function startMusic(){if(!ac||!musicOn||mloop)return;const z=SONGS[songN%SONGS.length],st=n=>2**((n+z.key)/12),step=60/z.bpm/2,s0=ac.currentTime+.1;let n=0;
  mbus=ac.createGain();mbus.gain.setValueAtTime(.0001,s0);mbus.gain.linearRampToValueAtTime(MV,s0+1.5);mbus.connect(ac.destination);const out=mbus;
- const fill=()=>{while(s0+n*step<ac.currentTime+.3){const at=s0+n*step,d=at-ac.currentTime,i=n%8,bar=(n>>3)%8,[root,ch]=PROG[bar%4];
-  if(i%4==0)note(150,d,.16,'sine',.4,50,out);
-  if(i==2||i==6){noise(d,.09,.1,2600,900,out);ch.forEach(t=>note(262*st(t),d,.13,'triangle',.05,0,out))}
-  if(i%2)noise(d,.03,.04,9000,6000,out);
-  if(i==0||i==3||i==4||i==6)note(131*st(root+(i==4?7:i==6?12:0)),d,step*.9,'triangle',.2,0,out);
-  const m=TUNE[bar][i];if(m!='-'){let j=1;while(i+j<8&&TUNE[bar][i+j]=='-')j++;const f=523*st(+m);note(f,d,step*j*.9,'triangle',.11,0,out);note(f*2,d,step*.6,'sine',.035,0,out)}
+ const fill=()=>{while(s0+n*step<ac.currentTime+.3){const at=s0+n*step,d=at-ac.currentTime,i=n%8,bar=(n>>3)%8,[root,ch]=z.prog[bar%z.prog.length];
+  if(z.kick.includes(i))note(150,d,.16,'sine',.4,50,out);
+  if(z.snare.includes(i))noise(d,.09,z.bpm<100?.06:.1,2600,900,out);
+  if(z.chords.includes(i))ch.forEach(t=>note(262*st(t),d,.13,'triangle',.05,0,out));
+  if(z.hat.includes(i))noise(d,.03,.04,9000,6000,out);
+  if(i in z.bass)note(131*st(root+z.bass[i]),d,step*z.hold,'triangle',.2,0,out);
+  const m=z.tune[bar][i];if(m!='-'){let j=1;while(i+j<8&&z.tune[bar][i+j]=='-')j++;const f=523*st(+m);note(f,d,step*j*.9,z.lead[0],z.lead[1],0,out);note(f*2,d,step*.6,'sine',z.sparkle,0,out)}
   n++}};
  fill();mloop=setInterval(fill,80)}
 function stopMusic(){clearInterval(mloop);mloop=0;if(!mbus)return;const b=mbus,t=ac.currentTime;b.gain.cancelScheduledValues(t);b.gain.setValueAtTime(b.gain.value,t);b.gain.linearRampToValueAtTime(0,t+.3);setTimeout(()=>b.disconnect(),500);mbus=null}
@@ -622,7 +639,7 @@ function addGem(){gems++;try{localStorage.rbGems=gems}catch{}gemCount();$('gemc'
 function houseGems(){const[x,y]=edge(S.goal,S.goal.side),w=S.C*.62,to=`translate(${44-w/2}px,${864-w/2}px)`;
  [0,1].forEach(n=>after(500+n*350,()=>{const e=document.createElement('div'),from=`translate(${x-w/2}px,${y-S.C*.9}px)`;e.className='sprite';sizeOf(e,w,w);e.innerHTML=gemSvg(n);$('ups').append(e);sGem();
   e.animate([{transform:from+' scale(.3)'},{transform:from+' translateY(-40px) scale(1.5)',offset:.3},{transform:to+' scale(.6)'}],{duration:900,easing:'ease-in',fill:'forwards'}).onfinish=()=>{e.remove();addGem()}}))}
-function newLevel(){if(S.hard)Object.assign(S,genHard());else{Object.assign(S,gen());placeUps()}S.base=S.g.slice();S.seed=ri(1e9);placeTunnels();placeGems();placeSheep();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
+function newLevel(){if(S.hard)Object.assign(S,genHard());else{Object.assign(S,gen());placeUps()}S.base=S.g.slice();S.seed=ri(1e9);songN++;placeTunnels();placeGems();placeSheep();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
 function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();spawnDragons();$('fixu').innerHTML='';S.sheep=[];S.next=-1;if(again||!S.inv)S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=S.hard?3:5; /* Hard mode: three hard hats */S.pos=S.start;hats();clearRoad();spawnExtras();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
  const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean),drg=has(DRAGON)||has(LION)?` Don't wake the sleeping ${[has(DRAGON)&&'dragon',has(LION)&&'lion'].filter(Boolean).join(' or ')}!`:'';
  after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')+drg+(S.g.includes(BOULDER)?' Push the round boulders!':'')+(S.sheep.length?' Honk the horn to shoo the sheep!':'')+(S.ports?.length?' Try the rabbit holes!':'')+(S.hard?' '+S.walls.map((w,i)=>(i?'Then find ':'Find ')+{[WATER]:'the bridge to cross the river.',[ROCKT]:'the hammer to smash the rock wall.',[PIT]:'the dirt to fill the ditch.',[GATE]:'the key to open the gate.'}[w]).join(' '):S.ups.length?' Grab the golden bubbles to help you!':'')));

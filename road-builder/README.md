@@ -81,7 +81,10 @@ Two modes, chosen under the sizes:
   with the second power-up waiting between them. A used power-up's bubble
   comes back, so spending it in the wrong place never leaves you stuck.
 
-A bouncy tune plays while you drive and goes quiet while the game talks.
+Music plays while you drive and goes quiet while the game talks. There are
+three songs, and each new map plays the next: "Bulldozer bounce", "Digger
+boogie" (faster, with a walking bass) and "Sunny stroll" (slower and gentler).
+The next builder on the same map keeps its song.
 The **Music** button on the title screen turns it off or on (press OK on it).
 The Easy/Hard and music choices are remembered.
 
