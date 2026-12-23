@@ -34,6 +34,10 @@ class MainActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var wantVoice: String? = null  // asked for by the page before speech was ready
+    // Asking the speech engine for its voices takes seconds on the TV, so ask once and keep the answer
+    @Volatile private var voiceCache: List<android.speech.tts.Voice>? = null
+    @Volatile private var voiceNames = "[]"
+    @Volatile private var voiceNow = ""
 
     // Controller stick and D-pad: the direction held now, as a D-pad key code, or 0
     private val pad = Handler(Looper.getMainLooper())
@@ -117,15 +121,15 @@ class MainActivity : ComponentActivity() {
 
         /** The English voices installed on this TV, by name, for the garage's Voice row */
         @JavascriptInterface
-        fun voices(): String = JSONArray(localVoices().map { it.name }).toString()
+        fun voices(): String = voiceNames
 
         @JavascriptInterface
-        fun voice(): String = tts?.voice?.name ?: ""
+        fun voice(): String = voiceNow
 
         @JavascriptInterface
         fun setVoice(name: String) {
             wantVoice = name
-            if (ttsReady) localVoices().find { it.name == name }?.let { tts?.voice = it }
+            if (ttsReady) voiceCache?.find { it.name == name }?.let { tts?.voice = it; voiceNow = it.name }
         }
     }
 
@@ -146,10 +150,13 @@ class MainActivity : ComponentActivity() {
     private fun pickVoice() {
         val t = tts ?: return
         val ok = localVoices()
+        voiceCache = ok
+        voiceNames = JSONArray(ok.map { it.name }).toString()
         ok.forEach { Log.i("RoadBuilderTTS", "${it.name} ${it.locale} quality=${it.quality}") }
         val best = ok.find { it.name == wantVoice }
             ?: ok.maxWithOrNull(compareBy({ it.quality }, { if (it.locale.country == "US") 1 else 0 }, { -it.latency }))
         if (best != null) t.voice = best
+        voiceNow = best?.name ?: ""
         Log.i("RoadBuilderTTS", "chose ${t.voice?.name}")
         t.setPitch(1.05f)
         t.setSpeechRate(0.95f)

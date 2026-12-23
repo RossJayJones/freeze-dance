@@ -163,7 +163,9 @@ const LOOKS={
  road:[['Road','a grey road'],['Rainbow road','a rainbow road'],['Brick road','a brick road'],['Candy road','a candy road']].map(([n,g],i)=>({n,g,i}))};
 const UNLOCK=[['paint',1],['hat',1],['horn',1],['road',1],['paint',2],['hat',2],['horn',2],['road',2],['paint',3],['hat',3],['horn',3],['road',3],['paint',4],['hat',4],['horn',4],['paint',5],['paint',6]];
 /* Voices: the TV app lists its installed English voices; a browser has its own. At most eight. */
-const VOICES=()=>{try{return(TV?JSON.parse(TV.voices()):speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')).map(v=>v.name)).slice(0,8)}catch{return[]}};
+/* Kept once found: asking can be slow. An empty answer isn't kept, as voices may still be loading. */
+let voiceList=null;
+const VOICES=()=>{if(voiceList)return voiceList;let vs=[];try{vs=(TV?JSON.parse(TV.voices?.()||'[]'):speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')).map(v=>v.name)).slice(0,8)}catch{}if(vs.length)voiceList=vs;return vs};
 const curVoice=()=>{const vs=VOICES();if(LOOK.voice!=null&&LOOK.voice<vs.length)return LOOK.voice;const n=TV?.voice?.();return Math.max(0,vs.indexOf(n))};
 const need=(cat,i)=>i?10*(UNLOCK.findIndex(([c,j])=>c==cat&&j==i)+1):0;
 let LOOK={paint:0,hat:0,horn:0,road:0,voice:null};try{Object.assign(LOOK,JSON.parse(localStorage.rbLook||'{}'))}catch{}
