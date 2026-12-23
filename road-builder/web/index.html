@@ -96,11 +96,12 @@ const DOZER=`<svg viewBox="0 0 120 100"><ellipse cx="56" cy="93" rx="50" ry="6" 
 <rect x="24" y="18" width="26" height="20" rx="4" fill="#bfe9ff" stroke-width="3" ${SW}/>
 <circle cx="37" cy="31" r="6" fill="#f2c29b"/><path d="M30 28Q37 18 44 28Z" fill="#ff8a00"/><circle cx="40" cy="31" r="1.5" fill="${INK}"/>
 <path d="M20 57H78" stroke="#f0ae12" stroke-width="5" stroke-linecap="round"/></svg>`;
+/* Faces right: long bonnet and headlight at the front, boot and tail light behind */
 const CAR=`<svg viewBox="0 0 100 70"><ellipse cx="50" cy="64" rx="44" ry="5" fill="#0003"/>
-<path d="M6 52V38Q6 32 14 31L28 30L38 16Q41 12 46 12H66Q71 12 74 17L82 30Q94 31 94 40V52Z" fill="#e8364f" stroke-width="4" ${SW}/>
+<g transform="translate(100 0) scale(-1 1)"><path d="M6 52V38Q6 32 14 31L28 30L38 16Q41 12 46 12H66Q71 12 74 17L82 30Q94 31 94 40V52Z" fill="#e8364f" stroke-width="4" ${SW}/>
 <path d="M36 30L44 18H55V30Z" fill="#bfe9ff" stroke-width="3" ${SW}/><path d="M60 18H66L74 30H60Z" fill="#bfe9ff" stroke-width="3" ${SW}/>
 <g stroke-width="4" ${SW}><circle cx="27" cy="53" r="10" fill="#3a3a4a"/><circle cx="74" cy="53" r="10" fill="#3a3a4a"/></g>
-<circle cx="27" cy="53" r="4" fill="#ddd"/><circle cx="74" cy="53" r="4" fill="#ddd"/><circle cx="90" cy="39" r="3.5" fill="#ffe9a8"/></svg>`;
+<circle cx="27" cy="53" r="4" fill="#ddd"/><circle cx="74" cy="53" r="4" fill="#ddd"/></g><circle cx="91" cy="39" r="3.5" fill="#ffe9a8"/><rect x="5" y="36" width="5" height="7" rx="2" fill="#ff5a5a"/></svg>`;
 const HOUSE=`<svg viewBox="-55 -60 110 110"><ellipse cy="44" rx="48" ry="7" fill="#0003"/>
 <rect x="18" y="-46" width="12" height="26" fill="#a0522d" stroke-width="4" ${SW}/>
 <rect x="-36" y="-8" width="72" height="50" rx="4" fill="#ff9a66" stroke-width="5" ${SW}/>
