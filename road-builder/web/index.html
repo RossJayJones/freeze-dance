@@ -278,7 +278,7 @@ const SIZES=[
  {name:'Little road',cols:9,rows:5,lv:[[3,0,0,0],[3,1,0,0],[3,1,1,1],[4,1,2,1],[4,2,2,2]]},
  {name:'Big road',cols:12,rows:6,lv:[[5,1,1,1],[6,2,2,1],[7,2,3,2],[8,3,3,2]]}];
 const GRASS=0,ROCKT=1,WATER=2,PIT=3,DRAGON=4,LION=5; /* a dragon's lair or a lion's den: no power-up helps, just go round */
-let S={},scene='title',sel=0,row=0,mode=0,f1=0,busy=0,queued=null,lastIn=0,nags=0,rockSaid=0,since=0;
+let S={},sceneAt=0,scene='title',sel=0,row=0,mode=0,f1=0,busy=0,queued=null,lastIn=0,nags=0,rockSaid=0,since=0;
 const id=c=>c.y*S.cols+c.x,at=i=>({x:i%S.cols,y:i/S.cols|0});
 const inside=c=>c.x>=0&&c.y>=0&&c.x<S.cols&&c.y<S.rows;
 const nbrs=c=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).filter(inside);
@@ -457,7 +457,7 @@ function gfocus(r,c){gr=Math.max(0,Math.min(GROWS.length-1,r));const cat=GROWS[g
  else{sTick();talk(`Collect ${n} gems for ${it.g}.`)}
  gview()}
 /* ---- Game ---- */
-function show(s){scene=s;const menu=s=='title'||s=='garage';$('gemc').classList.toggle('top',menu);$('title').hidden=s!='title';$('garage').hidden=s!='garage';$('panel').hidden=s!='panel';$('hud').hidden=menu;if(menu)$('pow').hidden=true;for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups'),$('dragons')])e.hidden=menu}
+function show(s){scene=s;sceneAt=performance.now();const menu=s=='title'||s=='garage';$('gemc').classList.toggle('top',menu);$('title').hidden=s!='title';$('garage').hidden=s!='garage';$('panel').hidden=s!='panel';$('hud').hidden=menu;if(menu)$('pow').hidden=true;for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups'),$('dragons')])e.hidden=menu}
 function home(){clear();quiet();stopMusic();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
 function pick(i,speak=1){sel=(i+2)%2;SIZES.forEach((_,j)=>$('s'+j).classList.toggle('on',j==sel));if(speak){sTick();talk(SIZES[sel].name)}}
 const MODES=['Easy','Hard. You need the power-ups!'];
@@ -570,6 +570,8 @@ const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 function press(k,rep){const d=DIR[k],okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack';
  if(!d&&!okk&&!bk)return false;document.activeElement?.blur();audio();
  if(bk){back();return true}
+ /* Ignore OK just after the screen changes, so a double or eager press doesn't undo it */
+ if(okk&&performance.now()-sceneAt<400)return true;
  if(scene=='garage'){if(!d){if(!rep)home()}else if(d[1])grow(gr+d[1]);else gfocus(gr,gc+d[0])}
  else if(scene=='title'){if(!d){if(!rep)row&&f1==2?toggleMusic():row&&f1==3?garage():begin(sel)}else if(d[1]){if((d[1]>0)!=(row==1)){setRow(d[1]>0?1:0);row?focus1(mode):pick(sel)}}else row?focus1(f1+d[0]):pick(sel+d[0])}
  else if(scene=='play'){if(d)drive(d);else if(!rep&&!busy)honk()}
