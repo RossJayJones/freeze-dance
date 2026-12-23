@@ -25,8 +25,8 @@ remote: arrow keys and one OK button.
   (OK) and the nearby sheep run away.
 - Rabbit holes come in pairs, with matching flags: drive into one and you pop
   out of the other. The car at the end goes through too.
-- A wooden fence can't be crossed, but its padlocked gate opens with a key
-  bubble. In Hard mode a fence with one gate can be one of the walls.
+- A green hedge can't be crossed, but its padlocked garden gate opens with a key
+  bubble. In Hard mode a hedge with one gate can be one of the walls.
 - New things arrive level by level (boulders from the second Little map;
   sheep and rabbit holes from the third; gates from the fourth). Big road
   starts with boulders and sheep.
@@ -76,7 +76,7 @@ always has a way through, and gets a little harder each time you finish one.
 Two modes, chosen under the sizes:
 
 - **Easy**: there's always a way round, so power-ups only help.
-- **Hard**: a river, rock wall, ditch or fence runs right across the board, and you
+- **Hard**: a river, rock wall, ditch or hedge runs right across the board, and you
   need the bridge, hammer, dirt pile or key to get past. Later maps have two walls,
   with the second power-up waiting between them. A used power-up's bubble
   comes back, so spending it in the wrong place never leaves you stuck.
