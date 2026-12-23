@@ -8,4 +8,5 @@ game is one web page wrapped in a small Android TV app.
 | [Freeze dance](freeze-dance/) | Dance while the music plays, freeze when it stops. Also has an exercise mode. |
 | [Road builder](road-builder/) | Drive a bulldozer to the house, laying road and steering round rocks, water and holes. |
 
-See [AGENTS.md](AGENTS.md) for how the games are built.
+See [AGENTS.md](AGENTS.md) for how the games are built, and
+[PLAY_STORE.md](PLAY_STORE.md) for notes on publishing them on Google Play.
