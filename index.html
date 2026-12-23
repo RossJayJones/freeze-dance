@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Freeze dance</title>
+<meta name="claude:search" content="A freeze dance party game for young children, made for a TV with arrow keys and one OK button. Pick one of four cartoon characters, dance while the music plays and stand still when it stops. A DJ mode lets the child press the button to freeze everyone. You can also choose music files from your own device, which stay there. Bright full-screen stage that turns to ice. Also known as musical statues.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c1b3a;--bg:#1f6fd6;--floor:#174fa3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:20px/1.25 "Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;transition:background .35s;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:5px solid #fff;outline-offset:3px}
+svg{display:block;overflow:visible}
+[hidden]{display:none!important}
+.out{-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+.ice{--bg:#8fd3f4!important;--floor:#d9f3ff!important}
+.night{--bg:#1b2150!important;--floor:#2c3576!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#set{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#set .beam{fill:#fff;opacity:.13;transition:opacity .4s}
+.ice .beam,.night .beam{opacity:0!important}
+#floor{fill:var(--floor);transition:fill .35s}
+#sky{opacity:0;transition:opacity 1.2s}.night #sky{opacity:1}
+#icicles{position:fixed;top:0;left:0;width:100%;height:20vh;transform:translateY(-105%);transition:transform .3s cubic-bezier(.2,1.4,.5,1)}
+.ice #icicles{transform:none}
+</style>
+<svg id="set" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<g id="sky"><circle cx="1180" cy="170" r="70" fill="#ffe9a8"/><circle cx="1212" cy="152" r="62" fill="#1b2150"/><g id="stars" fill="#fff"></g></g>
+<path class="beam" id="b1" d="M430-20L560 860H980Z"/><path class="beam" id="b2" d="M1170-20L620 860H1040Z"/>
+<ellipse id="floor" cx="800" cy="900" rx="1150" ry="215"/>
+</svg>
+<svg id="icicles" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true"><path id="ici" fill="#f2fbff"/></svg>
+
+<style>
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:clamp(12px,3vh,36px) max(16px,4vw);text-align:center}
+h1{margin:0;font-weight:400;font-size:clamp(36px,8vh,84px);line-height:1.05}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw;align-items:end;max-width:1300px;width:100%;margin:0 auto}
+#cards button{height:100%;max-height:62vh;padding:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:end;border-radius:28px;opacity:.72;transform:scale(.78);transform-origin:50% 100%;transition:transform .2s,opacity .2s}
+#cards button.on{opacity:1;transform:none}
+#cards svg{width:100%;height:100%;padding:4% 0}
+#cards span{font-size:clamp(20px,4.4vh,44px);padding:.12em .7em;border-radius:99px}
+#cards .on span{background:#fff;color:var(--ink)}
+.tip{margin:1.4vh 0 0;font-size:clamp(14px,2.3vh,21px);text-shadow:0 2px 0 #0004}
+#tunes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:1.2vh}
+#tunes button{min-height:44px;padding:0 20px;border-radius:99px;background:#0004;font-size:18px}
+#tunes form{display:flex;gap:8px;flex:0 1 460px}
+#link{flex:1;min-height:44px;border:0;border-radius:99px;padding:0 18px;font:16px system-ui,sans-serif;background:#fff;color:var(--ink)}
+#msg{margin:8px 0 0;font:16px/1.3 system-ui,sans-serif;min-height:1.3em}
+#tvbox{position:fixed;left:2.5vw;bottom:9vh;width:max(360px,27vw);aspect-ratio:16/9;visibility:hidden;background:#000;z-index:2}
+#tvbox iframe{width:100%;height:100%;border:0;display:block}
+.tv #tvbox{visibility:visible}
+.tv #hero{left:62%;width:62vh;height:62vh}
+.tv #say,.ice.tv #say{font-size:min(10vh,6.5vw)}
+.tv #icicles{height:9vh}
+@media(max-width:900px){#tvbox{left:50%;bottom:auto;top:22vh;transform:translateX(-50%);width:min(360px,92vw);min-height:200px}.tv #hero{left:50%;width:38vh;height:38vh}}
+#tunes button:hover{background:#0006}
+@media(max-width:620px){#cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
+</style>
+<main id="pick">
+<h1 class="out">Freeze dance</h1>
+<div id="cards"></div>
+<div><p class="tip">Arrow keys choose, Enter is OK. Or just tap.</p>
+<div id="tunes"><form id="yt"><input id="link" aria-label="YouTube link" placeholder="Paste a YouTube link" autocomplete="off"><button class="own">Use video</button></form><button id="add" class="own">Add our music</button><button id="drop" class="own" hidden>Use built-in tunes</button></div>
+<input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple hidden><p id="msg" role="status"></p></div>
+</main>
+
+<style>
+#modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3vw;max-width:1000px;width:100%;margin:0 auto;align-items:center}
+#modes button{height:min(60vh,100%);padding:2vh 1vw;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;border-radius:40px;background:#0003;transform:scale(.88);transition:transform .2s,background .2s}
+#modes button.on{transform:none;background:#fff;color:var(--ink)}
+#modes svg{width:100%;height:100%}
+#modes span{font-size:clamp(22px,5vh,48px);line-height:1.1;margin-top:1vh}
+</style>
+<main id="mode" hidden>
+<h1 class="out">Who stops the music?</h1>
+<div id="modes">
+<button id="m0"><svg viewBox="-30 -30 300 340" id="mpic"></svg><span>Surprise me</span></button>
+<button id="m1"><svg viewBox="0 0 240 240"><ellipse cx="120" cy="178" rx="104" ry="40" fill="#1c1b3a"/><path d="M16 150v28a104 40 0 0 0 208 0v-28z" fill="#1c1b3a"/><ellipse cx="120" cy="150" rx="104" ry="40" fill="#4a4a78"/><path d="M46 108v38a74 28 0 0 0 148 0v-38z" fill="#b3182c"/><ellipse cx="120" cy="108" rx="74" ry="28" fill="#f0334a"/><ellipse cx="100" cy="100" rx="30" ry="8" fill="#ff8c98"/></svg><span>I am the DJ</span></button>
+</div>
+<p class="tip">DJ: press OK to freeze everyone, OK again to dance.</p>
+</main>
+
+<style>
+#play{position:fixed;inset:0;cursor:pointer}
+#say{position:absolute;top:max(9vh,64px);left:16px;right:16px;margin:0;font-weight:400;font-size:clamp(34px,10vh,110px);line-height:1;text-align:center}
+.ice #say{font-size:clamp(38px,12vh,130px)}
+#star{position:absolute;top:2vh;left:80px;right:80px;height:44px;display:flex;justify-content:center;gap:clamp(2px,.8vw,12px)}
+#star svg{width:clamp(20px,5vh,40px);height:100%}
+#star path{fill:#0003;transition:fill .3s}#star .got path{fill:#ffd92e;stroke:#1c1b3a;stroke-width:2}
+#hero{position:absolute;left:50%;bottom:7vh;height:56vh;width:56vh;transform:translateX(-50%)}
+#cube{opacity:0;transition:opacity .2s}.ice #cube{opacity:1}
+#hint{position:absolute;bottom:1.6vh;left:16px;right:16px;text-align:center;margin:0;color:#fff}
+.ice #hint{color:var(--ink);text-shadow:none}
+#back{position:fixed;top:2vh;left:16px;width:48px;height:48px;border-radius:50%;background:#0004;padding:12px;z-index:3}
+.bit{position:fixed;top:-30px;width:14px;height:22px;border-radius:3px;animation:fall 3.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(112vh) rotate(900deg)}}
+</style>
+<section id="play" hidden>
+<div id="star"></div>
+<h2 id="say" class="out" aria-live="polite"></h2>
+<svg id="hero" viewBox="-30 -20 300 320"></svg>
+<p class="tip" id="hint"></p>
+</section>
+<div id="tvbox"><div id="ytp"></div></div>
+<button id="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></button>
+
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,sin=Math.sin,PI=Math.PI,any=a=>a[R()*a.length|0];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches?.45:1;
+const INK='#1c1b3a';
+
+/* ---- Characters. Add one here and it shows up in the picker. ---- */
+const eyes=(y,d,r=8)=>`<g class="open"><circle cx="${120-d}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${120+d}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${123-d}" cy="${y-3}" r="${r*.35}" fill="#fff"/><circle cx="${123+d}" cy="${y-3}" r="${r*.35}" fill="#fff"/></g><g class="shut" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"><path d="M${112-d} ${y}q8 8 16 0M${112+d} ${y}q8 8 16 0"/></g>`;
+const CH=[
+{name:'Biscuit',bg:'#1f6fd6',floor:'#174fa3',limb:'#ffc928',foot:'#fff1c9',bpm:118,wave:'triangle',tune:[0,2,4,2,5,4,2,0,0,2,4,7,5,4,2,4],key:262,
+ back:`<path d="M160 205q44-6 40-46" fill="none" stroke="#f0ae12" stroke-width="16" stroke-linecap="round"/>`,
+ body:`<ellipse cx="120" cy="188" rx="48" ry="50" fill="#ffc928"/><path d="M120 238a48 50 0 0 0 48-50c0-14-5-27-13-36 6 44-14 74-52 82 5 3 11 4 17 4z" fill="#f0ae12"/><ellipse cx="116" cy="198" rx="26" ry="31" fill="#fff1c9"/><path d="M80 146q40 24 80 0l-3 16q-37 18-74 0z" fill="#e8364f"/><path d="M112 160l28 2-10 30z" fill="#c42440"/>`,
+ head:`<ellipse cx="120" cy="92" rx="56" ry="50" fill="#ffc928"/><path d="M72 60C40 50 30 88 44 122c14 12 28-8 30-30z" fill="#9a5a22"/><path d="M168 60c32-10 42 28 28 62-14 12-28-8-30-30z" fill="#7f4718"/><circle cx="144" cy="80" r="19" fill="#f0ae12"/><ellipse cx="120" cy="112" rx="32" ry="23" fill="#fff1c9"/><ellipse cx="120" cy="101" rx="12" ry="8" fill="${INK}"/><path d="M104 114q16 22 32 0z" fill="#b3283d"/>${eyes(80,23)}`},
+{name:'Stomper',bg:'#f26b3a',floor:'#c94a1f',limb:'#3fb65c',foot:'#2c8f45',bpm:104,wave:'square',tune:[0,0,4,0,5,0,4,2,0,0,4,0,7,5,4,2],key:196,
+ back:`<path d="M150 200q58 10 74 50-54 6-92-16z" fill="#2c8f45"/>`,
+ body:`<ellipse cx="120" cy="188" rx="52" ry="52" fill="#3fb65c"/><path d="M120 240a52 52 0 0 0 40-85c8 42-16 74-56 82 5 2 10 3 16 3z" fill="#2c8f45"/><ellipse cx="116" cy="196" rx="30" ry="36" fill="#d9f29b"/><path d="M89 184h54M87 200h58M92 216h48" stroke="#b5d96c" stroke-width="5" stroke-linecap="round"/>`,
+ head:`<path d="M68 74l-22-12 10 30-24 0 22 24-18 12 30 6zM172 74l22-12-10 30 24 0-22 24 18 12-30 6z" fill="#ffd92e"/><path d="M120 30l-13 22h26zM92 38l-6 24 22-10zM148 38l6 24-22-10z" fill="#ffd92e"/><path d="M64 88c0-32 24-46 56-46s56 14 56 46-16 56-56 56-56-24-56-56z" fill="#3fb65c"/><path d="M66 108q54 20 108 0c-5 24-22 36-54 36s-49-12-54-36z" fill="#59cf76"/><circle cx="106" cy="102" r="4" fill="#1f6b33"/><circle cx="134" cy="102" r="4" fill="#1f6b33"/><path d="M86 119q34 18 68 0" fill="none" stroke="#1f6b33" stroke-width="5" stroke-linecap="round"/><path d="M96 123l5 11 6-8zM144 123l-5 11-6-8z" fill="#fff"/>${eyes(78,26,9)}`},
+{name:'Beep',bg:'#d63a7e',floor:'#a3205a',limb:'#8fa3bd',foot:'#4d5f7d',bpm:126,wave:'sawtooth',tune:[0,7,4,7,0,7,5,7,2,7,5,7,4,2,0,2],key:294,
+ back:``,
+ body:`<rect x="76" y="146" width="88" height="92" rx="18" fill="#c9d6e6"/><path d="M144 146h2a18 18 0 0 1 18 18v56a18 18 0 0 1-18 18H94a18 18 0 0 1-14-7c44 2 64-24 64-85z" fill="#a2b4cc"/><rect x="90" y="164" width="60" height="34" rx="8" fill="${INK}"/><path d="M96 182h10l6-10 10 18 7-8h15" fill="none" stroke="#5cf0c0" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="216" r="8" fill="#ffd92e"/><circle cx="120" cy="216" r="8" fill="#e8364f"/><circle cx="140" cy="216" r="8" fill="#2fa8f0"/>`,
+ head:`<path d="M120 46V24" stroke="#4d5f7d" stroke-width="7"/><circle cx="120" cy="18" r="13" fill="#ffd92e"/><circle cx="116" cy="14" r="4" fill="#fff"/><rect x="50" y="78" width="20" height="34" rx="7" fill="#e8364f"/><rect x="170" y="78" width="20" height="34" rx="7" fill="#b3182c"/><rect x="62" y="44" width="116" height="94" rx="24" fill="#c9d6e6"/><path d="M156 45q22 4 22 23v46a24 24 0 0 1-24 24H86q-8 0-14-5 84-2 84-88z" fill="#a2b4cc"/><rect x="74" y="60" width="92" height="62" rx="18" fill="#eafcff"/>${eyes(84,22,10)}<path d="M102 103q18 14 36 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`},
+{name:'Pip',bg:'#7a4fd0',floor:'#57349f',limb:'#26335f',foot:'#ff9226',bpm:112,wave:'sine',tune:[4,5,7,5,4,2,0,2,4,5,7,9,7,5,4,2],key:330,
+ back:``,
+ body:`<ellipse cx="120" cy="184" rx="54" ry="56" fill="#26335f"/><path d="M120 240a54 56 0 0 0 40-93c8 46-14 80-56 89 5 3 10 4 16 4z" fill="#18224a"/><ellipse cx="118" cy="194" rx="37" ry="43" fill="#fff"/><path d="M78 144q42 22 84 0v15q-42 20-84 0z" fill="#2fc7a6"/><rect x="136" y="152" width="20" height="42" rx="6" fill="#1fa386"/>`,
+ head:`<circle cx="120" cy="92" r="54" fill="#26335f"/><path d="M112 40q-4-20 10-24-2 10 8 10-2 8-4 14z" fill="#26335f"/><path d="M120 76c-10-18-42-14-42 16 0 28 20 42 42 42s42-14 42-42c0-30-32-34-42-16z" fill="#fff"/><circle cx="90" cy="106" r="9" fill="#ffb3c1"/><circle cx="150" cy="106" r="9" fill="#ffb3c1"/><path d="M104 99q16-13 32 0-16 25-32 0z" fill="#ff9226"/><path d="M104 99q16 8 32 0-16 25-32 0z" fill="#db6f0c"/>${eyes(86,20)}`}
+];
+const limb=(n,x,y,len,w,c,end)=>`<g data-p="${n}" data-x="${x}" data-y="${y}"><path d="M0 0V${len}" stroke="${c.limb}" stroke-width="${w}" stroke-linecap="round"/>${end}</g>`;
+const draw=(c,ice)=>`<ellipse class="shade" cx="120" cy="282" rx="66" ry="11" fill="#0003"/><g data-p="all">${c.back}${limb('l',100,226,40,22,c,`<ellipse cx="-5" cy="46" rx="20" ry="11" fill="${c.foot}"/>`)}${limb('r',140,226,40,22,c,`<ellipse cx="5" cy="46" rx="20" ry="11" fill="${c.foot}"/>`)}${limb('L',82,162,44,20,c,`<circle cy="48" r="13" fill="${c.foot}"/>`)}${limb('R',158,162,44,20,c,`<circle cy="48" r="13" fill="${c.foot}"/>`)}${c.body}<g data-p="h">${c.head}</g>${ice?`<g id="cube"><path d="M2 40Q0 6 34 8L206 2q32 0 32 32l4 214q0 34-34 34H34Q0 282 0 250z" fill="#e8f9ff" opacity=".32"/><path d="M28 60q0-26 24-28M26 96V80" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M214 190v40q0 20-20 22" fill="none" stroke="#5fb4dc" stroke-width="7" stroke-linecap="round" opacity=".6"/></g>`:''}</g>`;
+
+/* ---- Rig: L,R arm raise; l,r leg raise; t tilt; h head; y lift; s side squash ---- */
+const REST={L:18,R:18,l:0,r:0,t:0,h:0,y:0,s:1};
+class Rig{
+ constructor(svg,c,ice){svg.innerHTML=draw(c,ice);this.p={};svg.querySelectorAll('[data-p]').forEach(e=>this.p[e.dataset.p]=e);this.sh=svg.querySelector('.shade');this.svg=svg;this.now={...REST};this.shut(false)}
+ shut(b){this.svg.querySelectorAll('.open').forEach(e=>e.style.display=b?'none':'');this.svg.querySelectorAll('.shut').forEach(e=>e.style.display=b?'':'none')}
+ to(pose,dt,k=16){const n=this.now,g={...REST,...pose},f=1-Math.exp(-dt*k);for(const i in n)n[i]+=(g[i]-n[i])*f;
+  for(const[i,d]of[['L',1],['R',-1],['l',1],['r',-1]]){const e=this.p[i];e.setAttribute('transform',`translate(${e.dataset.x} ${e.dataset.y}) rotate(${n[i]*d})`)}
+  this.p.h.setAttribute('transform',`rotate(${n.h} 120 140)`);
+  const s=Math.abs(n.s)<.08?.08:n.s;
+  this.p.all.setAttribute('transform',`translate(0 ${n.y}) rotate(${n.t} 120 270) translate(${120*(1-s)} 0) scale(${s} 1)`);
+  this.sh.setAttribute('rx',66+n.y*.8)}
+}
+const MOVES=[
+{say:'Dance!',f:b=>({y:-Math.abs(sin(PI*b))*20,L:70+50*sin(PI*b),R:70-50*sin(PI*b),h:8*sin(PI*b)})},
+{say:'Stomp, stomp!',f:b=>{const s=sin(PI*b);return{l:Math.max(0,s)*48,r:Math.max(0,-s)*48,t:s*8,L:50,R:50,y:-Math.abs(s)*8}}},
+{say:'Spin around!',f:b=>({s:Math.cos(PI*b/2),L:95,R:95,y:-Math.abs(sin(PI*b))*8})},
+{say:'Wiggle, wiggle!',f:b=>({t:13*sin(PI*2*b),h:-16*sin(PI*2*b),L:60+20*sin(PI*2*b),R:60-20*sin(PI*2*b)})},
+{say:'Jump up high!',f:b=>{const j=Math.abs(sin(PI*b/2));return{y:-52*j,L:40+120*j,R:40+120*j,l:18*j,r:18*j}}},
+{say:'Tiptoe, shhh!',f:b=>({l:10*sin(PI*b)+6,r:-10*sin(PI*b)+6,L:115,R:115,h:10*sin(PI*b/2),y:-8-4*sin(PI*2*b)})},
+{say:'Slow motion!',f:b=>({t:12*sin(PI*b/4),L:90+60*sin(PI*b/4),R:90-60*sin(PI*b/4),l:Math.max(0,sin(PI*b/4))*40})},
+{say:'Wave your arms!',f:b=>({L:140+28*sin(PI*b),R:140-28*sin(PI*b),t:9*sin(PI*b),y:-6})}
+];
+const POSES=[
+{say:'Freeze!',p:{L:75,R:75}},
+{say:'Freeze like a flamingo!',p:{L:95,R:95,r:62,t:-5}},
+{say:'Freeze like a goalkeeper!',p:{L:112,R:112,l:32,r:32,y:6}},
+{say:'Freeze like a star!',p:{L:125,R:125,l:34,r:34}},
+{say:'Freeze like a tree!',p:{L:165,R:165}},
+{say:'Freeze like an aeroplane!',p:{L:90,R:90,t:18,l:35}},
+{say:'Freeze like a teapot!',p:{L:35,R:135,t:-10,h:-10}}
+];
+
+/* ---- Sound: generated, so the game controls the cut exactly ---- */
+let ac,bus,loop,t0=0,bpm=118;
+const audio=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+const note=(f,at,len,type,v,out,slide)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(out);o.start(at);o.stop(at+len+.02)};
+let hiss;const hat=(at,v)=>{if(!hiss){hiss=ac.createBuffer(1,2200,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<2200;i++)d[i]=(R()*2-1)*(1-i/2200)}const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=6000;s.buffer=hiss;g.gain.value=v;s.connect(f).connect(g).connect(bus);s.start(at)};
+const st=n=>2**(n/12);
+function music(){hush();bpm=hero.bpm;t0=performance.now();if(yt){wantPlay=1;if(ytReady)yp.playVideo();return}if(songs.length)return playSong();if(!ac)return;
+ bus=ac.createGain();bus.gain.value=.55;bus.connect(ac.destination);
+ const step=30/bpm,s0=ac.currentTime+.04,loud=hero.wave=='sine'||hero.wave=='triangle'?.3:.09;let n=0;
+ const fill=()=>{while(s0+n*step<ac.currentTime+.25){const at=s0+n*step,i=n%16,ch=[0,0,5,7][(n>>3)%4];
+  if(n%2==0)note(150,at,.16,'sine',.8,bus,45);else hat(at,.35);
+  if(n%4==2)hat(at,.8);
+  note(hero.key/4*st(ch),at,step*.9,'triangle',n%2?.25:.42,bus);
+  if(n%2==0||i%8>4)note(hero.key*st(hero.tune[i]+(ch==7?-5:ch)),at,step*1.5,hero.wave,loud,bus);
+  n++}};
+ fill();loop=setInterval(fill,60)}
+function hush(){wantPlay=0;if(ytReady)yp.pauseVideo();el.pause();clearInterval(loop);if(bus){bus.gain.value=0;bus.disconnect();bus=null}}
+const dip=()=>{if(songs.length){el.volume=.06;after(750,()=>el.volume=.8)}else if(bus){const g=bus.gain,t=ac.currentTime;g.setValueAtTime(.55,t);g.linearRampToValueAtTime(.04,t+.12);g.setValueAtTime(.04,t+.75);g.linearRampToValueAtTime(.55,t+.9)}};
+const fx=(list,type='sine',v=.22)=>{if(ac)list.forEach(([f,d,l=.18,s])=>note(f,ac.currentTime+d,l,type,v,ac.destination,s))};
+const sIce=()=>fx([[2100,0,.5],[1580,.07,.5],[1190,.14,.7]]),sGiggle=()=>fx([[620,0,.1,880],[700,.14,.1,980],[620,.28,.1,880],[760,.42,.16,1100]],'triangle',.35),sTick=()=>fx([[660,0,.08]],'triangle',.25),sWin=()=>fx([[523,0,.2],[659,.14,.2],[784,.28,.2],[1047,.42,.7]],'triangle',.35);
+const talk=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch{}};
+
+/* ---- Your own songs: kept in this browser only ---- */
+const el=new Audio();let songs=[],at=0,url='';
+const db=f=>{try{const q=indexedDB.open('freeze-dance',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{try{f(q.result.transaction('s','readwrite').objectStore('s'))}catch{}}}catch{}};
+const label=m=>{$('add').textContent=m||(songs.length?`Our music: ${songs.length} song${songs.length>1?'s':''} (change)`:'Add our music');$('drop').hidden=!songs.length&&!yt};
+const load=i=>{at=i%songs.length;URL.revokeObjectURL(url);el.src=url=URL.createObjectURL(songs[at])};
+const setSongs=(a,keep)=>{songs=a;el.pause();if(a.length)load(R()*a.length|0);label();if(keep)db(o=>a.length?o.put(a,'songs'):o.delete('songs'))};
+const playSong=()=>{el.volume=.8;el.play().catch(()=>{})};
+el.onended=()=>{load(at+1);if(scene=='dance')playSong()};
+el.onerror=()=>{if(!songs.length)return;songs=songs.filter((_,i)=>i!=at);if(songs.length){load(at);if(scene=='dance')playSong()}else if(scene=='dance')music();label(songs.length?'':'Those files would not play. Try others')};
+$('add').onclick=()=>$('files').click();
+$('files').onchange=e=>{const a=[...e.target.files];e.target.value='';if(a.length){yt='';try{delete localStorage.fdv}catch{}msg('');setSongs(a,1)}$('add').blur()};
+$('drop').onclick=()=>{yt='';msg('');$('link').value='';try{delete localStorage.fdv}catch{}setSongs([],1);$('drop').blur()};
+db(o=>{const q=o.get('songs');q.onsuccess=()=>q.result?.length&&!songs.length&&setSongs(q.result)});
+
+/* ---- YouTube: official embedded player, always visible while it plays ---- */
+let yt='',yp,ytReady=0,arm=null,wantPlay=0;
+const vid=t=>(t.match(/(?:[?&]v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||t.trim().match(/^([\w-]{11})$/)||[])[1];
+const msg=t=>$('msg').textContent=t;
+const go=()=>{const f=arm;arm=null;f?.()};
+const noVideo=t=>{yt='';msg(t);label();tvc();if(scene=='dance'){music();go()}};
+const WHY={2:'That link looks wrong.',5:'YouTube could not play that video here.',100:'That video is private or gone.',101:'The owner does not allow that video on other pages. Try another.',150:'The owner does not allow that video on other pages. Try another.',153:'YouTube needs a web address. Open this through localhost, not as a file.'};
+function setVideo(t){const id=vid(t);if(!id)return msg('That does not look like a YouTube video link.');
+ if(location.protocol=='file:')return msg(WHY[153]);
+ yt=id;msg('Video ready.');$('link').value=t;label();try{localStorage.fdv=t}catch{}
+ if(yp){if(ytReady)yp.cueVideoById(id);return}
+ const make=()=>{yp=new YT.Player('ytp',{videoId:id,playerVars:{rel:0,playsinline:1,origin:location.origin},events:{
+  onReady:()=>{ytReady=1;if(yt!=id)yp.cueVideoById(yt);if(wantPlay)yp.playVideo()},
+  onStateChange:e=>{if(e.data==1){if(!wantPlay)return yp.pauseVideo();go()}else if(e.data==0&&wantPlay){yp.seekTo(0);yp.playVideo()}},
+  onError:e=>noVideo(WHY[e.data]||'That video would not play.')}})};
+ window.onYouTubeIframeAPIReady=make;const j=document.createElement('script');j.src='https://www.youtube.com/iframe_api';j.onerror=()=>noVideo('Could not reach YouTube. Check the connection.');document.head.append(j)}
+const tvc=()=>document.body.classList.toggle('tv',!!yt&&(scene=='dance'||scene=='freeze'));
+$('yt').onsubmit=e=>{e.preventDefault();setVideo($('link').value);document.activeElement.blur()};
+/* A click on the video moves the keyboard into it, so take it back */
+addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement?.tagName=='IFRAME'){document.activeElement.blur();window.focus()}},150));
+
+/* ---- Game ---- */
+const ROUNDS=7;
+let hero=CH[0],sel=0,mode=0,scene='pick',round=0,move=MOVES[0],pose=POSES[0],rig,wob=0,since=0,timers=[],bag=[];
+try{sel=Math.min(3,Math.max(0,+localStorage.fd||0))}catch{}
+const after=(ms,f)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]};
+const say=(t,loud=1)=>{$('say').textContent=t;if(loud)talk(t)};
+const look=(c)=>{document.body.className=c;since=performance.now();tvc()};
+const paint=()=>{document.body.style.setProperty('--bg',hero.bg);document.body.style.setProperty('--floor',hero.floor)};
+const draws=(a,k)=>{if(!bag[k]?.length)bag[k]=[...a].sort(()=>R()-.5);return bag[k].pop()};
+
+$('cards').innerHTML=CH.map((c,i)=>`<button id="c${i}"><svg viewBox="-10 -8 260 300" aria-hidden="true"></svg><span>${c.name}</span></button>`).join('');
+const rigs=CH.map((c,i)=>new Rig($('c'+i).firstChild,c));let mrig;
+$('ici').setAttribute('d','M0 0H1600V40'+Array.from({length:20},(_,i)=>{const x=1600-i*80;return`Q${x-28} 50 ${x-40} ${90+((i*67)%100)}Q${x-52} 50 ${x-80} 40`}).join('')+'Z');
+$('stars').innerHTML=Array.from({length:40},(_,i)=>`<circle cx="${(i*397)%1600}" cy="${(i*173)%600}" r="${2+i%3}"/>`).join('');
+$('star').innerHTML=Array(ROUNDS).fill('<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.9 7.5.9-5.5 5.2 1.4 7.4L12 18.2l-6.600 3.700 1.400-7.400L1.300 9.300l7.500-.9z"/></svg>').join('');
+
+function choose(i,loud=1){sel=(i+4)%4;hero=CH[sel];paint();CH.forEach((_,j)=>$('c'+j).classList.toggle('on',j==sel));try{localStorage.fd=sel}catch{}if(loud){sTick();talk(hero.name)}}
+function setMode(i,loud=1){mode=i;$('m0').classList.toggle('on',!i);$('m1').classList.toggle('on',!!i);if(loud){sTick();talk(i?'I am the DJ':'Surprise me')}}
+function show(s){clear();arm=null;scene=s;$('pick').hidden=s!='pick';$('mode').hidden=s!='mode';$('play').hidden=s=='pick'||s=='mode';$('back').hidden=s=='pick';tvc()}
+function home(){hush();try{speechSynthesis.cancel()}catch{}look('');show('pick');choose(sel,0)}
+function modes(){show('mode');mrig=new Rig($('mpic'),hero);setMode(0,0);talk('Who stops the music?')}
+function start(){round=0;bag=[];wob=0;rig=new Rig($('hero'),hero,1);dance()}
+function stars(){[...$('star').children].forEach((e,i)=>e.classList.toggle('got',i<round))}
+function dance(){show('dance');look('');stars();move=round?draws(MOVES,0):MOVES[0];
+ const hint=()=>$('hint').textContent=mode?'Press OK to freeze everyone':'';
+ const run=()=>{hint();if(mode)return;
+  const len=5500+R()*6000;
+  if(!yt&&round>2&&R()<.45)after(len*.55,dip);
+  if(len>8500)after(len*.5,()=>{move=draws(MOVES,0);say(move.say)});
+  after(len,freeze)};
+ say(move.say);
+ /* With a video, the clock starts when it really plays, so adverts and loading don't count */
+ if(yt){arm=run;$('hint').textContent='Waiting for the video'}
+ music();if(!yt)run()}
+function freeze(){show('freeze');hush();sIce();pose=round?draws(POSES,1):POSES[0];look('ice');say(pose.say);
+ $('hint').textContent=mode?'Press OK to dance again':'Grown-ups: press OK if you saw someone wobble';
+ if(!mode)after(4600+R()*2000,thaw)}
+function thaw(){round++;fx([[784,0],[1047,.1,.3]],'triangle',.3);round>=ROUNDS?finale():dance()}
+function wobble(){if(wob>performance.now())return;clear();wob=performance.now()+2300;sGiggle();say('Wobble!',0);after(2400,()=>{say(pose.say,0);after(2600,thaw)})}
+function finale(){show('bow');look('');stars();sWin();say('You did it! Take a bow!');$('hint').textContent='';
+ const col=['#ffd92e','#e8364f','#2fc7a6','#fff','#ff9226'];
+ for(let i=0;i<60;i++){const d=document.createElement('i');d.className='bit';d.style.cssText=`left:${R()*100}vw;background:${any(col)};animation-delay:${R()*1.2}s`;document.body.append(d);setTimeout(()=>d.remove(),5200)}
+ after(6500,()=>{show('sleep');look('night');rig.shut(true);say('Good night, '+hero.name);$('hint').textContent='Press OK to play again';fx([[523,.2,.6],[440,.7,.6],[392,1.2,.6],[330,1.7,1.2]],'sine',.2)})}
+
+function ok(){audio();const t=performance.now()-since;
+ if(scene=='pick')return modes();
+ if(scene=='mode')return start();
+ if(scene=='dance'&&mode&&t>700)return freeze();
+ if(scene=='freeze'&&t>700)return mode?thaw():wobble();
+ if(scene=='sleep'&&t>1500)home()}
+const back=()=>scene=='mode'?home():scene!='pick'&&home();
+addEventListener('keydown',e=>{const k=e.key;if(e.target.tagName=='INPUT')return;
+ if(document.activeElement?.matches('#back,.own')&&(k=='Enter'||k==' '))return;
+ const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[k];
+ if(d){e.preventDefault();audio();document.activeElement?.blur();if(scene=='pick')choose(sel+(innerWidth>620?Math.sign(d):d));else if(scene=='mode')setMode(d>0?1:0)}
+ else if(k=='Enter'||k==' '){e.preventDefault();if(!e.repeat)ok()}
+ else if(k=='Escape'||k=='Backspace'||k=='GoBack'){e.preventDefault();back()}});
+CH.forEach((_,i)=>{const b=$('c'+i);b.onclick=()=>{audio();b.blur();choose(i,0);modes()};b.onfocus=()=>choose(i,0)});
+[0,1].forEach(i=>{const b=$('m'+i);b.onclick=()=>{audio();b.blur();setMode(i,0);start()};b.onfocus=()=>setMode(i,0)});
+$('play').onclick=ok;$('back').onclick=()=>{$('back').blur();back()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene!='pick')home()});
+
+let last=performance.now();
+function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;const idle=n/1000*1.8;
+ const soft=p=>{if(calm==1)return p;const o={};for(const i in p)o[i]=REST[i]+(p[i]-REST[i])*calm;return o};
+ if(scene=='pick')rigs.forEach((r,i)=>r.to(i==sel?soft(MOVES[[3,1,0,7][i]].f(idle)):{},dt));
+ else if(scene=='mode')mrig.to(mode?POSES[3].p:soft(MOVES[0].f(idle)),dt);
+ else{const b=(n-t0)/60000*bpm,s=(n-since)/1000;let p={},k=16;
+  if(scene=='dance'){p=soft(move.f(b));$('b1').style.opacity=.1+.08*Math.abs(sin(PI*b/2));$('b2').style.opacity=.1+.08*Math.abs(Math.cos(PI*b/2))}
+  else if(scene=='freeze'){p=pose.p;k=26;const w=(wob-n)/1000;if(w>0){p=w>1.3?{...p,t:17*calm*sin(n/45)}:w>.45?{L:110,R:110,l:30,r:30,t:78,y:-6}:{};k=w>1.3?40:12}}
+  else if(scene=='bow')p=s%2.6<1.3?{L:150,R:150,y:-20*Math.abs(sin(s*5))}:{L:20,R:95,t:22,h:18};
+  else{p={L:25,R:25,t:80,y:-14+3*sin(s*1.6)};k=4}
+  rig.to(p,dt,k)}
+ requestAnimationFrame(frame)}
+try{localStorage.fdv&&setVideo(localStorage.fdv)}catch{}
+choose(sel,0);requestAnimationFrame(frame);
+}
+</script>
+</body></html>
