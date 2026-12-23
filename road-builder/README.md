@@ -20,6 +20,11 @@ remote: arrow keys and one OK button.
 
   Each map offers power-ups that suit its obstacles (two on Little, three on
   Big), always reachable without help. The next builder gets them all back.
+- Gems sparkle on every map (three on Little, five on Big). Drive over them
+  to add to the gem counter in the corner. The total is saved in
+  `localStorage`, so it carries on across maps, turns and restarts. The game
+  says the total at every tenth gem and when you finish a road. Gems come
+  back for the next builder.
 
 Two sizes: **Little road** (9×5 squares, few obstacles, no traps at first) and
 **Big road** (12×6 squares, with traps from the start). Every map is random,
