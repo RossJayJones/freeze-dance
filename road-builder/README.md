@@ -6,7 +6,9 @@ remote: arrow keys and one OK button.
 
 - Arrows drive one square at a time. OK honks the horn.
 - A game controller works too: the stick or D-pad drives (hold to keep going),
-  ✕/A, □/X, △/Y and Start are OK, and ○/B is Back.
+  ✕/A, ○/B, △/Y and Start are OK, and □/X is Back (○ was too easy to hit by
+  mistake). Once the controller is used, a pink □ badge on the back button
+  shows how to go back.
 - Rocks block the way: the bulldozer bumps and stays put.
 - Water and holes are traps: drive in and you lose a hard hat, then the
   bulldozer pops back to where it was.

@@ -38,6 +38,14 @@ class MainActivity : ComponentActivity() {
     // Controller stick and D-pad: the direction held now, as a D-pad key code, or 0
     private val pad = Handler(Looper.getMainLooper())
     private var padDir = 0
+    private var padSeen = false
+
+    /** The first time the controller is used, tell the page, so it can show which button goes back */
+    private fun markPad() {
+        if (padSeen) return
+        padSeen = true
+        web.evaluateJavascript("document.body.classList.add('pad')", null)
+    }
     private val padRepeat = object : Runnable {
         override fun run() {
             if (padDir != 0) { tap(padDir); pad.postDelayed(this, 260) }
@@ -53,6 +61,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
         if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE)
             return super.dispatchGenericMotionEvent(e)
+        markPad()
         var x = e.getAxisValue(MotionEvent.AXIS_HAT_X)
         var y = e.getAxisValue(MotionEvent.AXIS_HAT_Y)
         if (Math.abs(x) < 0.5f && Math.abs(y) < 0.5f) {
@@ -73,15 +82,20 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    /** Face buttons: A, X, Y and Start are OK; B is Back */
+    /**
+     * Face buttons on a PlayStation-style pad: square (BUTTON_X) is Back; cross, circle, triangle
+     * and Start are OK. Circle used to be Back, but it was too easy to hit by mistake.
+     */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         when (e.keyCode) {
-            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START -> {
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START -> {
+                markPad()
                 web.dispatchKeyEvent(KeyEvent(e.downTime, e.eventTime, e.action, KeyEvent.KEYCODE_ENTER, e.repeatCount))
                 // Always say it was handled: otherwise Android sends a fallback DPAD_CENTER too, and the page gets OK twice
                 return true
             }
-            KeyEvent.KEYCODE_BUTTON_B -> {
+            KeyEvent.KEYCODE_BUTTON_X -> {
+                markPad()
                 if (e.action == KeyEvent.ACTION_UP) onBackPressedDispatcher.onBackPressed()
                 return true
             }
