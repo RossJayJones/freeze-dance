@@ -30,6 +30,18 @@ Two sizes: **Little road** (9×5 squares, few obstacles, no traps at first) and
 **Big road** (12×6 squares, with traps from the start). Every map is random,
 always has a way through, and gets a little harder each time you finish one.
 
+Two modes, chosen under the sizes:
+
+- **Easy**: there's always a way round, so power-ups only help.
+- **Hard**: a river, rock wall or ditch runs right across the board, and you
+  need the bridge, hammer or dirt pile to get past. Later maps have two walls,
+  with the second power-up waiting between them. A used power-up's bubble
+  comes back, so spending it in the wrong place never leaves you stuck.
+
+A bouncy tune plays while you drive and goes quiet while the game talks.
+The **Music** button on the title screen turns it off or on (press OK on it).
+The Easy/Hard and music choices are remembered.
+
 `web/index.html` is the whole game: one self-contained page.
 
 ## Play in a browser

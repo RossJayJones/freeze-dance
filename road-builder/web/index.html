@@ -43,12 +43,18 @@ svg{display:block;overflow:visible}
 
 #title{position:absolute;inset:0;text-align:center}
 #title h1{position:absolute;left:0;right:0;top:40px;margin:0;font-weight:400;font-size:130px;line-height:1}
-#sizes{position:absolute;left:0;right:0;top:250px;display:flex;justify-content:center;gap:90px}
-#sizes button{width:500px;height:430px;border-radius:44px;background:#0003;padding:26px 30px 18px;display:grid;grid-template-rows:1fr auto;justify-items:center;transform:scale(.88);opacity:.8;transition:transform .2s,opacity .2s,background .2s,box-shadow .2s}
+#sizes{position:absolute;left:0;right:0;top:215px;display:flex;justify-content:center;gap:90px}
+#sizes button{width:500px;height:410px;border-radius:44px;background:#0003;padding:26px 30px 18px;display:grid;grid-template-rows:1fr auto;justify-items:center;transform:scale(.88);opacity:.8;transition:transform .2s,opacity .2s,background .2s,box-shadow .2s}
 #sizes button.on{transform:none;opacity:1;background:#fff;color:var(--ink);box-shadow:0 0 0 10px var(--ink),0 0 0 20px #ffd92e}
 #sizes svg{width:100%;height:100%}
 #sizes span{font-size:58px;margin-top:10px}
-#tip{position:absolute;left:0;right:0;top:755px;margin:0;font-size:30px;text-shadow:0 2px 0 #0004}
+#modes{position:absolute;left:0;right:0;top:665px;display:flex;justify-content:center;gap:36px}
+#modes button{width:290px;height:90px;border-radius:99px;background:#0003;font-size:50px;display:flex;align-items:center;justify-content:center;gap:14px;opacity:.85;transition:transform .2s,background .2s,box-shadow .2s}
+#modes svg{height:40px;width:auto}
+#modes button.on{background:#fff;color:var(--ink);opacity:1}
+.row1 #modes button.f{transform:scale(1.08);box-shadow:0 0 0 8px var(--ink),0 0 0 16px #ffd92e}
+.row1 #sizes button.on{box-shadow:none;transform:scale(.94)}
+#tip{position:absolute;left:0;right:0;top:790px;margin:0;font-size:30px;text-shadow:0 2px 0 #0004}
 #tdoz{position:absolute;left:40px;top:690px;width:230px;height:192px}
 
 #panel{position:absolute;left:300px;top:150px;width:1000px;height:600px;border-radius:50px;background:#fff;color:var(--ink);text-align:center;padding:30px;box-shadow:0 0 0 12px var(--ink),0 20px 0 12px #0003}
@@ -75,6 +81,7 @@ svg{display:block;overflow:visible}
   <svg class="full" viewBox="0 0 1600 900" aria-hidden="true"><rect width="1600" height="900" fill="#7cc8f5"/><circle cx="1420" cy="130" r="70" fill="#ffe36e"/><path d="M0 560Q300 470 640 540T1600 500V900H0Z" fill="#6cc757"/><path d="M0 640Q420 580 900 650T1600 620V900H0Z" fill="#5fb84a"/><rect y="830" width="1600" height="70" fill="#575966"/><path d="M0 865H1600" stroke="#fff" stroke-width="6" stroke-dasharray="40 34"/></svg>
   <h1 class="out">Road builder</h1>
   <div id="sizes"><button id="s0"></button><button id="s1"></button></div>
+  <div id="modes"><button id="m0"><svg viewBox="0 0 40 40"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></svg>Easy</button><button id="m1"><svg viewBox="0 0 120 40"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/><g transform="translate(40 0)"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(80 0)"><path d="M20 2l5.5 11.5L38 15l-9 8.8 2.2 12.7L20 30.5 8.8 36.5 11 23.8 2 15l12.5-1.5z" fill="#ffd92e" stroke="#1c1b3a" stroke-width="3" stroke-linejoin="round"/></g></svg>Hard</button><button id="m2"><svg viewBox="0 0 40 40"><path d="M14 30V8l20-4v22" fill="none" stroke="#1c1b3a" stroke-width="4" stroke-linejoin="round"/><circle cx="9" cy="30" r="6" fill="#ff8a00" stroke="#1c1b3a" stroke-width="3"/><circle cx="29" cy="26" r="6" fill="#ff8a00" stroke="#1c1b3a" stroke-width="3"/></svg>Music</button></div>
   <p id="tip">Arrows choose, OK to play</p>
   <div id="tdoz" class="sprite"><div class="bob"></div></div>
  </section>
@@ -151,10 +158,10 @@ const mini=(c,r)=>{const s=60;let o=`<svg viewBox="-10 -10 ${c*s+20} ${r*s+20}">
 /* ---- Sound: all synthesised ---- */
 let ac,nbuf;
 const audio=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
-const note=(f,d,len,type='sine',v=.2,slide)=>{if(!ac)return;const at=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len+.02)};
-const noise=(d,len,v,freq,sweep)=>{if(!ac)return;nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=R()*2-1;return b})();
+const note=(f,d,len,type='sine',v=.2,slide,out)=>{if(!ac)return;const at=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(out||ac.destination);o.start(at);o.stop(at+len+.02)};
+const noise=(d,len,v,freq,sweep,out)=>{if(!ac)return;nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=R()*2-1;return b})();
  const at=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;s.loop=true;f.type='lowpass';f.frequency.setValueAtTime(freq,at);f.frequency.exponentialRampToValueAtTime(sweep,at+len);
- g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(f).connect(g).connect(ac.destination);s.start(at);s.stop(at+len+.02)};
+ g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(f).connect(g).connect(out||ac.destination);s.start(at);s.stop(at+len+.02)};
 const sMove=()=>{note(75,0,.1,'square',.07,55);note(85,.11,.1,'square',.07,60);noise(0,.22,.08,900,300)};
 const sBump=()=>{note(150,0,.2,'sine',.55,50);note(900,0,.05,'triangle',.12)};
 const sSplash=()=>{noise(0,.8,.45,4000,250);note(520,.05,.35,'sine',.28,140)};
@@ -169,9 +176,29 @@ const sTick=()=>note(660,0,.08,'triangle',.22);
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
 const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
 
+/* ---- Music: a bouncy loop in C (C G Am F), kick, boom-ba-boom bass, chord stabs and a bell tune.
+   Scheduled a little ahead from a timer, like a drum machine. ---- */
+const PROG=[[0,[0,4,7]],[-5,[-1,2,7]],[-3,[0,4,9]],[-7,[0,5,9]]];
+const TUNE='4 7 4 7 12 - 7 -|2 7 11 14 11 - 7 -|0 4 9 12 16 - 12 9|9 7 5 4 2 - - -|7 - 7 4 7 - 12 -|11 - 11 7 14 - 11 -|12 11 9 7 4 7 9 -|5 4 2 4 0 - - -'.split('|').map(b=>b.split(' '));
+let mbus,mloop=0,musicOn=1;try{musicOn=localStorage.rbMusic!='0'}catch{}
+const MV=.5;
+function startMusic(){if(!ac||!musicOn||mloop)return;const st=n=>2**(n/12),step=60/116/2,s0=ac.currentTime+.1;let n=0;
+ mbus=ac.createGain();mbus.gain.setValueAtTime(.0001,s0);mbus.gain.linearRampToValueAtTime(MV,s0+1.5);mbus.connect(ac.destination);const out=mbus;
+ const fill=()=>{while(s0+n*step<ac.currentTime+.3){const at=s0+n*step,d=at-ac.currentTime,i=n%8,bar=(n>>3)%8,[root,ch]=PROG[bar%4];
+  if(i%4==0)note(150,d,.16,'sine',.4,50,out);
+  if(i==2||i==6){noise(d,.09,.1,2600,900,out);ch.forEach(t=>note(262*st(t),d,.13,'triangle',.05,0,out))}
+  if(i%2)noise(d,.03,.04,9000,6000,out);
+  if(i==0||i==3||i==4||i==6)note(131*st(root+(i==4?7:i==6?12:0)),d,step*.9,'triangle',.2,0,out);
+  const m=TUNE[bar][i];if(m!='-'){let j=1;while(i+j<8&&TUNE[bar][i+j]=='-')j++;const f=523*st(+m);note(f,d,step*j*.9,'triangle',.11,0,out);note(f*2,d,step*.6,'sine',.035,0,out)}
+  n++}};
+ fill();mloop=setInterval(fill,80)}
+function stopMusic(){clearInterval(mloop);mloop=0;if(!mbus)return;const b=mbus,t=ac.currentTime;b.gain.cancelScheduledValues(t);b.gain.setValueAtTime(b.gain.value,t);b.gain.linearRampToValueAtTime(0,t+.3);setTimeout(()=>b.disconnect(),500);mbus=null}
+/* Quieter while the game talks */
+const duck=()=>{if(!mbus)return;const g=mbus.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(MV*.3,t+.15);g.setValueAtTime(MV*.3,t+2.6);g.linearRampToValueAtTime(MV,t+3.2)};
+
 /* ---- Speech: in the TV app the page has no speechSynthesis, so the app lends its own voice ---- */
 const TV=window.AndroidTV;
-const talk=t=>{try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch{}};
+const talk=t=>{duck();try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.25;speechSynthesis.speak(u)}catch{}};
 const quiet=()=>{try{TV?TV.stop():speechSynthesis.cancel()}catch{}};
 const say=(t,s=t)=>{const e=$('say');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');talk(s)};
 
@@ -183,7 +210,7 @@ const SIZES=[
  {name:'Little road',cols:9,rows:5,lv:[[3,0,0],[3,1,0],[3,1,1],[4,1,2],[4,2,2]]},
  {name:'Big road',cols:12,rows:6,lv:[[5,1,1],[6,2,2],[7,2,3],[8,3,3]]}];
 const GRASS=0,ROCKT=1,WATER=2,PIT=3;
-let S={},scene='title',sel=0,busy=0,queued=null,lastIn=0,nags=0,rockSaid=0,since=0;
+let S={},scene='title',sel=0,row=0,mode=0,f1=0,busy=0,queued=null,lastIn=0,nags=0,rockSaid=0,since=0;
 const id=c=>c.y*S.cols+c.x,at=i=>({x:i%S.cols,y:i/S.cols|0});
 const inside=c=>c.x>=0&&c.y>=0&&c.x<S.cols&&c.y<S.rows;
 const nbrs=c=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:c.x+dx,y:c.y+dy})).filter(inside);
@@ -209,6 +236,38 @@ function gen(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size
   for(let i=0;i<nh;i++)put(PIT,1);
   const d=dist(g,start,goal),man=goal.x+Math.abs(goal.y-start.y);
   if(d>=0&&(t>400||d>=man+(easy?0:2)))return{g,start,goal}}}
+
+/* Squares reachable from a, crossing open ground plus any obstacle types in allow */
+function reach(g,a,allow){const d=new Array(g.length).fill(-1),q=[a];d[id(a)]=0;
+ while(q.length){const c=q.shift();for(const n of nbrs(c)){const t=g[id(n)];if((!t||allow.has(t))&&d[id(n)]<0){d[id(n)]=d[id(c)]+1;q.push(n)}}}return d}
+const K2U={[WATER]:'bridge',[ROCKT]:'hammer',[PIT]:'dirt'};
+/* Hard: a river, rock wall or ditch runs right across the board, so the matching power-up is
+   needed. Later levels have two, with the second power-up waiting between them. */
+function genHard(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)];
+ for(let t=0;;t++){const g=new Array(cols*rows).fill(GRASS),start={x:0,y:ri(rows)},side=S.level==1?'r':any('rrtb');
+  const h=Math.ceil(cols/2),goal=side=='r'?{x:cols-1,y:ri(rows)}:{x:h+ri(cols-h),y:side=='t'?0:rows-1};goal.side=side;
+  const inner=side=='r'?{x:cols-2,y:goal.y}:{x:goal.x,y:side=='t'?1:rows-2};
+  const keep=new Set([start,{x:1,y:start.y},goal,inner].map(id));
+  const hi=side=='r'?goal.x-2:goal.x-1,two=S.level>=(S.size==SIZES[0]?3:2)&&hi-2>=4,mid=(2+hi)>>1;
+  const bands=two?[[2,mid-1],[mid+1,hi]]:[[2,hi]],walls=[WATER,ROCKT,PIT].sort(()=>R()-.5).slice(0,bands.length);
+  /* Each wall wanders a little but stays joined up, so nothing slips past it */
+  bands.forEach(([lo,up],b)=>{let x=lo+ri(up-lo+1);for(let y=0;y<rows;y++){const nx=y?Math.max(lo,Math.min(up,x+any([-1,0,0,1]))):x;g[y*cols+x]=g[y*cols+nx]=walls[b];x=nx}});
+  const free=c=>inside(c)&&!g[id(c)]&&!keep.has(id(c));
+  const put=(type,size)=>{let c;for(let k=0;k<40&&!c;k++){const m={x:ri(cols),y:ri(rows)};if(free(m))c=m}if(!c)return;g[id(c)]=type;for(let k=1;k<size;k++){const n=any(nbrs(c).filter(free));if(!n)break;g[id(n)]=type;if(R()<.5)c=n}};
+  for(let i=0;i<(np>>1);i++)put(WATER,2+ri(2));
+  for(let i=0;i<Math.ceil(nr/2);i++)put(ROCKT,1);
+  for(let i=0;i<(nh>>1);i++)put(PIT,1);
+  /* Each power-up sits where you can get to with the ones before it, but not without them */
+  const allow=new Set,upsAt=[];let prev=null,bad=0;
+  for(const w of walls){const d=reach(g,start,allow),c=[];
+   d.forEach((v,i)=>{if(v>=2&&!g[i]&&i!=id(goal)&&!(prev&&prev[i]>=0))c.push(i)});
+   if(!c.length){bad=1;break}upsAt.push({i:any(c),k:K2U[w]});prev=d;allow.add(w)}
+  if(bad)continue;
+  const d=reach(g,start,allow);if(d[id(goal)]<0)continue;
+  if(reach(g,start,new Set)[id(goal)]>=0)continue;
+  const c=[];d.forEach((v,i)=>{if(v>=1&&!g[i]&&i!=id(goal)&&!upsAt.some(u=>u.i==i))c.push(i)});
+  if(c.length)upsAt.push({i:any(c),k:'hat'});
+  return{g,start,goal,upsAt,walls}}}
 
 /* ---- Drawing ---- */
 const tf=(c,k=1)=>`translate(${cx(c)} ${cy(c)}) scale(${S.C/100*k})`;
@@ -251,18 +310,22 @@ function splash(c){for(let i=0;i<7;i++){const p=document.createElement('div'),a=
 function confetti(){const cols=['#ffd92e','#e8364f','#2fc7a6','#fff','#8f5cf7','#ff8a00'];for(let i=0;i<40;i++){const b=document.createElement('div');b.className='bit';b.style.left=R()*1600+'px';b.style.background=any(cols);b.style.animationDelay=R()*1.2+'s';stage.append(b);setTimeout(()=>b.remove(),5000)}}
 function hats(){$('hats').innerHTML=Array.from({length:Math.min(8,Math.max(5,S.hats))},(_,i)=>`<span class="${i<S.hats?'':'gone'}">${HAT}</span>`).join('')}
 
-function spawnUps(){$('ups').innerHTML='';S.ups=S.upsAt.map(({i,k},n)=>{const e=document.createElement('div'),c=at(i),w=S.C*.7;
+function makeUp(i,k,n){const e=document.createElement('div'),c=at(i),w=S.C*.7;
  e.className='sprite up';sizeOf(e,w,w);e.style.transform=`translate(${cx(c)-w/2}px,${cy(c)-w/2}px)`;e.innerHTML=`<div>${upSvg(k)}</div>`;$('ups').append(e);
  e.firstChild.animate([{transform:'translateY(4%) scale(.95)'},{transform:'translateY(-6%) scale(1.04)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-n*230});
- return{i,k,e}})}
+ return{i,k,e}}
+function spawnUps(){$('ups').innerHTML='';S.ups=S.upsAt.map(({i,k},n)=>makeUp(i,k,n))}
 function inv(){$('inv').innerHTML=S.inv.map(k=>`<span>${upSvg(k)}</span>`).join('')}
-function grab(c){const u=S.ups.find(u=>u.i==id(c));if(!u)return;S.ups=S.ups.filter(x=>x!=u);sGot();
+function grab(c){const u=S.ups.find(u=>u.i==id(c));if(!u)return;S.ups=S.ups.filter(x=>x!=u);sGot();if(S.hard&&u.k!='hat')S.taken.push(u);
  u.e.firstChild.getAnimations().forEach(a=>a.cancel());u.e.firstChild.animate([{transform:'none'},{transform:'scale(1.6)',opacity:1,offset:.4},{transform:'translateY(-60%) scale(.4)',opacity:0}],{duration:600,easing:'ease-out',fill:'forwards'}).onfinish=()=>u.e.remove();
  if(u.k=='hat'){S.hats++;hats();$('hats').children[S.hats-1]?.animate([{transform:'scale(0)'},{transform:'scale(1.5)'},{transform:'none'}],{duration:500})}
  else{S.inv.push(u.k);inv();$('inv').lastChild.animate([{transform:'scale(0)'},{transform:'scale(1.5)'},{transform:'none'}],{duration:500})}
  say(UPS[u.k].name,UPS[u.k].got)}
 /* Use a held power-up on the obstacle at c, which becomes open ground */
-function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();S.g[id(c)]=GRASS;const C=S.C,x=cx(c),y=cy(c),fu=$('fixu');say(UPS[k].word,UPS[k].use);
+function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();
+ /* Hard mode: the bubble comes back, so a power-up spent in the wrong place can't leave you stuck */
+ const tk=S.hard?S.taken.findIndex(u=>u.k==k):-1;
+ if(tk>=0){const u=S.taken.splice(tk,1)[0];after(1500,()=>{const n=makeUp(u.i,u.k,0);S.ups.push(n);n.e.animate([{transform:n.e.style.transform+' scale(0)'},{transform:n.e.style.transform}],{duration:400,easing:'ease-out'})})}S.g[id(c)]=GRASS;const C=S.C,x=cx(c),y=cy(c),fu=$('fixu');say(UPS[k].word,UPS[k].use);
  if(k=='bridge'){sBuild();const w=C*.96,h=!!dx,pl=[-.3,-.1,.1,.3].map(f=>h?`<path d="M${x+f*C} ${y-w/2}V${y+w/2}"/>`:`<path d="M${x-w/2} ${y+f*C}H${x+w/2}"/>`).join('');
   fu.insertAdjacentHTML('beforeend',`<rect x="${x-w/2}" y="${y-w/2}" width="${w}" height="${w}" rx="${C*.06}" fill="#c98a4b" stroke="${INK}" stroke-width="${C*.03}"/><g stroke="#8a5a2b" stroke-width="${C*.025}">${pl}</g><g fill="#6e4520" stroke="${INK}" stroke-width="${C*.02}">${[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>`<circle cx="${x+a*w*.42}" cy="${y+b*w*.42}" r="${C*.06}"/>`).join('')}</g>`)}
  if(k=='dirt'){sBuild();puff(x,y,4);fu.insertAdjacentHTML('beforeend',`<ellipse cx="${x}" cy="${y}" rx="${C*.44}" ry="${C*.38}" fill="#9a6633"/><g fill="#6e4520"><circle cx="${x-C*.3}" cy="${y-C*.22}" r="${C*.04}"/><circle cx="${x+C*.3}" cy="${y+C*.24}" r="${C*.05}"/></g>`)}
@@ -270,9 +333,15 @@ function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();S.g[id(c)]=GRASS;
 
 /* ---- Game ---- */
 function show(s){scene=s;$('gemc').classList.toggle('top',s=='title');$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups')])e.hidden=s=='title'}
-function home(){clear();quiet();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
+function home(){clear();quiet();stopMusic();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
 function pick(i,speak=1){sel=(i+2)%2;SIZES.forEach((_,j)=>$('s'+j).classList.toggle('on',j==sel));if(speak){sTick();talk(SIZES[sel].name)}}
-function begin(i){const z=SIZES[i];S={size:z,cols:z.cols,rows:z.rows,level:1};S.C=Math.min(1600/(z.cols+1),900/(z.rows+1));S.ox=(1600-S.C*z.cols)/2;S.oy=(900-S.C*z.rows)/2;
+const MODES=['Easy','Hard. You need the power-ups!'];
+function setMode(i,speak=1){mode=(i+2)%2;try{localStorage.rbMode=mode}catch{}[0,1].forEach(j=>$('m'+j).classList.toggle('on',j==mode));if(speak){sTick();talk(MODES[mode])}}
+function setRow(r){row=r;$('title').classList.toggle('row1',r==1);if(r)focus1(mode,0)}
+/* Bottom row: Easy and Hard pick on focus; Music toggles with OK */
+function focus1(i,speak=1){f1=Math.max(0,Math.min(2,i));[0,1,2].forEach(j=>$('m'+j).classList.toggle('f',j==f1));if(f1<2)setMode(f1,speak);else if(speak){sTick();talk(musicOn?'Music on':'Music off')}}
+function toggleMusic(){musicOn=!musicOn;try{localStorage.rbMusic=musicOn?'1':'0'}catch{}$('m2').classList.toggle('on',musicOn);sPop();talk(musicOn?'Music on':'Music off')}
+function begin(i){const z=SIZES[i];S={size:z,cols:z.cols,rows:z.rows,level:1,hard:mode==1};S.C=Math.min(1600/(z.cols+1),900/(z.rows+1));S.ox=(1600-S.C*z.cols)/2;S.oy=(900-S.C*z.rows)/2;
  sizeOf(dz,S.C*1.1,S.C*.92);sizeOf($('car'),S.C*.95,S.C*.67);sizeOf($('house'),S.C*1.1,S.C*1.1);newLevel()}
 /* Power-ups that help with this map's obstacles, on squares you can reach without them */
 function placeUps(){const{g,start,goal}=S,n=S.size==SIZES[0]?2:3,d=new Array(g.length).fill(-1),q=[start],ok=[];d[id(start)]=0;
@@ -281,9 +350,8 @@ function placeUps(){const{g,start,goal}=S,n=S.size==SIZES[0]?2:3,d=new Array(g.l
  const kinds=[g.includes(WATER)&&'bridge',g.includes(PIT)&&'dirt',g.includes(ROCKT)&&'hammer','hat'].filter(Boolean).sort(()=>R()-.5);
  S.upsAt=[];for(let i=0;i<n&&ok.length;i++){const j=ok.splice(ri(ok.length),1)[0];S.upsAt.push({i:j,k:kinds[i%kinds.length]})}}
 /* Gems on reachable open squares that hold nothing else */
-function placeGems(){const{g,start,goal}=S,n=S.size==SIZES[0]?3:5,d=new Array(g.length).fill(-1),q=[start],ok=[];d[id(start)]=0;
- while(q.length){const c=q.shift();for(const m of nbrs(c))if(!g[id(m)]&&d[id(m)]<0){d[id(m)]=d[id(c)]+1;q.push(m)}}
- d.forEach((v,i)=>{if(v>=1&&i!=id(goal)&&!S.upsAt.some(u=>u.i==i))ok.push(i)});
+function placeGems(){const{g,start,goal}=S,n=S.size==SIZES[0]?3:5,ok=[],d=reach(g,start,new Set(S.hard?S.walls:[]));
+ d.forEach((v,i)=>{if(v>=1&&!g[i]&&i!=id(goal)&&!S.upsAt.some(u=>u.i==i))ok.push(i)});
  S.gemsAt=[];for(let k=0;k<n&&ok.length;k++)S.gemsAt.push({i:ok.splice(ri(ok.length),1)[0],c:any(GEMC)})}
 function spawnGems(){S.gems=S.gemsAt.map(({i,c},n)=>{const e=document.createElement('div'),p=at(i),w=S.C*.62;
  e.className='sprite';sizeOf(e,w,w);e.style.transform=`translate(${cx(p)-w/2}px,${cy(p)-w/2}px)`;e.innerHTML=`<div>${gemSvg(c)}</div>`;$('ups').append(e);
@@ -294,10 +362,10 @@ function gem(c){const g=S.gems.find(g=>g.i==id(c));if(!g)return;S.gems=S.gems.fi
  g.e.animate([{transform:from},{transform:from+' scale(1.5)',offset:.2},{transform:to+' scale(.6)'}],{duration:700,easing:'ease-in',fill:'forwards'}).onfinish=()=>{g.e.remove();
   gems++;try{localStorage.rbGems=gems}catch{}gemCount();$('gemc').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350});
   if(gems%10==0){sGot();say(gems+' gems!',`Wow! ${gems} gems!`)}}}
-function newLevel(){Object.assign(S,gen());S.base=S.g.slice();S.seed=ri(1e9);placeUps();placeGems();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
-function newTurn(again){clear();S.g=S.base.slice();drawLand();$('fixu').innerHTML='';S.inv=[];inv();spawnUps();spawnGems();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
+function newLevel(){if(S.hard)Object.assign(S,genHard());else{Object.assign(S,gen());placeUps()}S.base=S.g.slice();S.seed=ri(1e9);placeGems();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
+function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();$('fixu').innerHTML='';S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
  const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean);
- after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')+(S.ups.length?' Grab the golden bubbles to help you!':'')));
+ after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')+(S.hard?' '+S.walls.map((w,i)=>(i?'Then find ':'Find ')+{[WATER]:'the bridge to cross the river.',[ROCKT]:'the hammer to smash the rock wall.',[PIT]:'the dirt to fill the ditch.'}[w]).join(' '):S.ups.length?' Grab the golden bubbles to help you!':'')));
  $('house').firstChild.classList.remove('look');void $('house').offsetWidth;$('house').firstChild.classList.add('look')}
 const MOVE=240;
 const FIX={[ROCKT]:'hammer',[WATER]:'bridge',[PIT]:'dirt'};
@@ -328,7 +396,7 @@ function fall(t,from,to){quiet();S.hats--;
  after(1700,()=>{if(!S.hats)return turnOver();
   place(from);pop.getAnimations().forEach(a=>a.cancel());pop.animate([{transform:'scale(0)'},{transform:'scale(1.2)'},{transform:'none'}],{duration:450,easing:'ease-out'});sPop();
   talk(S.hats==1?'Last hard hat! You can do it!':'Try another way!');busy=0;queued=null})}
-function win(){busy=1;sWin();confetti();say('Hooray!','Hooray! You built the road!');
+function win(){busy=1;stopMusic();sWin();confetti();say('Hooray!','Hooray! You built the road!');
  /* Shortest way along the road, so the car skips any loops */
  const prev=new Map([[id(S.start),-1]]),q=[id(S.start)];
  while(q.length){const a=q.shift();for(const n of nbrs(at(a)).map(id))if(S.edges.has(a+'-'+n)&&!prev.has(n)){prev.set(n,a);q.push(n)}}
@@ -340,7 +408,7 @@ function win(){busy=1;sWin();confetti();say('Hooray!','Hooray! You built the roa
  after(1200,()=>{car.hidden=false;sHonk();const a=car.animate(frames,{duration:dur,easing:'linear',fill:'forwards'});
   after(dur,()=>{sHonk();$('house').firstChild.classList.remove('hop','look');void car.offsetWidth;$('house').firstChild.classList.add('hop');talk('The car got to the house!');
    after(1800,()=>{a.cancel();car.hidden=true;panel('win')})})})}
-function turnOver(){busy=1;sTry();panel('try')}
+function turnOver(){busy=1;stopMusic();sTry();panel('try')}
 function panel(k){const p=$('panel');show('panel');since=performance.now();p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
  p.dataset.k=k;p.querySelector('h2').textContent=k=='win'?'Hooray!':'Great try!';
  $('ppic').innerHTML=k=='win'?HOUSE:`<div style="display:flex;height:100%;gap:20px;justify-content:center">${DOZER}${HAT}</div>`;
@@ -356,14 +424,17 @@ setInterval(()=>{if(scene=='play'&&!busy&&nags<2&&performance.now()-lastIn>15000
 const back=()=>{if(scene=='title')return false;home();return true};
 /* The TV app asks this when the remote's Back is pressed: false means leave the app */
 window.fdBack=back;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(scene=='play')startMusic()});
 const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 addEventListener('keydown',e=>{const k=e.key,d=DIR[k],okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack';
  if(!d&&!okk&&!bk)return;e.preventDefault();document.activeElement?.blur();audio();
  if(bk)return back();
- if(scene=='title'){if(d)d[0]&&pick(sel+d[0]);else if(!e.repeat)begin(sel)}
+ if(scene=='title'){if(!d){if(!e.repeat)row&&f1==2?toggleMusic():begin(sel)}else if(d[1]){if((d[1]>0)!=(row==1)){setRow(d[1]>0?1:0);row?focus1(mode):pick(sel)}}else row?focus1(f1+d[0]):pick(sel+d[0])}
  else if(scene=='play'){if(d)drive(d);else if(!e.repeat&&!busy)honk()}
  else if(scene=='panel'&&okk&&!e.repeat)next()});
 SIZES.forEach((z,i)=>{const b=$('s'+i);b.innerHTML=`${mini(z.cols-4,z.rows-2)}<span>${z.name}</span>`;b.onclick=()=>{audio();b.blur();pick(i,0);begin(i)}});
+[0,1].forEach(i=>$('m'+i).onclick=()=>{audio();$('m'+i).blur();setRow(1);focus1(i,0);talk(MODES[i])});
+$('m2').onclick=()=>{audio();$('m2').blur();setRow(1);focus1(2,0);toggleMusic()};
 $('panel').onclick=()=>{audio();next()};
 $('back').onclick=e=>{e.stopPropagation();$('back').blur();back()};
 $('stage').addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest('#hud'))return;audio();
@@ -373,7 +444,7 @@ $('stage').addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest
 
 dz.querySelector('.bob').innerHTML=DOZER;$('car').firstChild.innerHTML=CAR;$('house').firstChild.innerHTML=HOUSE;
 $('tdoz').firstChild.innerHTML=DOZER;
-gemCount();home();
+try{mode=+localStorage.rbMode||0}catch{}setMode(mode,0);$('m2').classList.toggle('on',musicOn);gemCount();home();
 }
 </script>
 </body></html>
