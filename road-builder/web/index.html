@@ -12,6 +12,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 svg{display:block;overflow:visible}
 [hidden]{display:none!important}
 .out{-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+#view{position:fixed;inset:0;overflow:hidden}
 #stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden}
 .full{position:absolute;left:0;top:0;width:1600px;height:900px}
 .sprite{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
@@ -66,7 +67,7 @@ svg{display:block;overflow:visible}
 #pok{display:inline-block;margin-top:10px;padding:14px 60px;border-radius:99px;background:#ffd92e;font-size:60px;box-shadow:0 0 0 8px var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#say{opacity:1}}
 </style></head><body>
-<div id="stage">
+<div id="view"><div id="stage">
  <svg id="land" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
  <svg id="fixu" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
  <svg id="road" class="full" viewBox="0 0 1600 900" aria-hidden="true"><g id="curb" fill="none" stroke="#e6dfc4" stroke-linecap="round"/><g id="asph" fill="none" stroke="#575966" stroke-linecap="round"/><g id="dash" fill="none" stroke="#fff"/></svg>
@@ -88,16 +89,17 @@ svg{display:block;overflow:visible}
 
  <div id="gemc" aria-label="Gems"></div>
  <section id="panel" hidden><h2></h2><div id="ppic"></div><span id="pok"></span></section>
-</div>
+</div></div>
 
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.random,ri=n=>R()*n|0,any=a=>a[ri(a.length)];
 const INK='#1c1b3a',SW=`stroke="${INK}" stroke-linejoin="round"`;
 
-/* ---- Fit the 1600×900 stage to the screen ---- */
-const stage=$('stage');let scale=1;
-const fit=()=>{scale=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(${(innerWidth-1600*scale)/2}px,${(innerHeight-900*scale)/2}px) scale(${scale})`};
+/* ---- Fit the 1600×900 stage to the screen. The stage sits in a fixed box that clips it, so it
+   can't widen the page: on the TV a wide page made innerWidth 1600 and the game showed at full size. ---- */
+const stage=$('stage'),view=$('view');let scale=1;
+const fit=()=>{const w=view.clientWidth,h=view.clientHeight;scale=Math.min(w/1600,h/900);stage.style.transform=`translate(${(w-1600*scale)/2}px,${(h-900*scale)/2}px) scale(${scale})`};
 addEventListener('resize',fit);fit();
 
 /* ---- Art ---- */
