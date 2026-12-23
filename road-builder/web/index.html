@@ -73,6 +73,7 @@ svg{display:block;overflow:visible}
  <svg id="fixu" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
  <svg id="road" class="full" viewBox="0 0 1600 900" aria-hidden="true"><g id="curb" fill="none" stroke="#e6dfc4" stroke-linecap="round"/><g id="asph" fill="none" stroke="#575966" stroke-linecap="round"/><g id="dash" fill="none" stroke="#fff"/></svg>
  <div id="ups"></div>
+ <div id="dragons"></div>
  <div id="house" class="sprite"><div></div></div>
  <div id="dozer" class="sprite"><div class="pop"><div class="flip"><div class="bob"></div></div></div></div>
  <div id="car" class="sprite" hidden><div class="bob"></div></div>
@@ -134,6 +135,12 @@ const ROCK=`<ellipse cy="32" rx="42" ry="10" fill="#0002"/><path d="M-38 30Q-48 
 const PEBBLE=`<path d="M-20 14Q-26 0-12-8Q4-14 16-4Q24 8 12 16Q-4 22-20 14Z" fill="#b4b9c4" stroke-width="4" ${SW}/>`;
 const HOLE=`<ellipse rx="45" ry="37" fill="#9a6633" stroke-width="5" ${SW}/><ellipse cy="4" rx="35" ry="28" fill="#4a2a12"/><ellipse cy="10" rx="24" ry="17" fill="#1f1108"/><g fill="#7a4a24" stroke-width="3" ${SW}><circle cx="-44" cy="-26" r="6"/><circle cx="42" cy="-30" r="5"/><circle cx="46" cy="22" r="6"/></g>`;
 const DUCK=`<g stroke-width="3" ${SW}><path d="M-18 6Q-20-6-6-6Q4-8 8 0Q16 0 18-6Q22 10 6 14Q-14 16-18 6Z" fill="#ffd92e"/><circle cx="-8" cy="-12" r="8" fill="#ffd92e"/><path d="M-16-12L-24-10L-16-8Z" fill="#ff8a00"/></g><circle cx="-9" cy="-14" r="1.8" fill="${INK}"/>`;
+/* Dragon's lair: a rocky cave in the land, and a sleepy friendly dragon as its own sprite so it can wake */
+const CAVE=`<ellipse cy="40" rx="48" ry="8" fill="#0002"/><path d="M-46 40Q-50-24-8-40Q38-46 46 0Q50 24 46 40Z" fill="#8d8f9c" stroke-width="5" ${SW}/><path d="M-28 40Q-28-8 0-12Q28-8 28 40Z" fill="#2b2540"/><path d="M-30-22Q-18-32-4-30M18-30Q30-24 36-12" fill="none" stroke="#b9bcc6" stroke-width="5" stroke-linecap="round"/>`;
+const DRAGONART=`<svg viewBox="-50 -50 100 100"><g stroke-width="4" ${SW}><path d="M-22 12L-46-6L-40 12L-48 24L-24 28Z" fill="#a77cf7"/><path d="M22 12L46-6L40 12L48 24L24 28Z" fill="#a77cf7"/><path d="M-20 4L-14-10L-8 4Z" fill="#ffd92e"/><path d="M8 4L14-10L20 4Z" fill="#ffd92e"/><ellipse cy="20" rx="26" ry="19" fill="#5cc46a"/><ellipse cx="0" cy="30" rx="17" ry="11" fill="#8fe09a"/></g>
+<g class="zzz" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"><path d="M-14 14q5 4 10 0M4 14q5 4 10 0"/></g><g class="awake" opacity="0"><circle cx="-9" cy="14" r="5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="9" cy="14" r="5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="-9" cy="14" r="2.2" fill="${INK}"/><circle cx="9" cy="14" r="2.2" fill="${INK}"/></g>
+<circle cx="-6" cy="30" r="2.2" fill="${INK}"/><circle cx="6" cy="30" r="2.2" fill="${INK}"/></svg>`;
+const ZZZ=`<svg viewBox="0 0 40 40"><text x="4" y="34" font-size="34" font-family="Lilita One,sans-serif" fill="#fff" stroke="${INK}" stroke-width="5" paint-order="stroke">z</text></svg>`;
 const CONE=`<path d="M-14 22L-4-22H4L14 22Z" fill="#ff7a1a" stroke-width="4" ${SW}/><path d="M-8 2H8" stroke="#fff" stroke-width="6"/><rect x="-20" y="20" width="40" height="8" rx="3" fill="#ff7a1a" stroke-width="4" ${SW}/>`;
 /* Power-ups: an icon on a shiny gold bubble, drawn in a −50…50 box */
 const BUB=`<circle r="47" fill="#fff6c2" stroke="#ffb400" stroke-width="7"/><path d="M-30-18A36 36 0 0 1-8-34" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`;
@@ -176,6 +183,7 @@ const sGot=()=>[784,988,1175,1568].forEach((f,i)=>note(f,i*.07,.16,'triangle',.2
 const sSmash=()=>{noise(0,.5,.6,2500,200);note(110,0,.3,'square',.15,45)};
 const sBuild=()=>[0,.12,.24].forEach((d,i)=>{note(300+i*120,d,.1,'square',.08);noise(d,.08,.25,3000,800)});
 const sGem=()=>[1319,1760,2093].forEach((f,i)=>note(f,i*.05,.25,'sine',.18));
+const sAchoo=()=>{note(300,0,.35,'triangle',.25,520);note(150,0,.4,'sawtooth',.06,110);noise(.38,.45,.55,5000,600)};
 const sTick=()=>note(660,0,.08,'triangle',.22);
 const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
 const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
@@ -209,11 +217,11 @@ const say=(t,s=t)=>{const e=$('say');e.textContent=t;e.classList.remove('show');
 let timers=[];
 const after=(ms,f)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]};
 
-/* ---- Boards. Each level lists [rocks, ponds, holes]; the last repeats. ---- */
+/* ---- Boards. Each level lists [rocks, ponds, holes, dragons]; the last repeats. ---- */
 const SIZES=[
- {name:'Little road',cols:9,rows:5,lv:[[3,0,0],[3,1,0],[3,1,1],[4,1,2],[4,2,2]]},
- {name:'Big road',cols:12,rows:6,lv:[[5,1,1],[6,2,2],[7,2,3],[8,3,3]]}];
-const GRASS=0,ROCKT=1,WATER=2,PIT=3;
+ {name:'Little road',cols:9,rows:5,lv:[[3,0,0,0],[3,1,0,0],[3,1,1,1],[4,1,2,1],[4,2,2,2]]},
+ {name:'Big road',cols:12,rows:6,lv:[[5,1,1,1],[6,2,2,1],[7,2,3,2],[8,3,3,2]]}];
+const GRASS=0,ROCKT=1,WATER=2,PIT=3,DRAGON=4; /* a dragon's lair: no power-up helps, just go round */
 let S={},scene='title',sel=0,row=0,mode=0,f1=0,busy=0,queued=null,lastIn=0,nags=0,rockSaid=0,since=0;
 const id=c=>c.y*S.cols+c.x,at=i=>({x:i%S.cols,y:i/S.cols|0});
 const inside=c=>c.x>=0&&c.y>=0&&c.x<S.cols&&c.y<S.rows;
@@ -226,7 +234,7 @@ function placeGoal(side,h){const{cols,rows,C,ox}=S,bmax=Math.min(cols-1,Math.flo
 function dist(g,a,b){const d=new Array(g.length).fill(-1),q=[a];d[id(a)]=0;
  while(q.length){const c=q.shift();if(c.x==b.x&&c.y==b.y)return d[id(c)];for(const n of nbrs(c))if(!g[id(n)]&&d[id(n)]<0){d[id(n)]=d[id(c)]+1;q.push(n)}}return -1}
 /* Random map with a guaranteed way through, and obstacles on the direct route */
-function gen(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)],easy=S.size==SIZES[0]&&S.level==1;
+function gen(){const{cols,rows}=S,[nr,np,nh,nd]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)],easy=S.size==SIZES[0]&&S.level==1;
  for(let t=0;;t++){const g=new Array(cols*rows).fill(GRASS),start={x:0,y:ri(rows)},side=easy?'r':any('rrtb');
   const h=Math.ceil(cols/2),goal=placeGoal(side,h);
   const inner=side=='r'?{x:cols-2,y:goal.y}:{x:goal.x,y:side=='t'?1:rows-2};
@@ -241,6 +249,7 @@ function gen(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size
   for(let i=0;i<np;i++)put(WATER,2+ri(3));
   for(let i=0;i<nr;i++)put(ROCKT,R()<.3?2:1);
   for(let i=0;i<nh;i++)put(PIT,1);
+  for(let i=0;i<nd;i++)put(DRAGON,1);
   const d=dist(g,start,goal),man=goal.x+Math.abs(goal.y-start.y);
   if(d>=0&&(t>400||d>=man+(easy?0:2)))return{g,start,goal}}}
 
@@ -250,7 +259,7 @@ function reach(g,a,allow){const d=new Array(g.length).fill(-1),q=[a];d[id(a)]=0;
 const K2U={[WATER]:'bridge',[ROCKT]:'hammer',[PIT]:'dirt'};
 /* Hard: a river, rock wall or ditch runs right across the board, so the matching power-up is
    needed. Later levels have two, with the second power-up waiting between them. */
-function genHard(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)];
+function genHard(){const{cols,rows}=S,[nr,np,nh,nd]=S.size.lv[Math.min(S.level-1,S.size.lv.length-1)];
  for(let t=0;;t++){const g=new Array(cols*rows).fill(GRASS),start={x:0,y:ri(rows)},side=S.level==1?'r':any('rrtb');
   const h=Math.ceil(cols/2),goal=placeGoal(side,h);
   const inner=side=='r'?{x:cols-2,y:goal.y}:{x:goal.x,y:side=='t'?1:rows-2};
@@ -264,6 +273,7 @@ function genHard(){const{cols,rows}=S,[nr,np,nh]=S.size.lv[Math.min(S.level-1,S.
   for(let i=0;i<(np>>1);i++)put(WATER,2+ri(2));
   for(let i=0;i<Math.ceil(nr/2);i++)put(ROCKT,1);
   for(let i=0;i<(nh>>1);i++)put(PIT,1);
+  for(let i=0;i<nd;i++)put(DRAGON,1);
   /* Each power-up sits where you can get to with the ones before it, but not without them */
   const allow=new Set,upsAt=[];let prev=null,bad=0;
   for(const w of walls){const d=reach(g,start,allow),c=[];
@@ -293,7 +303,8 @@ function drawLand(){const{cols,rows,C,ox,oy,g}=S,rng=seeded(S.seed);let o=`<rect
  for(let i=0;i<g.length;i++){const c=at(i);
   if(g[i]==WATER){o+=`<path d="M${cx(c)-C*.22} ${cy(c)+C*.12}q${C*.11} ${-C*.08} ${C*.22} 0" fill="none" stroke="#bfe9ff" stroke-width="${C*.035}" stroke-linecap="round"/>`;if(!duck++)o+=`<g transform="${tf(c,.9)} translate(4 -6)">${DUCK}</g>`}
   if(g[i]==ROCKT)o+=`<g id="k${i}"><g transform="${tf(c,.95)}">${ROCK}</g>${rng()<.5?`<g transform="${tf(c,.9)} translate(${rng()<.5?-34:34} 34)">${PEBBLE}</g>`:''}</g>`;
-  if(g[i]==PIT)o+=`<g transform="${tf(c,.9)}">${HOLE}</g>`}
+  if(g[i]==PIT)o+=`<g transform="${tf(c,.9)}">${HOLE}</g>`;
+  if(g[i]==DRAGON)o+=`<g transform="${tf(c,.95)}">${CAVE}</g>`}
  o+=`<g transform="translate(${ox-C*.2} ${cy(S.start)+C*.34}) scale(${C/100*.7})">${CONE}</g>`;
  $('land').innerHTML=o}
 const edge=(c,side)=>side=='r'?[S.ox+S.cols*S.C,cy(c)]:side=='l'?[S.ox,cy(c)]:side=='t'?[cx(c),S.oy]:[cx(c),S.oy+S.rows*S.C];
@@ -323,6 +334,14 @@ function makeUp(i,k,n){const e=document.createElement('div'),c=at(i),w=S.C*.7;
  return{i,k,e}}
 function spawnUps(){$('ups').innerHTML='';S.ups=S.upsAt.map(({i,k},n)=>makeUp(i,k,n))}
 /* Power-up counter, bottom right: each kind on this map or in hand, with how many you have */
+/* Sleeping dragons, each with a z floating up from it */
+function spawnDragons(){const box=$('dragons');box.innerHTML='';S.dragons={};
+ S.g.forEach((t,i)=>{if(t!=DRAGON)return;const c=at(i),w=S.C*.92,e=document.createElement('div');e.className='sprite';sizeOf(e,w,w);
+  e.style.transform=`translate(${cx(c)-w/2}px,${cy(c)-w*.5}px)`;e.innerHTML=`<div>${DRAGONART}</div>`;box.append(e);
+  e.firstChild.animate([{transform:'scale(1,1)'},{transform:'scale(1.04,.96)'}],{duration:1400,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  const z=document.createElement('div'),zw=S.C*.34;z.className='sprite';sizeOf(z,zw,zw);box.append(z);z.innerHTML=ZZZ;
+  const zx=cx(c)+S.C*.15,zy=cy(c)-S.C*.3;z.animate([{transform:`translate(${zx}px,${zy}px) scale(.5)`,opacity:0},{opacity:1,offset:.3},{transform:`translate(${zx+S.C*.25}px,${zy-S.C*.45}px) scale(1.1)`,opacity:0}],{duration:2400,iterations:Infinity,delay:-R()*2400});
+  S.dragons[i]=e})}
 function inv(){const ks=['bridge','dirt','hammer'].filter(k=>S.inv.includes(k)||S.upsAt.some(u=>u.k==k)),p=$('pow');p.hidden=!ks.length;
  p.innerHTML=ks.map(k=>{const n=S.inv.filter(x=>x==k).length;return`<div data-k="${k}" class="${n?'':'zero'}">${upSvg(k)}<b class="out">${n}</b></div>`}).join('')}
 const powItem=k=>$('pow').querySelector(`[data-k="${k}"]`);
@@ -347,7 +366,7 @@ function use(k,c,dx,dy){S.inv.splice(S.inv.indexOf(k),1);inv();bump2(powItem(k))
  if(k=='hammer'){sSmash();$('k'+id(c))?.remove();puff(x,y,5);fu.insertAdjacentHTML('beforeend',`<g transform="${tf(c,.6)}">${[[-50,-40],[50,40],[40,-50]].map(([a,b])=>`<g transform="translate(${a} ${b})">${PEBBLE}</g>`).join('')}</g>`)}}
 
 /* ---- Game ---- */
-function show(s){scene=s;$('gemc').classList.toggle('top',s=='title');$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';if(s=='title')$('pow').hidden=true;for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups')])e.hidden=s=='title'}
+function show(s){scene=s;$('gemc').classList.toggle('top',s=='title');$('title').hidden=s!='title';$('panel').hidden=s!='panel';$('hud').hidden=s=='title';if(s=='title')$('pow').hidden=true;for(const e of[dz,$('house'),$('land'),$('road'),$('fixu'),$('ups'),$('dragons')])e.hidden=s=='title'}
 function home(){clear();quiet();stopMusic();busy=0;queued=null;$('car').hidden=true;show('title');pick(sel,0)}
 function pick(i,speak=1){sel=(i+2)%2;SIZES.forEach((_,j)=>$('s'+j).classList.toggle('on',j==sel));if(speak){sTick();talk(SIZES[sel].name)}}
 const MODES=['Easy','Hard. You need the power-ups!'];
@@ -378,9 +397,9 @@ function gem(c){const g=S.gems.find(g=>g.i==id(c));if(!g)return;S.gems=S.gems.fi
   gems++;try{localStorage.rbGems=gems}catch{}gemCount();$('gemc').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350});
   if(gems%10==0){sGot();say(gems+' gems!',`Wow! ${gems} gems!`)}}}
 function newLevel(){if(S.hard)Object.assign(S,genHard());else{Object.assign(S,gen());placeUps()}S.base=S.g.slice();S.seed=ri(1e9);placeGems();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
-function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();$('fixu').innerHTML='';if(again||!S.inv)S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
- const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean);
- after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')+(S.hard?' '+S.walls.map((w,i)=>(i?'Then find ':'Find ')+{[WATER]:'the bridge to cross the river.',[ROCKT]:'the hammer to smash the rock wall.',[PIT]:'the dirt to fill the ditch.'}[w]).join(' '):S.ups.length?' Grab the golden bubbles to help you!':'')));
+function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();spawnDragons();$('fixu').innerHTML='';if(again||!S.inv)S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=5;S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
+ const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean),drg=has(DRAGON)?" Don't wake the sleeping dragon!":'';
+ after(300,()=>say('Drive to the house!',(again?'Next builder! ':'')+'Drive the bulldozer to the house!'+(has(ROCKT)?' Go around the rocks.':'')+(bad.length?` Don't fall in ${bad.join(' or ')}!`:'')+drg+(S.hard?' '+S.walls.map((w,i)=>(i?'Then find ':'Find ')+{[WATER]:'the bridge to cross the river.',[ROCKT]:'the hammer to smash the rock wall.',[PIT]:'the dirt to fill the ditch.'}[w]).join(' '):S.ups.length?' Grab the golden bubbles to help you!':'')));
  $('house').firstChild.classList.remove('look');void $('house').offsetWidth;$('house').firstChild.classList.add('look')}
 const MOVE=240;
 const FIX={[ROCKT]:'hammer',[WATER]:'bridge',[PIT]:'dirt'};
@@ -393,6 +412,7 @@ function drive([dx,dy]){if(busy){queued=[dx,dy];return}
    after(440,()=>{use('hammer',to,dx,dy);busy=0;drive([dx,dy])});return}
   use(FIX[t],to,dx,dy);t=GRASS}
  if(t==ROCKT)return bump(dx,dy,1);
+ if(t==DRAGON)return dragon(from,to,dx,dy);
  busy=1;sMove();puff(cx(from)-dx*S.C*.4,cy(from)+S.C*.3-dy*S.C*.2);
  dz.animate([{transform:dzT(from)},{transform:dzT(to)}],{duration:MOVE,easing:'ease-in-out'});dz.style.transform=dzT(to);
  after(MOVE,()=>{if(t==WATER||t==PIT)return fall(t,from,to);
@@ -404,13 +424,24 @@ function bump(dx,dy,rock){busy=1;sBump();const k=S.C*.14;
  pop.animate([{transform:'none'},{transform:`translate(${dx*k}px,${dy*k}px)`},{transform:`translate(${-dx*k*.4}px,${-dy*k*.4}px)`},{transform:'none'}],{duration:260});
  if(rock&&performance.now()-rockSaid>5000){rockSaid=performance.now();say('Bonk!','Bonk! Go around the rock.')}
  after(260,()=>{busy=0;queued=null})}
-function fall(t,from,to){quiet();S.hats--;
- const hat=$('hats').children[S.hats];hat.animate([{transform:'none'},{transform:'translateY(-50px) rotate(40deg) scale(1.3)',opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>hat.className='gone';
+function loseHat(){S.hats--;const hat=$('hats').children[S.hats];hat.animate([{transform:'none'},{transform:'translateY(-50px) rotate(40deg) scale(1.3)',opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>hat.className='gone'}
+function fall(t,from,to){quiet();loseHat();
  if(t==PIT){sHole();pop.animate([{transform:'none'},{transform:'rotate(300deg) scale(.05)',opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'});say('Whoops!','Whoops! Down the hole!')}
  else{sSplash();splash(to);pop.animate([{transform:'none'},{transform:'translateY(30%) scale(1,.3)',opacity:0}],{duration:700,easing:'ease-in',fill:'forwards'});say('Splash!','Splash! Oops, the water!')}
  after(1700,()=>{if(!S.hats)return turnOver();
   place(from);pop.getAnimations().forEach(a=>a.cancel());pop.animate([{transform:'scale(0)'},{transform:'scale(1.2)'},{transform:'none'}],{duration:450,easing:'ease-out'});sPop();
   talk(S.hats==1?'Last hard hat! You can do it!':'Try another way!');busy=0;queued=null})}
+/* Waking a dragon: it sneezes and blows the bulldozer back where it came from */
+function dragon(from,to,dx,dy){busy=1;quiet();const d=S.dragons[id(to)],k=S.C*.4;
+ dz.animate([{transform:dzT(from)},{transform:`translate(${cx(from)-S.C*.55+dx*k}px,${cy(from)-S.C*.6+dy*k}px)`}],{duration:220,easing:'ease-out',fill:'forwards'});sMove();
+ after(250,()=>{sAchoo();say('Achoo!','Achoo! You woke the dragon!');
+  const art=d?.firstChild;art?.querySelector('.awake')?.setAttribute('opacity','1');art?.querySelector('.zzz')?.setAttribute('opacity','0');
+  art?.animate([{transform:'none'},{transform:'scale(1.35) rotate(-6deg)',offset:.3},{transform:'scale(1.2) rotate(6deg)',offset:.5},{transform:'scale(1.3) translateY(-8%)',offset:.6},{transform:'none'}],{duration:1200});
+  after(380,()=>{puff(cx(to)-dx*S.C*.3,cy(to)-dy*S.C*.3,6);loseHat();
+   dz.getAnimations().forEach(a=>a.cancel());dz.animate([{transform:`translate(${cx(from)-S.C*.55+dx*k}px,${cy(from)-S.C*.6+dy*k}px)`},{transform:dzT(from)}],{duration:450,easing:'ease-out'});
+   pop.animate([{transform:'none'},{transform:'rotate(-360deg)'}],{duration:500,easing:'ease-out'})});
+  after(1600,()=>{art?.querySelector('.awake')?.setAttribute('opacity','0');art?.querySelector('.zzz')?.setAttribute('opacity','1')});
+  after(1800,()=>{if(!S.hats)return turnOver();talk(S.hats==1?'Last hard hat! You can do it!':'Shh! Go around the dragon.');busy=0;queued=null})})}
 function win(){busy=1;stopMusic();sWin();confetti();say('Hooray!','Hooray! You built the road!');
  /* Shortest way along the road, so the car skips any loops */
  const prev=new Map([[id(S.start),-1]]),q=[id(S.start)];
