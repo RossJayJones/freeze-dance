@@ -28,7 +28,17 @@ python -m http.server 8000 --directory web
 
 Then open http://localhost:8000.
 
-## TV app
+## Build the TV app
 
-Not made yet. When it is, it'll copy `../freeze-dance/android/` as described
-in [AGENTS.md](../AGENTS.md).
+Needs JDK 17 (via `mise.toml`) and the Android SDK (platform 35, build-tools).
+
+```
+cd android
+mise exec -- ./gradlew assembleDebug
+adb connect <tv-ip>:5555
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+The app shows up in the TV's Apps row as **Road builder**. See
+[the freeze dance README](../freeze-dance/README.md#install-on-the-tv) for
+turning on developer options and adb on the TV.

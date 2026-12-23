@@ -19,7 +19,7 @@ Current games:
 - `freeze-dance/`: freeze dance (musical statues) with built-in music,
   curated YouTube videos, the family's own songs, and an exercise mode.
 - `road-builder/`: drive a bulldozer to a house, laying road round rocks,
-  water and holes. Browser only so far: no `android/` yet.
+  water and holes.
 
 To start a new game, copy `freeze-dance/android/` into the new folder, then:
 
