@@ -509,11 +509,17 @@ function spawnGems(){S.gems=S.gemsAt.map(({i,c},n)=>{const e=document.createElem
 function gem(c){const g=S.gems.find(g=>g.i==id(c));if(!g)return;S.gems=S.gems.filter(x=>x!=g);sGem();
  const w=S.C*.62,from=g.e.style.transform,to=`translate(${44-w/2}px,${864-w/2}px)`;g.e.firstChild.getAnimations().forEach(a=>a.cancel());
  g.e.animate([{transform:from},{transform:from+' scale(1.5)',offset:.2},{transform:to+' scale(.6)'}],{duration:700,easing:'ease-in',fill:'forwards'}).onfinish=()=>{g.e.remove();
-  gems++;try{localStorage.rbGems=gems}catch{}gemCount();$('gemc').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350});
+  addGem()}}
+/* One more gem in the counter; every tenth unlocks the next gift for the bulldozer */
+function addGem(){gems++;try{localStorage.rbGems=gems}catch{}gemCount();$('gemc').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:350});
   const u=gems%10==0&&UNLOCK[gems/10-1];
   if(u){const it=LOOKS[u[0]][u[1]];LOOK[u[0]]=u[1];saveLook();renderLook();sGot();pop.animate([{transform:'none'},{transform:'scale(1.4)'},{transform:'none'}],{duration:600});
    if(u[0]=='horn')after(600,()=>HORNS[u[1]]());say(it.n+'!',`${gems} gems! You got ${it.g}!`)}
-  else if(gems%10==0){sGot();say(gems+' gems!',`Wow! ${gems} gems!`)}}}
+  else if(gems%10==0){sGot();say(gems+' gems!',`Wow! ${gems} gems!`)}}
+/* Reaching the house earns two gems, which fly from the house to the counter */
+function houseGems(){const[x,y]=edge(S.goal,S.goal.side),w=S.C*.62,to=`translate(${44-w/2}px,${864-w/2}px)`;
+ [0,1].forEach(n=>after(500+n*350,()=>{const e=document.createElement('div'),from=`translate(${x-w/2}px,${y-S.C*.9}px)`;e.className='sprite';sizeOf(e,w,w);e.innerHTML=gemSvg(n);$('ups').append(e);sGem();
+  e.animate([{transform:from+' scale(.3)'},{transform:from+' translateY(-40px) scale(1.5)',offset:.3},{transform:to+' scale(.6)'}],{duration:900,easing:'ease-in',fill:'forwards'}).onfinish=()=>{e.remove();addGem()}}))}
 function newLevel(){if(S.hard)Object.assign(S,genHard());else{Object.assign(S,gen());placeUps()}S.base=S.g.slice();S.seed=ri(1e9);placeGems();const[x,y]=edge(S.goal,S.goal.side);$('house').style.transform=`translate(${x-S.C*.55}px,${y-S.C*.62}px)`;newTurn(0)}
 function newTurn(again){clear();startMusic();S.g=S.base.slice();drawLand();spawnDragons();$('fixu').innerHTML='';if(again||!S.inv)S.inv=[];S.taken=[];inv();spawnUps();spawnGems();S.hats=S.hard?3:5; /* Hard mode: three hard hats */S.pos=S.start;hats();clearRoad();$('car').hidden=true;face(1);pop.getAnimations().forEach(a=>a.cancel());place(S.start);show('play');busy=0;queued=null;lastIn=performance.now();nags=0;
  const has=t=>S.g.includes(t),bad=[has(WATER)&&'the water',has(PIT)&&'the holes'].filter(Boolean),drg=has(DRAGON)||has(LION)?` Don't wake the sleeping ${[has(DRAGON)&&'dragon',has(LION)&&'lion'].filter(Boolean).join(' or ')}!`:'';
@@ -570,8 +576,9 @@ function win(){busy=1;stopMusic();sWin();confetti();say('Hooray!','Hooray! You b
  pts.forEach((p,i)=>{const o=i/(pts.length-1),nf=i<pts.length-1&&pts[i+1][0]!=p[0]?Math.sign(pts[i+1][0]-p[0]):f;frames.push({transform:T(p,f),offset:o});if(nf!=f){f=nf;frames.push({transform:T(p,f),offset:o})}});
  const dur=pts.length*300;
  after(1200,()=>{car.hidden=false;sHonk();const a=car.animate(frames,{duration:dur,easing:'linear',fill:'forwards'});
-  after(dur,()=>{sHonk();$('house').firstChild.classList.remove('hop','look');void car.offsetWidth;$('house').firstChild.classList.add('hop');talk('The car got to the house!');
-   after(1800,()=>{a.cancel();car.hidden=true;panel('win')})})})}
+  after(dur,()=>{sHonk();$('house').firstChild.classList.remove('hop','look');void car.offsetWidth;$('house').firstChild.classList.add('hop');talk('The car got to the house! Two gems!');
+   const unlock=Math.floor((gems+2)/10)>Math.floor(gems/10);houseGems();
+   after(unlock?3600:2200,()=>{a.cancel();car.hidden=true;panel('win')})})})}
 function turnOver(){busy=1;stopMusic();sTry();panel('try')}
 function panel(k){const p=$('panel');show('panel');since=performance.now();p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
  p.dataset.k=k;p.querySelector('h2').textContent=k=='win'?'Hooray!':'Great try!';

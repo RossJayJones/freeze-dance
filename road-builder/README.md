@@ -35,6 +35,8 @@ remote: arrow keys and one OK button.
   to add to the gem counter in the corner. The total is saved in
   `localStorage`, so it carries on across maps, turns and restarts. The game
   says the total when you finish a road. Gems come back for the next builder.
+  Reaching the house earns 2 more gems, which fly from the house to the
+  counter.
 - Every 10 gems unlocks a gift for the bulldozer, put on straight away: new
   paint, a hat for the driver, a funny horn, or a new kind of road (rainbow,
   brick, candy). **Garage** on the title screen shows them all. Arrows
