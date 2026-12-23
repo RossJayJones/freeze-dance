@@ -21,8 +21,9 @@ remote: arrow keys and one OK button.
   if there's room. Roll it into a hole or the water and it fills it, so you
   can drive across. A push that would block the way to the house is refused
   (the bulldozer just bumps), so you can't get stuck.
-- Sheep wander the field (never onto your road). Bump one and it baas; honk
-  (OK) and the nearby sheep run away.
+- Sheep wander the field (never onto your road). Bump one and it baas and
+  trots off; honk (OK) and the nearby sheep run away. A boxed-in sheep leaps
+  to the nearest free spot, so a sheep can never block you for good.
 - Rabbit holes come in pairs, with matching flags: drive into one and you pop
   out of the other. The car at the end goes through too.
 - A green hedge can't be crossed, but its padlocked garden gate opens with a key
