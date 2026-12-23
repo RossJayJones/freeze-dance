@@ -74,8 +74,9 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START -> {
-                val k = KeyEvent(e.downTime, e.eventTime, e.action, KeyEvent.KEYCODE_ENTER, e.repeatCount)
-                return web.dispatchKeyEvent(k)
+                web.dispatchKeyEvent(KeyEvent(e.downTime, e.eventTime, e.action, KeyEvent.KEYCODE_ENTER, e.repeatCount))
+                // Always say it was handled: otherwise Android sends a fallback DPAD_CENTER too, and the page gets OK twice
+                return true
             }
             KeyEvent.KEYCODE_BUTTON_B -> {
                 if (e.action == KeyEvent.ACTION_UP) onBackPressedDispatcher.onBackPressed()
