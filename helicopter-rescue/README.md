@@ -3,6 +3,10 @@
 Fly a rescue helicopter over the forest and lift animals who need help to
 the cosy shelter. Made for a TV remote: arrow keys and one OK button.
 
+It's drawn like an old classic cartoon: inked characters with thick-and-thin
+outlines, flat painted scenery in warm, muted colours, and bouncy squash and
+stretch, dust puffs and speed lines.
+
 - Left and Right fly the helicopter along the top of the screen while you
   hold them. It speeds up and slows down gently, and tilts as it goes.
 - One or two animals at a time need help: a bunny, fox cub, baby deer,
@@ -33,8 +37,9 @@ the cosy shelter. Made for a TV remote: arrow keys and one OK button.
   leaves the app.
 
 The title screen has a big **Play** button and a **Music** button (arrows
-choose, OK presses). Music is soft, synthesised, and goes quiet while the game
-talks. The helicopter hums quietly while you play. The music choice is
+choose, OK presses). The music is a jaunty little synthesised cartoon band,
+plucked bass and chords with a reedy tune, and it takes turns between two
+songs, "Woodland stroll" and "Hop along". It goes quiet while the game talks. The helicopter hums quietly while you play. The music choice is
 remembered.
 
 `web/index.html` is the whole game: one self-contained page.
