@@ -17,6 +17,8 @@ android {
 
     // The game itself lives in ../../web and is packed into the app as-is.
     sourceSets["main"].assets.srcDirs("../../web")
+    // The shared Funny Monkey splash (shared/funny-monkey/android-res), so every game has the same one.
+    sourceSets["main"].res.srcDirs("../../../shared/funny-monkey/android-res")
 
     buildTypes {
         release { isMinifyEnabled = false }

@@ -11,6 +11,7 @@ import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -21,6 +22,8 @@ import org.json.JSONArray
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * Shows the web game (web/index.html, packed into the app's assets) full screen.
@@ -35,6 +38,22 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+
+    // The Funny Monkey splash (the window background) stays up until the page has drawn its intro
+    private val ui = Handler(Looper.getMainLooper())
+    private var shown = false
+    private val showAnyway = Runnable { showPage() }
+
+    /** Swap the native splash for the page: show the WebView, then drop the splash picture */
+    private fun showPage() {
+        if (shown) return
+        shown = true
+        ui.removeCallbacks(showAnyway)
+        web.visibility = View.VISIBLE
+        web.requestFocus()
+        web.settings.offscreenPreRaster = false
+        window.setBackgroundDrawableResource(R.color.stage)
+    }
     private var wantVoice: String? = null  // asked for by the page before speech was ready
     // Asking the speech engine for its voices takes seconds on the TV, so ask once and keep the answer
     @Volatile private var voiceCache: List<android.speech.tts.Voice>? = null
@@ -132,6 +151,16 @@ class MainActivity : ComponentActivity() {
             tts?.stop()
         }
 
+        /** The page has drawn the first frame of its intro: show the page once that frame is ready */
+        @JavascriptInterface
+        fun ready() {
+            ui.post {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK))
+                    WebViewCompat.postVisualStateCallback(web, 0L) { showPage() }
+                else showPage()
+            }
+        }
+
         /** The English voices installed on this TV, by name (the page may offer a choice) */
         @JavascriptInterface
         fun voices(): String = voiceNames
@@ -198,6 +227,9 @@ class MainActivity : ComponentActivity() {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
+            // Hidden behind the splash until the page is ready; pre-raster lets it draw while hidden
+            visibility = View.INVISIBLE
+            settings.offscreenPreRaster = true
             addJavascriptInterface(Bridge(), "AndroidTV")
 
             webViewClient = object : WebViewClient() {
@@ -210,7 +242,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContentView(web)
-        web.requestFocus()
+        ui.postDelayed(showAnyway, 5000)  // in case the page never says it is ready
         web.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/index.html")
 
         // Remote's Back: the game goes back a screen; on the first screen it leaves the app.
@@ -236,6 +268,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        ui.removeCallbacksAndMessages(null)
         tts?.shutdown()
         web.destroy()
         super.onDestroy()

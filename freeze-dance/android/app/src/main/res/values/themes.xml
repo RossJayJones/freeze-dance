@@ -1,6 +1,7 @@
 <resources>
     <style name="Theme.FreezeDance" parent="android:Theme.Material.NoActionBar.Fullscreen">
-        <item name="android:windowBackground">@color/stage</item>
+        <!-- The Funny Monkey splash shows until the page's intro has drawn; then MainActivity swaps in @color/stage -->
+        <item name="android:windowBackground">@drawable/fm_splash</item>
     </style>
     <color name="stage">#1F6FD6</color>
 </resources>
