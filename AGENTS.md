@@ -14,6 +14,9 @@ Each game has its own top-level folder:
   android/         Kotlin WebView app that bundles web/ as its assets
 ```
 
+`shared/funny-monkey/` holds the Funny Monkey splash and intro that every
+game starts with. See "The Funny Monkey splash" below.
+
 Current games:
 
 - `freeze-dance/`: freeze dance (musical statues) with built-in music,
@@ -29,9 +32,46 @@ To start a new game, copy `freeze-dance/android/` into the new folder, then:
 - move the package directory under `app/src/main/java/` to match;
 - set `rootProject.name` in `settings.gradle.kts`;
 - set `app_name` in `res/values/strings.xml`;
+- set the game's background colour: `stage` in `res/values/themes.xml` and
+  `setBackgroundColor` in `MainActivity.kt`;
 - redraw `banner.png` (320×180) and `ic_launcher.png`.
 
 Keep the asset path `../../web`, so the app always ships the current page.
+The copy already brings the splash with it. Add the intro markers to the
+page as described below.
+
+## The Funny Monkey splash
+
+Each game opens on the Funny Monkey badge. Android shows it as a native
+splash at launch, and the page then plays a short intro (about 2.5 s) that
+starts from the same picture, so the hand-over doesn't show. OK or Back skips
+the intro. Everything lives in `shared/funny-monkey/`, and its `README.md`
+has the details.
+
+For a new game:
+
+- In `web/index.html`, put `<!-- funny-monkey:begin -->` and
+  `<!-- funny-monkey:end -->` on two lines straight after `<body>`. Then run
+  `python3 shared/funny-monkey/sync.py`, which pastes the intro between them.
+  Pages without the markers are skipped.
+- Change the intro only in `shared/funny-monkey/`: run `make.py` there, then
+  `sync.py`. Don't edit the pasted copy in a page. `sync.py --check` reports
+  any page that has drifted.
+- In `app/build.gradle.kts`, add
+  `sourceSets["main"].res.srcDirs("../../../shared/funny-monkey/android-res")`.
+- In `themes.xml`, set `android:windowBackground` to `@drawable/fm_splash`.
+- In `MainActivity.kt`, the WebView starts `INVISIBLE`. The page calls
+  `AndroidTV.ready()` once its first frame is drawn. The app then shows the
+  WebView via `postVisualStateCallback`, and swaps the window background for
+  `@color/stage`. If `ready()` never comes, it shows the page after 5 s anyway.
+
+Copying `freeze-dance/android/` brings the last three with it. Only the page
+markers need adding by hand.
+
+While the intro shows, it keeps the keys and the Back hook (`fdBack`) to
+itself, and `FM.showing` is true. Use `FM.after(fn)` for anything that would
+make a sound at start-up. If the page reads the Gamepad API itself, check
+`window.FM?.showing` there, because those presses don't come as keys.
 
 ## Who plays
 
