@@ -9,6 +9,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -29,6 +32,9 @@ import androidx.webkit.WebViewFeature
  * Shows the web game (web/index.html, packed into the app's assets) full screen.
  * The page is served from https://appassets.androidplatform.net so it gets a real
  * web address: storage, IndexedDB and the YouTube player all need one.
+ *
+ * Game controllers: the WebView doesn't report gamepads to the page, so the app turns the
+ * stick and D-pad into arrow keys and the face buttons into OK and Back.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
@@ -62,6 +68,74 @@ class MainActivity : ComponentActivity() {
         }
         pending?.onReceiveValue(uris)
         pending = null
+    }
+
+    // Controller stick and D-pad: the direction held now, as a D-pad key code, or 0
+    private val pad = Handler(Looper.getMainLooper())
+    private var padDir = 0
+    private var padSeen = false
+
+    /** The first time the controller is used, tell the page, so it can show which button goes back */
+    private fun markPad() {
+        if (padSeen) return
+        padSeen = true
+        web.evaluateJavascript("document.body.classList.add('pad')", null)
+    }
+    private val padRepeat = object : Runnable {
+        override fun run() {
+            if (padDir != 0) { tap(padDir); pad.postDelayed(this, 260) }
+        }
+    }
+
+    private fun tap(code: Int) {
+        web.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        web.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+
+    /** Stick or D-pad (which many controllers send as a "hat" axis) becomes arrow keys, repeating while held */
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
+        if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE)
+            return super.dispatchGenericMotionEvent(e)
+        markPad()
+        var x = e.getAxisValue(MotionEvent.AXIS_HAT_X)
+        var y = e.getAxisValue(MotionEvent.AXIS_HAT_Y)
+        if (Math.abs(x) < 0.5f && Math.abs(y) < 0.5f) {
+            x = e.getAxisValue(MotionEvent.AXIS_X)
+            y = e.getAxisValue(MotionEvent.AXIS_Y)
+        }
+        val m = Math.max(Math.abs(x), Math.abs(y))
+        val dir = when {
+            m < (if (padDir != 0) 0.35f else 0.55f) -> 0  // a little stickiness, so it doesn't flicker
+            Math.abs(x) > Math.abs(y) -> if (x > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+            else -> if (y > 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
+        }
+        if (dir != padDir) {
+            padDir = dir
+            pad.removeCallbacks(padRepeat)
+            if (dir != 0) { tap(dir); pad.postDelayed(padRepeat, 400) }
+        }
+        return true
+    }
+
+    /**
+     * Face buttons on a PlayStation-style pad: square (BUTTON_X) is Back; cross, circle, triangle
+     * and Start are OK. Circle used to be Back, but it was too easy to hit by mistake.
+     */
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START -> {
+                markPad()
+                web.dispatchKeyEvent(KeyEvent(e.downTime, e.eventTime, e.action, KeyEvent.KEYCODE_ENTER, e.repeatCount))
+                // Always say it was handled: otherwise Android sends a fallback DPAD_CENTER too, and the page gets OK twice
+                return true
+            }
+            KeyEvent.KEYCODE_BUTTON_X -> {
+                markPad()
+                if (e.action == KeyEvent.ACTION_UP) onBackPressedDispatcher.onBackPressed()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(e)
     }
 
     /** What the page calls instead of speechSynthesis, which the WebView lacks */
@@ -162,6 +236,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        padDir = 0
+        pad.removeCallbacks(padRepeat)
         tts?.stop()
         web.onPause()
     }
