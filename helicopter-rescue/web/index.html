@@ -23,7 +23,10 @@ svg{display:block;overflow:visible}
 
 /* Helicopter: one layer per moving part */
 .heli{width:260px;height:170px}
-.heli .tilt,.heli .face,.heli .squash,.heli .bob{position:absolute;inset:0}
+.heli .tilt,.heli .dizzy,.heli .face,.heli .squash,.heli .bob{position:absolute;inset:0}
+.heli .dizzy{transform-origin:130px 133px}
+.heli .stars{position:absolute;left:150px;top:4px;width:0;height:0;opacity:0}
+.star{position:absolute;left:0;top:0;width:44px;height:44px;will-change:transform}.star svg{width:100%;height:100%}
 .heli .tilt{transform-origin:130px 95px}
 .heli .squash{transform-origin:150px 140px}
 .heli .face{transition:transform .25s ease-in-out}
@@ -54,6 +57,10 @@ svg{display:block;overflow:visible}
 .fh{opacity:0}
 .happy .fh{opacity:1}.happy .fw{opacity:0}
 
+/* Flying hazards: each on its own layer, moved by transform; parts flap and wobble on their own layers */
+.hz .f,.hz .b,.hz .p{position:absolute;inset:0}
+.goose{position:absolute;width:33.33%;height:33.75%}.goose svg{width:100%;height:100%}
+.warn{width:150px;height:150px}
 #shelterArrow{width:110px;height:130px;opacity:0;transition:opacity .3s}
 #shelterArrow.on{opacity:1}
 #hud{position:absolute;left:16px;top:12px;height:64px;display:flex;gap:14px;align-items:center}
@@ -170,6 +177,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.AndroidTV?.ready
  <div id="shelterArrow" class="sprite"></div>
  <div id="friends" class="layer"></div>
  <div id="animals" class="layer"></div>
+ <div id="hazards" class="layer"></div>
  <div id="fx" class="layer"></div>
  <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fbf0d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg><svg class="pk" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="#e25aa8" stroke-width="3.5"/></svg></button><div id="hearts" aria-label="Animals saved"></div></div>
  <div id="heli" class="sprite heli" hidden></div>
@@ -195,16 +203,17 @@ const fit=()=>{const w=view.clientWidth,h=view.clientHeight;scale=Math.min(w/160
 addEventListener('resize',fit);fit();
 
 /* ---- Where things are, in stage pixels ---- */
-const HY=170,            /* the helicopter's middle */
- BELLY=HY+48,           /* where the rescue line hangs from */
+const HY=170,            /* the helicopter's middle, at the start */
+ YMIN=150,YMAX=370,     /* how high and low it can fly */
  GY=770,                /* middle of an animal on the forest floor */
  AT=GY-65,              /* top of an animal's box */
- LGRAB=AT-30-BELLY,     /* line length that reaches an animal */
  LCARRY=70,LREST=16,ROPE=700,
  XMIN=150,XMAX=1490,    /* how far the helicopter can fly */
  SHELTER=1235,PADX=1320,/* fly past SHELTER carrying an animal, and it's lowered onto the pad */
  NEAR=140,              /* how close counts as "over" an animal: generous */
- VMAX=520,ROUND=5;
+ VMAX=520,VYMAX=300,ROUND=5;
+/* Line length that reaches an animal from where the helicopter is now: the line hangs 48 below its middle */
+const lg=()=>AT-30-(S.y+48);
 const SLOTS=[[1420,796],[1500,796],[1572,796],[1460,836],[1540,836]]; /* where saved friends sit */
 
 /* ---- Art, in a classic cartoon style. Characters are inked; the scenery is flat painted colour.
@@ -322,8 +331,47 @@ const HOOK=box(`<path d="M22 0V8" stroke="${INK}" stroke-width="5"/>`+I('rect x=
 const SPEED=box([[20,30,1],[44,8,1.3],[70,36,1],[94,18,.8]].map(([y,x0,k])=>`<path d="M168 ${y-2.6*k}Q${(x0+168)/2} ${y-1} ${x0} ${y}Q${(x0+168)/2} ${y+1} 168 ${y+2.6*k}Z" fill="${INK}" opacity=".8"/>`).join(''),'0 0 170 110');
 const SMEAR=box(`<path d="M240 10C180 8 100 16 20 22C100 30 180 34 240 34Z" fill="${RED}" opacity=".85"/><path d="M240 40C170 40 90 44 0 46C90 50 170 56 240 56Z" fill="${RED}" opacity=".7"/><path d="M240 62C190 64 130 68 60 72C130 74 190 76 240 76Z" fill="${CREAM}" opacity=".85"/>`,'0 0 240 84');
 
+/* ---- Flying hazards, all comic: a grumpy little thunder cloud, a goofy eagle and a honking flock
+   of geese. Each is drawn facing right in its own box; parts that move are separate layers. ---- */
+const CC='#9593ab',CL='#b3b2c6',CD='#7b7a94';
+const CLOUD_BODY=box(I('path d="M34 112C10 112 8 82 32 78C28 52 58 40 76 54C84 26 126 20 140 46C158 32 192 42 188 70C214 72 216 110 190 112Z"',CC,4.6)
+ +`<path d="M24 100Q110 118 200 100Q204 110 190 112H34Q22 110 24 100Z" fill="${CD}"/>`
+ +`<path d="M44 74C44 60 62 54 76 64M86 48C96 34 120 32 132 50M146 52C160 44 176 50 178 64" fill="none" stroke="${CL}" stroke-width="6" stroke-linecap="round"/>`
+ /* a sulky, grumpy face: brows down in the middle, heavy lids, a pout and puffed cheeks */
+ +`<ellipse cx="74" cy="93" rx="9" ry="5.5" fill="#c98a9a" opacity=".5"/><ellipse cx="146" cy="93" rx="9" ry="5.5" fill="#c98a9a" opacity=".5"/>`
+ +I('ellipse cx="92" cy="78" rx="7.5" ry="8.5"',EW,2.2)+I('ellipse cx="128" cy="78" rx="7.5" ry="8.5"',EW,2.2)
+ +`<circle cx="94.5" cy="81" r="3.6" fill="${INK}"/><circle cx="125.5" cy="81" r="3.6" fill="${INK}"/><circle cx="95.6" cy="79.6" r="1.1" fill="#fff"/><circle cx="126.6" cy="79.6" r="1.1" fill="#fff"/>`
+ +`<path d="M84.2 78A7.8 8.2 0 0 1 99.8 78Z" fill="${CC}" stroke="${INK}" stroke-width="2"/><path d="M120.2 78A7.8 8.2 0 0 1 135.8 78Z" fill="${CC}" stroke="${INK}" stroke-width="2"/>`
+ +brush(80,60,103,69,2,4.2)+brush(117,69,140,60,2,4.2)
+ +I('path d="M100 103Q110 93 120 103Q110 99 100 103Z"','#6b231b',2.4)
+ +`<path d="M152 96q8-2 10 4M156 104q6 0 8 5" stroke="${CD}" stroke-width="3" fill="none" stroke-linecap="round"/>`,'0 0 220 150');
+const CLOUD_SPARK=box(I('path d="M100 106L89 130L102 128L93 148L121 119L107 120L115 106Z"',MUST,3.2)
+ +`<path d="M82 124l-9 4M128 126l9 3M124 140l6 6M80 138l-6 5" stroke="${MUST}" stroke-width="3.4" stroke-linecap="round"/><path d="M101 114l-5 11" stroke="#f6e0a0" stroke-width="2.4" stroke-linecap="round"/>`,'0 0 220 150');
+/* The eagle: a big beak, cross-eyed and grinning, with a tongue out and wings that flap like mad */
+const WING='M88 74C78 46 66 20 44 8C52 22 46 26 34 24C46 36 38 40 26 40C42 52 54 62 76 84Z';
+const EAGLE_BW=box(I(`path d="${WING}" transform="translate(16 -2)"`,'#5f3f2a',3.6),'0 0 220 140');
+const EAGLE_FW=box(I(`path d="${WING}"`,'#8a5d3c',4)+`<path d="M76 70C68 52 58 34 46 22M64 62C56 50 48 42 38 36" stroke="#a87650" stroke-width="4.5" fill="none" stroke-linecap="round"/>`,'0 0 220 140');
+const EAGLE_BODY=box(I('path d="M64 76L22 62Q14 72 24 79Q12 86 22 98L66 92Z"',CREAM,3.6)+`<path d="M30 74L58 80M30 88L58 86" stroke="#d9c9a6" stroke-width="3" stroke-linecap="round"/>`
+ +`<path d="M84 100L74 116M98 102L92 120" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M84 100L74 116M98 102L92 120" stroke="${MUST}" stroke-width="4.5" stroke-linecap="round"/>`
+ +I('ellipse cx="100" cy="82" rx="44" ry="24"','#7a5236',4.4)+`<path d="M70 88Q100 102 134 88" stroke="#946644" stroke-width="5" fill="none" stroke-linecap="round"/>`
+ +I('path d="M130 46L124 30L138 40L140 24L149 40Z"',CREAM,2.6)+I('circle cx="148" cy="62" r="24"',CREAM,4.2)
+ +I('path d="M164 56C182 51 198 60 197 73C194 80 187 80 185 74C180 72 172 74 166 72Z"',MUST,3.2)+`<path d="M172 74Q179 86 185 75Z" fill="#e0706a" stroke="${INK}" stroke-width="1.4"/><path d="M167 65Q178 66 188 70" stroke="${INK}" stroke-width="1.4" fill="none"/>`
+ +I('ellipse cx="142" cy="54" rx="8" ry="10"',EW,2.4)+I('ellipse cx="158" cy="52" rx="7.5" ry="9.5"',EW,2.4)
+ +`<circle cx="146" cy="57" r="3.8" fill="${INK}"/><circle cx="154.5" cy="55.5" r="3.8" fill="${INK}"/><circle cx="147" cy="55.6" r="1.2" fill="#fff"/><circle cx="155.5" cy="54" r="1.2" fill="#fff"/>`
+ +brush(133,41,148,38,2.5,2.8)+brush(151,37,166,40,2.5,2.8)+`<ellipse cx="140" cy="72" rx="6" ry="3.6" fill="#e0603e" opacity=".35"/>`,'0 0 220 140');
+/* A goose in a little scarf; its wing is its own layer */
+const GOOSE=sc=>box(I('path d="M12 30L2 22Q10 20 18 26Z"',CREAM,2.4)+I('ellipse cx="32" cy="32" rx="22" ry="11"',CREAM,3.4)+`<path d="M14 36Q32 45 50 36" stroke="#e2d2b0" stroke-width="4" fill="none" stroke-linecap="round"/>`
+ +`<path d="M27 42l-6 5M35 43l-5 6" stroke="${BI}" stroke-width="3.2" stroke-linecap="round"/>`
+ +I('path d="M48 28C56 26 58 18 63 14L69 20C63 23 61 32 53 36Z"',CREAM,2.8)+I('circle cx="66" cy="16" r="7.5"',CREAM,2.8)
+ +I('path d="M72 12.5L80 16.5L72 20Z"',BI,2.2)+`<circle cx="67.5" cy="14" r="2" fill="${INK}"/><circle cx="68.1" cy="13.3" r=".7" fill="#fff"/>`
+ +`<path d="M50 26Q56 29 60 25L62 34L55 31Z" fill="${sc}" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>`,'0 0 80 54');
+const GWING=box(I('path d="M22 30C24 14 36 3 50 1C45 10 43 20 42 30Z"','#efe3c8',2.6)+`<path d="M30 26C32 18 38 11 45 7" stroke="#d9c9a6" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,'0 0 80 54');
+/* The warning: a big pulsing "!" at the edge where something is about to fly in */
+const WARN=box(I('circle cx="75" cy="75" r="60"',MUST,6)+`<circle cx="75" cy="75" r="49" fill="none" stroke="#f6d98a" stroke-width="4"/>`
+ +I('path d="M64 30H86L81 88H69Z"',RED,3.4)+I('circle cx="75" cy="108" r="11"',RED,3.4),'0 0 150 150');
+
 function makeHeli(el){el.innerHTML=`<div class="swing"><div class="sway"><div class="rope"></div><div class="hook">${HOOK}<div class="cargo" hidden></div></div></div></div>
- <div class="tilt"><div class="face"><div class="speed">${SPEED}</div><div class="smear">${SMEAR}</div><div class="squash"><div class="bob"><div class="tail">${HELI_TAIL}<div class="trotor">${TROTOR}</div></div><div class="body">${HELI_BODY}</div><div class="pilot">${PILOT}</div><div class="glint">${GLINT}</div><div class="rotor">${ROTOR}</div></div></div></div></div>`;
+ <div class="tilt"><div class="dizzy"><div class="face"><div class="speed">${SPEED}</div><div class="smear">${SMEAR}</div><div class="squash"><div class="bob"><div class="tail">${HELI_TAIL}<div class="trotor">${TROTOR}</div></div><div class="body">${HELI_BODY}</div><div class="pilot">${PILOT}</div><div class="glint">${GLINT}</div><div class="rotor">${ROTOR}</div></div></div></div></div></div><div class="stars"></div>`;
  const q=s=>el.querySelector(s);
  /* Loops run on the compositor: the rotor flashing round, the tail rotor turning, a hover bob,
     a wobbly tail and a pilot bobbing along */
@@ -332,7 +380,7 @@ function makeHeli(el){el.innerHTML=`<div class="swing"><div class="sway"><div cl
  q('.bob').animate([{transform:'translateY(-5px)'},{transform:'translateY(5px)'}],{duration:900,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
  q('.tail').animate([{transform:'rotate(-2.5deg)'},{transform:'rotate(2.5deg)'}],{duration:640,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
  q('.pilot').animate([{transform:'translateY(0) rotate(-3deg)'},{transform:'translateY(-2.5px) rotate(3deg)'}],{duration:520,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
- return{el,tilt:q('.tilt'),face:q('.face'),squash:q('.squash'),speed:q('.speed'),smear:q('.smear'),swing:q('.swing'),sway:q('.sway'),rope:q('.rope'),hook:q('.hook'),cargo:q('.cargo')}}
+ return{el,tilt:q('.tilt'),dizzy:q('.dizzy'),stars:q('.stars'),face:q('.face'),squash:q('.squash'),speed:q('.speed'),smear:q('.smear'),swing:q('.swing'),sway:q('.sway'),rope:q('.rope'),hook:q('.hook'),cargo:q('.cargo')}}
 
 /* An animal: its spotlight, the waving paw, worried and happy faces, a "Help!" balloon and the arrow
    that shows when you're over it. Animals that still need help look worried; rescued ones are happy. */
@@ -432,6 +480,14 @@ const brass=(f,d,len)=>tone({d,len,f:[[0,f*.97],[.04,f]],types:['sawtooth','sawt
 const sBig=()=>{[[523,0,.16],[523,.2,.1],[523,.33,.1],[659,.46,.3],[784,.8,.16],[659,1,.12],[784,1.14,.4],[1047,1.56,.8]].forEach(([f,d,l])=>{brass(f,d,l);brass(f/2,d,l)});
  [0,.46,1.14,1.56].forEach(d=>note(98,d,.5,'sine',.3,78));twinkle(2.1)};
 
+/* Hazard sounds: a reedy "uh-oh" warning, a crackle and grumble, a goofy eagle cry, honks, and a bonk-boing when hit */
+const sWarn=()=>{[[0,660,700],[.3,520,430]].forEach(([d,f0,f1])=>tone({d,len:.24,f:[[0,f0],[.24,f1]],types:['square','sawtooth'],det:[0,7],v:.075,filt:'bandpass',cut:[[0,1500]],q:2,att:.02,rel:.08,vib:6,vibHz:6}));sTick()};
+const sCrackle=()=>{noise(0,.7,.07,320,110);for(let i=0;i<5;i++)noise(.05+R()*.4,.025,.12,7000,2500)};
+const sCaw=()=>{tone({len:.42,f:[[0,800],[.12,1250],[.42,700]],types:['sawtooth','square'],det:[0,12],v:.06,filt:'bandpass',cut:[[0,1700]],q:4,att:.02,rel:.15,vib:40,vibHz:16});[.1,.4].forEach(d=>noise(d,.14,.05,1400,300))};
+const sHonk=()=>[[0,340],[.22,300],[.5,360]].forEach(([d,f])=>tone({d,len:.15,f:[[0,f],[.15,f*.9]],types:['sawtooth','square'],det:[0,10],v:.085,filt:'bandpass',cut:[[0,950]],q:5,att:.01,rel:.05}));
+const sBonk=()=>{note(190,0,.14,'sine',.32,85);note(900,0,.05,'triangle',.1,600);
+ tone({d:.06,len:.75,f:[[0,110],[.06,380],[.75,300]],types:['triangle','sine'],mul:[1,2.01],v:.15,cut:[[0,2400],[.75,800]],att:.005,rel:.4,vib:50,vibHz:14});
+ [.5,.75,1].forEach((d,i)=>tone({d,len:.12,f:[[0,2400+i*200],[.06,3000],[.12,2600]],types:['sine'],v:.05,cut:[[0,6000]],att:.01,rel:.04}))};
 /* Helicopter hum: soft noise pulsed by a slow wobble, a little quicker when flying */
 const RV=.045;let rotor=null;
 function rotorOn(){if(!ac||rotor)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),out=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
@@ -538,26 +594,26 @@ function cue(n){n.cues++;n.next=performance.now()+9000+R()*3000;CRIES[n.a.cry]()
 const nearest=()=>{let best=null,bd=NEAR;for(const n of S.need){const d=Math.abs(n.x-S.x);if(d<=bd){bd=d;best=n}}return best};
 
 function begin(){clear();quiet();scene='play';sceneAt=performance.now();show();
- S={x:300,v:0,tl:0,face:1,lock:null,state:'fly',need:[],queue:[],saved:0,carry:null,prompts:0,near:null,lastIn:performance.now(),nags:0,rs:0,ptr:null,round:0,pd:0,lv:0,fast:0,zipAt:0};H.speed.style.opacity=0;
- $('animals').innerHTML='';$('friends').innerHTML='';H.cargo.hidden=true;H.cargo.innerHTML='';swayOff();lineNow(LREST);H.face.style.transform='scaleX(1)';
+ S={x:300,y:HY,v:0,vy:0,pty:null,hz:null,warn:null,hzNext:0,hzLast:'',seen:{},dizzy:0,hits:0,dodges:0,tl:0,face:1,lock:null,state:'fly',need:[],queue:[],saved:0,carry:null,prompts:0,near:null,lastIn:performance.now(),nags:0,rs:0,ptr:null,round:0,pd:0,lv:0,fast:0,zipAt:0};H.speed.style.opacity=0;
+ $('animals').innerHTML='';$('friends').innerHTML='';$('hazards').innerHTML='';H.stars.replaceChildren();H.cargo.hidden=true;H.cargo.innerHTML='';swayOff();lineNow(LREST);H.face.style.transform='scaleX(1)';
  rotorOn();newRound(1)}
 function newRound(first){S.round++;S.saved=0;S.queue=ANIMALS.slice().sort(()=>R()-.5).slice(0,ROUND);hearts();S.state='fly';
  if(!first){songN++;stopMusic()}startMusic();
- say(first?'Fly!':'More animals!',first?'Fly the helicopter with the arrows. Find the animals that need help!':'More animals need help! Off we go!');
+ say(first?'Fly!':'More animals!',first?'Fly the helicopter with the arrows: left and right, up and down. Find the animals that need help!':'More animals need help! Off we go!');
  after(2500,spawn);after(7000,spawn)}
 
-/* OK (or Down): drop the rescue line */
+/* OK: drop the rescue line */
 async function drop(){const now=performance.now();
  if(S.state=='carry'){if(now>talkEnd)say('Fly to the shelter!');pointShelter();return}
  if(S.state!='fly')return;
  const n=nearest();S.state='drop';$('say').classList.remove('show');
  if(!n){ /* Too far: the line goes down and comes back up, and a friendly hint */
-  dip(-6);sDrop();line(LGRAB+70,650,'ease-in');await wait(680);sMiss();line(LREST,550,'ease-out');await wait(560);S.state='fly';
+  dip(-6);sDrop();line(lg()+70,650,'ease-in');await wait(680);sMiss();line(LREST,550,'ease-out');await wait(560);S.state='fly';
   const c=S.need.slice().sort((a,b)=>Math.abs(a.x-S.x)-Math.abs(b.x-S.x))[0];
   say('Closer!',c?`Get a bit closer! The ${c.a.n} is ${c.x<S.x?'that way, to the left':'that way, to the right'}.`:'Get a bit closer!');return}
  /* Close enough: slide right over the animal, lower the line, and it grabs on */
  n.e.classList.remove('near');S.near=null;S.lock=n.x;await wait(300);
- dip(-6);sDrop();line(LGRAB,800,'cubic-bezier(.3,1.25,.55,1)');await wait(820);
+ dip(-6);sDrop();line(lg(),800,'cubic-bezier(.3,1.25,.55,1)');await wait(820);
  S.x=n.x;sGrab();hookBounce();n.e.classList.add('happy');n.waving.cancel();n.e.querySelector('.bubble').remove();n.e.querySelector('.mark').remove();n.e.querySelector('.glow').remove();
  await new Promise(r=>{n.e.querySelector('.pose').animate([{transform:'none'},{transform:'scale(1.22,.78)',offset:.35},{transform:'translateY(-18px) scale(.82,1.22)'}],{duration:220,easing:'ease-out',fill:'forwards'});puffs(n.x,GY+60,4,.8);after(200,r)});
  S.need=S.need.filter(x=>x!=n);n.e.remove();
@@ -571,9 +627,84 @@ function pointShelter(){const e=$('shelterArrow');e.classList.add('on');e.getAni
  e.animate([{transform:`translate(${PADX-55}px,520px)`},{transform:`translate(${PADX-55}px,550px)`}],{duration:450,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})}
 const shelterOff=()=>{const e=$('shelterArrow');e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.getAnimations().forEach(a=>a.cancel())},400)};
 
+/* ---- Flying hazards. Nothing is lost when one bumps the helicopter: it spins round, sees stars
+   and carries on, and a carried animal just holds on tight. Each hazard crosses on one Web Animation
+   sampled from its path, so the frame loop can work out where it is without touching the drawing. ---- */
+const loop=(e,kf,ms,o={})=>e.animate(kf,{duration:ms,iterations:Infinity,direction:'alternate',easing:'ease-in-out',...o});
+const HZ={
+ cloud:{name:'A thunder cloud',W:290,H:198,v:190,hw:80,hh:40,ox:0,oy:-12,wave:p=>7*Math.sin(p*Math.PI*6),tilt:0,sound:()=>sCrackle(),
+  make(e){e.innerHTML=`<div class="f"><div class="p">${CLOUD_SPARK}</div><div class="b">${CLOUD_BODY}</div></div>`;
+   const b=e.querySelector('.b'),sp=e.querySelector('.p');b.style.transformOrigin='50% 75%';
+   loop(b,[{transform:'scale(1.05,.95)'},{transform:'scale(.96,1.04)'}],700);
+   sp.animate([{opacity:1,transform:'none'},{opacity:1,offset:.28},{opacity:0,transform:'translateX(4px)',offset:.3},{opacity:0,offset:.44},{opacity:1,transform:'translateX(-3px)',offset:.46},{opacity:1,offset:.62},{opacity:.15,offset:.64},{opacity:1,transform:'none',offset:.72},{opacity:1,transform:'none'}],{duration:1100,iterations:Infinity})}},
+ eagle:{name:'An eagle',W:270,H:172,v:280,hw:68,hh:32,ox:22,oy:-4,wave:p=>34*Math.sin(p*Math.PI*3),tilt:1,sound:()=>sCaw(),
+  make(e){e.innerHTML=`<div class="f"><div class="p">${EAGLE_BW}</div><div class="b">${EAGLE_BODY}</div><div class="p">${EAGLE_FW}</div></div>`;
+   e.querySelectorAll('.p').forEach((w,i)=>{w.style.transformOrigin=i?'41.8% 54.3%':'49.1% 52.9%';loop(w,[{transform:'scaleY(1)'},{transform:'scaleY(-.6)'}],240,{delay:-i*60})});
+   loop(e.querySelector('.b'),[{transform:'translateY(-3px)'},{transform:'translateY(3px)'}],240)}},
+ geese:{name:'Some geese',W:340,H:227,v:230,hw:90,hh:44,ox:37,oy:0,wave:p=>9*Math.sin(p*Math.PI*4),tilt:0,sound:()=>sHonk(),
+  make(e){const at=[[152,53],[106,27],[106,79],[60,1],[60,105]],sc=[RED,TEAL,MUST,TEAL,RED];
+   e.innerHTML=`<div class="f">${at.map(([x,y],i)=>`<div class="goose" style="left:${(x/2.4).toFixed(2)}%;top:${(y/1.6).toFixed(2)}%"><div class="b">${GOOSE(sc[i])}</div><div class="p">${GWING}</div></div>`).join('')}</div>`;
+   e.querySelectorAll('.goose').forEach((g,i)=>{const w=g.querySelector('.p');w.style.transformOrigin='42.5% 55.6%';
+    loop(w,[{transform:'scaleY(1)'},{transform:'scaleY(-.7)'}],300,{delay:-i*90});
+    loop(g,[{transform:'translateY(-3px)'},{transform:'translateY(3px)'}],600,{delay:-i*150})})}}};
+const HZK=Object.keys(HZ),flying=()=>S.state=='fly'||S.state=='carry';
+/* About 2 s before one flies in: a pulsing "!" at that edge and height, a warning toot, and a spoken "Look out!" */
+function hzWarn(){let k=any(HZK);if(k==S.hzLast)k=any(HZK.filter(x=>x!=k));S.hzLast=k;const h=HZ[k];
+ const dir=R()<.5?1:-1,y=Math.round(Math.max(YMIN+10,Math.min(YMAX-10,S.y+(R()-.5)*90))),e=document.createElement('div');
+ e.className='sprite warn';e.innerHTML=WARN;e.style.transform=`translate(${(dir>0?85:1515)-75}px,${y-75}px)`;$('hazards').append(e);
+ const m=e.firstElementChild;m.animate([{transform:'scale(.2)'},{transform:'scale(1.3,.8)',offset:.55},{transform:'none'}],{duration:340,easing:'ease-out'}).onfinish=()=>loop(m,[{transform:'scale(.92) rotate(-4deg)'},{transform:'scale(1.2) rotate(4deg)'}],300);
+ sWarn();if(S.seen[k])say('Look out!');else{S.seen[k]=1;say('Look out!',`Look out! ${h.name}!`)}
+ const w=S.warn={k,dir,y,e};after(2000,()=>{if(S.warn==w)hzEnter(w)})}
+function warnOff(){const w=S.warn;if(!w)return;S.warn=null;w.e.animate([{opacity:1},{opacity:0}],{duration:250,fill:'forwards'}).onfinish=()=>w.e.remove()}
+function hzEnter(w){warnOff();if(scene!='play'||!flying()){S.hzNext=performance.now()+3000;return}
+ const h=HZ[w.k],e=document.createElement('div');e.className='sprite hz';e.style.width=h.W+'px';e.style.height=h.H+'px';h.make(e);
+ e.firstElementChild.style.transform=`scaleX(${w.dir})`;
+ const x0=w.dir>0?-h.W/2:1600+h.W/2,x1=1600-x0,at=p=>[x0+(x1-x0)*p,w.y+h.wave(p)],dur=(1600+h.W)/h.v*1000,N=40;
+ const kf=Array.from({length:N+1},(_,i)=>{const p=i/N,[x,y]=at(p),a=h.tilt?w.dir*Math.atan2(h.wave(p+.002)-h.wave(p),Math.abs(x1-x0)*.002)*180/Math.PI*.8:0;
+  return{transform:`translate(${(x-h.W/2).toFixed(1)}px,${(y-h.H/2).toFixed(1)}px) rotate(${a.toFixed(1)}deg)`}});
+ e.style.transform=kf[0].transform;$('hazards').append(e);
+ const z=S.hz={...w,h,e,dur,at,anim:e.animate(kf,{duration:dur}),hit:0,passed:0,snd:performance.now()+1500};
+ z.anim.onfinish=()=>hzEnd(z);h.sound()}
+function hzEnd(z){z.e.remove();if(S.hz==z){S.hz=null;S.hzNext=performance.now()+4000+R()*3000}}
+/* Clear the sky, for the party at the end of a round */
+function hzClear(){warnOff();const z=S.hz;if(!z)return;S.hz=null;S.hzNext=performance.now()+8000;z.e.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'});setTimeout(()=>z.e.remove(),450)}
+/* Every half second: warn of the next one when it's time, and let the one in the sky make its noise.
+   None during a round's first rescue, while the line is down, or while an animal is being lowered. */
+function hzTick(t){if(S.saved<1||S.state=='party'){S.hzNext=Math.max(S.hzNext,t+7000);return}
+ if(S.warn){if(!flying()){warnOff();S.hzNext=t+3000}return}
+ if(S.hz){if(t>S.hz.snd){S.hz.snd=t+1400+R()*1200;S.hz.h.sound()}return}
+ if(flying()&&t>S.hzNext&&t>S.dizzy+1500)hzWarn()}
+/* Bumped: a dizzy twirl with stars, a bonk and a boing, and the controls go loose for a second */
+function bump(z,t,cy){z.hit=1;S.dizzy=t+1000;S.hits++;S.ptr=S.pty=null;
+ S.v=z.dir*300;S.vy=(S.y<cy?-1:1)*200;sBonk();
+ H.dizzy.animate([{transform:'none'},{transform:`rotate(${-z.dir*20}deg) scale(1.1,.9)`,offset:.08},{transform:`rotate(${z.dir*360}deg) scale(.92,1.08)`,offset:.45},{transform:`rotate(${z.dir*348}deg)`,offset:.6},{transform:`rotate(${z.dir*369}deg)`,offset:.75},{transform:`rotate(${z.dir*355}deg)`,offset:.88},{transform:`rotate(${z.dir*360}deg)`}],{duration:1150,easing:'ease-out'});
+ puffs(S.x+40*z.dir*-1,S.y+10,4,.9);
+ const st=H.stars;st.getAnimations().forEach(a=>a.cancel());st.style.left=130+20*S.face+'px';
+ st.innerHTML=[0,1,2,3,4].map(i=>`<div class="star">${STAR([MUST,CREAM,'#f0a07a',MUST,CREAM][i])}</div>`).join('');
+ st.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.8},{opacity:0}],{duration:1800}).onfinish=()=>st.replaceChildren();
+ [...st.children].forEach((s,i)=>s.animate(Array.from({length:13},(_,j)=>{const a=(j/12+i/5)*Math.PI*2;return{transform:`translate(${(Math.cos(a)*76-22).toFixed(1)}px,${(Math.sin(a)*18-22).toFixed(1)}px) scale(${(.8+.35*Math.sin(a)).toFixed(2)})`}}),{duration:640,iterations:3}));
+ /* the hazard looks surprised too, and makes its noise */
+ const f=z.e.firstElementChild,sx=`scaleX(${z.dir})`;f.animate([{transform:sx},{transform:`${sx} translateY(-22px) rotate(-10deg) scale(1.1,.9)`,offset:.4},{transform:sx}],{duration:420,easing:'ease-out'});after(250,()=>z.h.sound());
+ /* a carried animal holds on tight: a "whoa" face and a wobble, and it never lets go */
+ const c=S.carry&&H.cargo.firstElementChild;
+ if(c){c.classList.remove('happy');c.querySelector('.pose').animate([{transform:'none'},{transform:'rotate(20deg) scale(.9,1.12)',offset:.2},{transform:'rotate(-16deg)',offset:.45},{transform:'rotate(10deg)',offset:.65},{transform:'rotate(-5deg)',offset:.85},{transform:'none'}],{duration:1000,easing:'ease-in-out'});
+  after(1300,()=>c.classList.add('happy'));say('Whoa!',`Whoa! Hold on tight, ${S.carry.n}!`)}
+ else say('Whoops!',any(['Whoops! Dizzy helicopter!','Whoopsie! Round and round!','Bonk! Silly old '+(z.k=='geese'?'geese':z.k=='eagle'?'eagle':'cloud')+'!']))}
+/* It brushed past a carried animal: a little "whoa" wobble, and on we go */
+function brush2(c){c.classList.remove('happy');c.querySelector('.pose').animate([{transform:'none'},{transform:'rotate(14deg) scale(.92,1.1)',offset:.25},{transform:'rotate(-10deg)',offset:.55},{transform:'rotate(5deg)',offset:.8},{transform:'none'}],{duration:800,easing:'ease-in-out'});after(900,()=>c.classList.add('happy'));sMiss()}
+/* Slipped past it: sometimes a cheer */
+function dodged(){S.dodges++;if(S.dodges>1&&R()>.45)return;twinkle(0,.08);sparkles(S.x,S.y,8);if(performance.now()>talkEnd)say('Good dodging!',any(['Good dodging!','Good dodging! Whoosh!','Nice flying!']))}
+/* Each frame: where is it, and did it bump the helicopter? Forgiving boxes, smaller than the art. */
+function hzFrame(t){const z=S.hz;if(!z||z.hit)return;const ct=z.anim.currentTime;if(ct==null)return;
+ const[zx,zy]=z.at(Math.min(1,ct/z.dur)),cx=zx+z.h.ox*z.dir,cy=zy+z.h.oy,hx=S.x+15*S.face,hy=S.y+13;
+ if(flying()&&Math.abs(cx-hx)<z.h.hw+62&&Math.abs(cy-hy)<z.h.hh+30)return bump(z,t,cy);
+ /* the animal hanging below: a near miss, never a bump */
+ const c=S.carry&&!z.brushed&&H.cargo.firstElementChild;if(c&&Math.abs(cx-S.x)<z.h.hw+36&&Math.abs(cy-(S.y+213))<z.h.hh+44){z.brushed=1;brush2(c)}
+ if(!z.passed&&(zx-S.x)*z.dir>z.h.W/2+130){z.passed=1;if(flying()&&!z.brushed)dodged()}}
+
 /* Over the shelter with an animal: lower it onto the pad, and it hops off to join the friends */
 async function deliver(){S.state='deliver';S.lock=PADX;shelterOff();await wait(450);
- swayOff();sDrop();line(LGRAB,900,'cubic-bezier(.3,1.2,.55,1)');await wait(920);
+ swayOff();sDrop();line(lg(),900,'cubic-bezier(.3,1.2,.55,1)');await wait(920);
  const a=S.carry;S.carry=null;H.cargo.hidden=true;H.cargo.replaceChildren();
  const[sx,sy]=SLOTS[S.saved%SLOTS.length];S.saved++;
  const f=animalEl(a,'friend',0),T=(x,y,s=1)=>`translate(${x-48}px,${y-48}px) scale(${s})`;$('friends').append(f);
@@ -586,7 +717,7 @@ async function deliver(){S.state='deliver';S.lock=PADX;shelterOff();await wait(4
  S.state='fly';after(1500,spawn)}
 
 /* All five saved: a big party, then a new round with new animals */
-async function party(){S.state='party';sBig();confetti();after(1200,confetti);
+async function party(){S.state='party';hzClear();sBig();confetti();after(1200,confetti);
  say('Hooray!','You saved all the animals! Hooray! You are a super pilot!');
  const fs=[...$('friends').children];
  fs.forEach((f,i)=>f.firstElementChild.animate([{transform:'none'},{transform:'scale(1.15,.85)',offset:.12},{transform:'translateY(-38px) scale(.9,1.12)',offset:.5},{transform:'scale(1.12,.88)',offset:.88},{transform:'none'}],{duration:520,iterations:8,delay:i*90,easing:'ease-out'}));
@@ -597,41 +728,48 @@ async function party(){S.state='party';sBig();confetti();after(1200,confetti);
  sPop();after(500,()=>puffs(1498,756,4,.9));await wait(1300);$('friends').innerHTML='';newRound(0)}
 
 /* ---- Every frame: steer, ease, tilt, and check what's below. Kept tiny. ---- */
-const hold={'-1':{on:0,t0:0,last:0,until:0},'1':{on:0,t0:0,last:0,until:0}};
-let padX=0; /* a browser game controller's stick */
+const DIRK={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'},hold={};for(const k of'LRUD')hold[k]={on:0,t0:0,last:0,until:0};
+let padX=0,padY=0; /* a browser game controller's stick */
 const holding=(d,t)=>{const h=hold[d];return(h.on&&t-h.last<700)||t<h.until}; /* a lost key-up times out */
-function steer(t){let d=(holding(1,t)?1:0)-(holding(-1,t)?1:0)||padX;
- if(!d&&S.ptr!=null){if(Math.abs(S.ptr-S.x)<15)S.ptr=null;else d=Math.sign(S.ptr-S.x)}return d}
+function steer(t){let dx=(holding('R',t)?1:0)-(holding('L',t)?1:0)||padX,dy=(holding('D',t)?1:0)-(holding('U',t)?1:0)||padY;
+ if(!dx&&S.ptr!=null){if(Math.abs(S.ptr-S.x)<15)S.ptr=null;else dx=Math.sign(S.ptr-S.x)}
+ if(!dy&&S.pty!=null){if(Math.abs(S.pty-S.y)<12)S.pty=null;else dy=Math.sign(S.pty-S.y)}
+ return[dx,dy]}
 let lastT=0;
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(scene!='play')return;
- const d=steer(t);
+ let[d,dy]=steer(t);const dz=t<S.dizzy;if(dz)d=dy=0; /* bumped: the controls go loose for a moment */
  if(S.lock!=null){S.v=0;S.x+=(S.lock-S.x)*(1-Math.exp(-dt*12))}
- else{S.v+=(d*VMAX-S.v)*(1-Math.exp(-dt*(d?3.5:7)));if(!d&&Math.abs(S.v)<3)S.v=0;S.x+=S.v*dt;
+ else{S.v+=(d*VMAX-S.v)*(1-Math.exp(-dt*(d?3.5:dz?1.6:7)));if(!d&&Math.abs(S.v)<3)S.v=0;S.x+=S.v*dt;
   if(S.x<XMIN){S.x=XMIN;S.v=0}else if(S.x>XMAX){S.x=XMAX;S.v=0}}
- H.el.style.transform=`translate(${(S.x-130).toFixed(1)}px,${HY-85}px)`;
+ /* Up and down, with the same easing; it stays put while the line is down */
+ if(S.lock==null&&flying()){S.vy+=(dy*VYMAX-S.vy)*(1-Math.exp(-dt*(dy?4:dz?1.6:7)));if(!dy&&Math.abs(S.vy)<3)S.vy=0;S.y+=S.vy*dt;
+  if(S.y<YMIN){S.y=YMIN;S.vy=0}else if(S.y>YMAX){S.y=YMAX;S.vy=0}}else S.vy=0;
+ H.el.style.transform=`translate(${(S.x-130).toFixed(1)}px,${(S.y-85).toFixed(1)}px)`;
  /* Nose dips the way it flies, and a carried animal swings back a little */
  const tl=S.v/VMAX*10;if(Math.abs(tl-S.tl)>.08){S.tl=tl;H.tilt.style.transform=`rotate(${tl.toFixed(2)}deg)`;H.swing.style.transform=`rotate(${(tl*1.3).toFixed(2)}deg)`}
  if(d&&d!=S.face&&S.lock==null){S.face=d;H.face.style.transform=`scaleX(${d})`}
- if(t-S.rs>200){S.rs=t;rotorSpeed(Math.abs(S.v)/VMAX)}
+ if(t-S.rs>200){S.rs=t;rotorSpeed(Math.max(Math.abs(S.v)/VMAX,Math.abs(S.vy)/VYMAX))}
  /* Cartoon motion: lean back before setting off, speed lines when flying fast, a zip as it gets going */
  if(d&&!S.pd&&S.lock==null&&Math.abs(S.v)<60)lean();S.pd=d;
  const sp=Math.abs(S.v)/VMAX,lv=sp>.6?Math.round((sp-.6)*10)/4:0;
  if(lv!=S.lv){S.lv=lv;H.speed.style.opacity=lv;H.speed.style.transform=`scaleX(${.6+lv*.5})`}
  if(sp>.75&&!S.fast&&t-S.zipAt>1200){S.fast=1;S.zipAt=t;zip()}else if(sp<.4)S.fast=0;
  if(S.state=='fly'){const n=nearest();if(n!=S.near){S.near?.e.classList.remove('near');S.near=n;if(n){n.e.classList.add('near');sTick();if(S.prompts<3){S.prompts++;say('Press OK!')}}}}
- else if(S.state=='carry'&&S.x>=SHELTER)deliver()}
+ else if(S.state=='carry'&&S.x>=SHELTER&&!dz)deliver();
+ hzFrame(t)}
 requestAnimationFrame(frame);
 
 /* Cries for help, and a gentle reminder if nobody flies for a while */
 setInterval(()=>{if(scene!='play')return;const t=performance.now();
+ hzTick(t);
  if(S.state=='fly')for(const n of S.need)if(t>n.next){cue(n);break}
  if((S.state=='fly'||S.state=='carry')&&S.nags<3&&t-S.lastIn>15000&&t>talkEnd){S.nags++;S.lastIn=t;
   if(S.state=='carry'){say('Fly to the shelter!','Fly right, to the shelter!');pointShelter()}
   else if(S.need.length){const n=S.need[0];say('Fly!',`Use the arrows to fly to the ${n.a.n}. Then press OK!`)}}},500);
 
 /* ---- Screens ---- */
-function show(){const t=scene=='title';$('title').hidden=!t;$('hud').hidden=t;$('heli').hidden=t;$('animals').hidden=t;$('friends').hidden=t;$('fx').hidden=t;if(t)shelterOff()}
-function home(){clear();quiet();stopMusic();rotorOff();scene='title';sceneAt=performance.now();show();tfocus(0,0)}
+function show(){const t=scene=='title';$('title').hidden=!t;$('hud').hidden=t;$('heli').hidden=t;$('animals').hidden=t;$('friends').hidden=t;$('hazards').hidden=t;$('fx').hidden=t;if(t)shelterOff()}
+function home(){clear();quiet();stopMusic();rotorOff();S.hz=S.warn=null;$('hazards').innerHTML='';scene='title';sceneAt=performance.now();show();tfocus(0,0)}
 function tfocus(i,speak=1){tsel=i;$('play').classList.toggle('f',i==0);$('music').classList.toggle('f',i==1);if(speak){sTick();talk(i?(musicOn?'Music on':'Music off'):'Play')}}
 function musicLabel(){$('music').innerHTML=`<svg viewBox="0 0 40 40"><path d="M14 30V8l20-4v22" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="9" cy="30" r="6" fill="#e8b33a" stroke="${INK}" stroke-width="3"/><circle cx="29" cy="26" r="6" fill="#e8b33a" stroke="${INK}" stroke-width="3"/></svg>Music`;$('music').classList.toggle('off',!musicOn)}
 function toggleMusic(){musicOn=!musicOn;try{localStorage.hrMusic=musicOn?'1':'0'}catch{}musicLabel();sPop();talk(musicOn?'Music on':'Music off')}
@@ -641,7 +779,6 @@ const back=()=>{if(scene=='title')return false;home();return true};
 /* The TV app asks this when the remote's Back is pressed: false means leave the app */
 window.fdBack=back;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();rotorOff()}else if(scene=='play'){startMusic();rotorOn()}});
-const DIRK={ArrowLeft:-1,ArrowRight:1};
 /* One handler for keys and game controllers. Returns true if the key was used. */
 function press(k,rep){const okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack',arrow=k.startsWith('Arrow');
  if(!arrow&&!okk&&!bk)return false;
@@ -652,14 +789,14 @@ function press(k,rep){const okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace
  /* Ignore OK just after the screen changes, so a double or eager press doesn't undo it */
  if(okk&&performance.now()-sceneAt<400)return true;
  if(scene=='title'){if(rep)return true;if(arrow)tfocus(1-tsel);else if(tsel)toggleMusic();else{sPop();begin()}}
- else if(scene=='play'){S.lastIn=performance.now();S.nags=0;S.ptr=null;if((okk||k=='ArrowDown')&&!rep)drop()}
+ else if(scene=='play'){S.lastIn=performance.now();S.nags=0;S.ptr=null;if(okk&&!rep)drop()}
  return true}
-/* Left and Right fly while held: the remote sends a key down, repeats, then a key up when let go */
+/* The arrows fly while held: the remote sends a key down, repeats, then a key up when let go */
 addEventListener('keydown',e=>{const d=DIRK[e.key];if(d){const h=hold[d],t=performance.now();if(!h.on){h.on=1;h.t0=t}h.last=t}if(press(e.key,e.repeat))e.preventDefault()});
 addEventListener('keyup',e=>{const d=DIRK[e.key];if(!d)return;const h=hold[d],t=performance.now();
  if(h.on&&t-h.t0<160)h.until=h.t0+200; /* a quick tap still gives a little nudge */
  h.on=0});
-addEventListener('blur',()=>{hold[1].on=hold[-1].on=0});
+addEventListener('blur',()=>{for(const k in hold)hold[k].on=0});
 /* Game controllers in a browser: stick and D-pad fly, bottom button is OK, square is Back.
    (In the TV app, the app turns the controller into key presses instead, because the WebView
    doesn't report gamepads.) */
@@ -667,7 +804,7 @@ if(!TV&&navigator.getGamepads){let was=[],wasDir='';
  const poll=()=>{const g=[...navigator.getGamepads()].find(Boolean);if(!g)return;const b=i=>g.buttons[i]?.pressed;
   const x=b(14)?-1:b(15)?1:g.axes[0]||0,y=b(12)?-1:b(13)?1:g.axes[1]||0,m=Math.max(Math.abs(x),Math.abs(y));
   const dir=m<(wasDir?.35:.55)?'':Math.abs(x)>Math.abs(y)?(x>0?'ArrowRight':'ArrowLeft'):(y>0?'ArrowDown':'ArrowUp');
-  padX=dir=='ArrowRight'?1:dir=='ArrowLeft'?-1:0;
+  padX=Math.abs(x)>.45?Math.sign(x):0;padY=Math.abs(y)>.45?Math.sign(y):0;
   if(dir!=wasDir){wasDir=dir;if(dir)press(dir,false)}
   /* cross, circle, triangle and Start are OK; square is Back */
   [[0,'Enter'],[1,'Enter'],[3,'Enter'],[9,'Enter'],[2,'Escape']].forEach(([i,k])=>{if(b(i)&&!was[i])press(k,false);was[i]=b(i)});
@@ -679,9 +816,9 @@ $('back').onclick=e=>{e.stopPropagation();$('back').blur();back()};
 /* Touch or click: tap near the helicopter to drop the line, anywhere else to fly there */
 stage.addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest('#hud'))return;audio();
  const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/scale,y=(e.clientY-r.top)/scale;S.lastIn=performance.now();
- if(Math.abs(x-S.x)<130&&y<HY+120)return drop();
+ if(Math.abs(x-S.x)<130&&Math.abs(y-S.y)<100)return drop();
  const n=S.need.find(n=>Math.abs(n.x-x)<80&&y>AT-80);if(n&&Math.abs(n.x-S.x)<=NEAR)return drop();
- S.ptr=Math.max(XMIN,Math.min(XMAX,x))});
+ S.ptr=Math.max(XMIN,Math.min(XMAX,x));if(y<YMAX+100)S.pty=Math.max(YMIN,Math.min(YMAX,y))});
 
 /* ---- Start ---- */
 drawLand();
@@ -693,7 +830,7 @@ TH.el.style.transform='translate(670px,190px)';TH.rope.style.transform=`scaleY($
  TH.el.animate([{transform:'translate(640px,190px)'},{transform:'translate(700px,180px)'}],{duration:2600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})}
 home();
 /* Debugging and tests can peek at the game */
-window.hrState=()=>({scene,state:S.state,x:S.x,need:S.need?.map(n=>({n:n.a.n,x:n.x})),saved:S.saved,round:S.round,near:S.near?.a.n});
+window.hrState=()=>({scene,state:S.state,x:S.x,y:S.y,hz:S.hz?.k,warn:S.warn?.k,hzY:(S.warn||S.hz)?.y,hzHit:S.hz?.hit,hzNext:S.hzNext,dizzy:S.dizzy,hits:S.hits,dodges:S.dodges,carry:S.carry?.n,lineL,need:S.need?.map(n=>({n:n.a.n,x:n.x})),saved:S.saved,round:S.round,near:S.near?.a.n});
 }
 </script>
 </body></html>
