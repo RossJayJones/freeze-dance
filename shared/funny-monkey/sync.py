@@ -9,6 +9,8 @@ opts in by adding them and nothing is ever inserted in a place you didn't choose
 
     python3 shared/funny-monkey/sync.py           update the pages, and say which had drifted
     python3 shared/funny-monkey/sync.py --check   change nothing; exit 1 if any page has drifted
+    python3 shared/funny-monkey/sync.py --only freeze-dance --only road-builder
+                                                  touch only those games (works with --check too)
 """
 import glob, os, re, sys
 
@@ -18,12 +20,19 @@ BLOCK = re.compile(r"<!-- funny-monkey:begin.*?<!-- funny-monkey:end -->\n?", re
 
 
 def main():
-    check = "--check" in sys.argv[1:]
+    args = sys.argv[1:]
+    check = "--check" in args
+    only = {args[i + 1].strip("/") for i, a in enumerate(args) if a == "--only" and i + 1 < len(args)}
+    if "--only" in args and not only:
+        sys.exit("--only needs a game folder name, for example --only freeze-dance")
     with open(os.path.join(HERE, "intro.html")) as f:
         snippet = f.read()
     drift = 0
     for page in sorted(glob.glob(os.path.join(ROOT, "*", "web", "index.html"))):
         name = os.path.relpath(page, ROOT)
+        if only and name.split(os.sep)[0] not in only:
+            print(f"skip     {name} (not in --only)")
+            continue
         with open(page) as f:
             text = f.read()
         found = BLOCK.findall(text)

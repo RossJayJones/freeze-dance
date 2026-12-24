@@ -1,7 +1,8 @@
 # Funny Monkey
 
 The shared brand for the games: a round badge with a monkey face and the words
-FUNNY MONKEY. Each game shows it when it starts. It appears in two steps that
+FUNNY MONKEY, in the same classic cartoon style as the games (inked outlines,
+a warm muted palette, a dusk sky in flat bands). Each game shows it when it starts. It appears in two steps that
 look like one:
 
 1. **Native splash.** The app's theme uses `@drawable/fm_splash` as its window
@@ -10,8 +11,10 @@ look like one:
 2. **Page intro.** The page opens on the same picture in the same place. Once
    that first frame is drawn, the page calls `AndroidTV.ready()`, and the app
    shows the WebView with `postVisualStateCallback`. Then the intro plays for
-   about 2.5 s: the monkey plays peek-a-boo and giggles, the letters hop, the
-   badge bounces, and the intro fades into the game. If the page never calls
+   about 2.5 s: the monkey crouches and zips out of sight in a puff of dust,
+   peeks back over the edge, pops up with a squash and stretch, and winks with
+   a twinkle. The letters hop, the badge bounces, and the intro fades into the
+   game. It makes no sound. If the page never calls
    `ready()`, the app shows it anyway after 5 s.
 
 OK or Back skips the intro. While it shows, it keeps every key to itself, so
@@ -25,7 +28,7 @@ opacity on small layers, then removes itself.
   no font is needed.
 - `intro.html`: the page snippet, made of markup, style and script.
 - `android-res/`: `fm_splash.xml` plus its two PNGs, the background and the
-  badge.
+  badge. `make.py` writes all three.
 - `make.py`: draws all of the above. Run it only when the art changes. It
   needs `fonttools` and Chromium, and downloads Lilita One (SIL Open Font
   License) for the letter shapes.
@@ -44,7 +47,9 @@ opacity on small layers, then removes itself.
    `sync.py` replaces whatever is between the markers in every
    `*/web/index.html`. It skips and lists pages without markers, so a game
    only gets the intro when it asks for it. `sync.py --check` changes nothing
-   and exits 1 if any page has drifted from `intro.html`.
+   and exits 1 if any page has drifted from `intro.html`. `--only <game>`
+   (repeatable) limits either to those game folders, for example while
+   another change to a page is in progress.
 2. In `android/app/build.gradle.kts`, add the shared resources:
    `sourceSets["main"].res.srcDirs("../../../shared/funny-monkey/android-res")`
 3. In `themes.xml`, set `android:windowBackground` to `@drawable/fm_splash`.

@@ -3,7 +3,7 @@
      It matches the page intro's first frame exactly on a 960x540 dp TV screen, so the hand-over
      to the page doesn't show. Made by shared/funny-monkey/make.py. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><color android:color="#141640" /></item>
+    <item><color android:color="#1f4a50" /></item>
     <item><bitmap android:src="@drawable/fm_splash_bg" android:gravity="fill" android:filter="true" /></item>
     <item android:width="480dp" android:height="480dp" android:gravity="center">
         <bitmap android:src="@drawable/fm_splash_badge" android:filter="true" />
