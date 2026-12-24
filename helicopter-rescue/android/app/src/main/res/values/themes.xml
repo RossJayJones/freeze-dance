@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.HelicopterRescue" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/stage</item>
+    </style>
+    <color name="stage">#8FD3FF</color>
+</resources>

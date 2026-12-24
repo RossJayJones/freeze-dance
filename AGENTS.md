@@ -20,6 +20,8 @@ Current games:
   curated YouTube videos, the family's own songs, and an exercise mode.
 - `road-builder/`: drive a bulldozer to a house, laying road round rocks,
   water and holes.
+- `helicopter-rescue/`: fly a helicopter over a forest, lift animals who
+  need help on a rescue line, and carry them to a shelter.
 
 To start a new game, copy `freeze-dance/android/` into the new folder, then:
 

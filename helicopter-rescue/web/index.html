@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Helicopter rescue</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c1b3a;--sky:#8fd3ff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:#fff;font:28px/1.2 "Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+svg{display:block;overflow:visible}
+[hidden]{display:none!important}
+.out{-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+#view{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden}
+.full{position:absolute;left:0;top:0;width:1600px;height:900px}
+.sprite{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+.sprite svg{width:100%;height:100%}
+.layer{position:absolute;inset:0}
+.cloud{position:absolute;left:0;will-change:transform}
+
+/* Helicopter: one layer per moving part */
+.heli{width:260px;height:170px}
+.heli .tilt,.heli .face,.heli .bob{position:absolute;inset:0}
+.heli .tilt{transform-origin:130px 95px}
+.heli .face{transition:transform .25s ease-in-out}
+.heli .body{position:absolute;inset:0}
+.heli .rotor{position:absolute;left:20px;top:24px;width:260px;height:22px;will-change:transform}
+.heli .trotor{position:absolute;left:-6px;top:38px;width:40px;height:40px;will-change:transform}
+.swing{position:absolute;left:130px;top:133px;width:0;height:0;transform-origin:0 0}
+.sway{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.rope{position:absolute;left:-4px;top:0;width:8px;height:700px;transform-origin:50% 0;transform:scaleY(0.023);background:linear-gradient(90deg,#1c1b3a 0 2px,#d9a05b 2px 6px,#1c1b3a 6px);will-change:transform}
+.hook{position:absolute;left:-22px;top:0;width:44px;height:36px;will-change:transform;transform:translateY(16px)}
+.cargo{position:absolute;left:-43px;top:30px;width:130px;height:130px}
+
+/* Animals */
+.animal{width:130px;height:130px}
+.animal .glow{position:absolute;left:-45px;top:-40px;width:220px;height:210px;opacity:0;transition:opacity .2s}
+.animal.near .glow{opacity:1}
+.animal .bubble{position:absolute;left:78px;top:-58px;width:96px;height:70px}
+.animal .mark{position:absolute;left:25px;top:-175px;width:80px;height:100px;opacity:0;transition:opacity .15s}
+.animal.near .mark{opacity:1}
+.friend{width:96px;height:96px}
+.pose,.paw,.art{position:absolute;inset:0}
+
+#shelterArrow{width:110px;height:130px;opacity:0;transition:opacity .3s}
+#shelterArrow.on{opacity:1}
+#hud{position:absolute;left:16px;top:12px;height:64px;display:flex;gap:14px;align-items:center}
+#back{position:relative;width:56px;height:56px;border-radius:50%;background:#0003;padding:13px}
+#back .pk{display:none;width:44px;height:44px;margin-left:10px;border-radius:12px;background:#fff;padding:6px;flex:none}
+body.pad #back{width:auto;height:64px;display:flex;align-items:center;border-radius:32px;padding:10px 12px 10px 14px;background:#0004}
+body.pad #back>svg:first-child{width:38px;height:38px;flex:none}body.pad #back .pk{display:block}
+#hearts{display:flex;gap:6px;padding:6px 14px;border-radius:99px;background:#0003}
+#hearts svg{width:46px;height:42px;transition:transform .3s}
+#hearts .off{opacity:.3}
+#say{position:absolute;left:0;right:0;top:380px;margin:0;text-align:center;font-weight:400;font-size:110px;line-height:1;opacity:0;pointer-events:none}
+#say.show{animation:say 2.6s ease-out forwards}
+@keyframes say{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.08)}16%{transform:none}80%{opacity:1}100%{opacity:0}}
+.spark{position:absolute;left:0;top:0;width:40px;height:40px;pointer-events:none;will-change:transform}
+.bit{position:absolute;top:-30px;width:16px;height:24px;border-radius:3px;animation:fall 3.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(1000px) rotate(900deg)}}
+
+#title{position:absolute;inset:0;text-align:center}
+#title h1{position:absolute;left:0;right:0;top:36px;margin:0;font-weight:400;font-size:124px;line-height:1}
+#tbtns{position:absolute;left:0;right:0;top:640px;display:flex;justify-content:center;align-items:center;gap:50px}
+#tbtns button{border-radius:99px;background:#0003;display:flex;align-items:center;justify-content:center;gap:16px;transform:scale(.9);opacity:.85;transition:transform .2s,opacity .2s,background .2s,box-shadow .2s}
+#play{width:470px;height:160px;font-size:96px}
+#music{width:290px;height:110px;font-size:50px}
+#music svg{width:46px;height:46px}
+#play svg{width:80px;height:80px}
+#tbtns button.f{transform:none;opacity:1;background:#fff;color:var(--ink);box-shadow:0 0 0 10px var(--ink),0 0 0 22px #ffd92e}
+#music.off{text-decoration:line-through}
+#tip{position:absolute;left:0;right:0;top:838px;margin:0;font-size:32px;text-shadow:0 2px 0 #0004}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#say{opacity:1}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="glowg"><stop offset="0" stop-color="#fff7a8" stop-opacity=".95"/><stop offset=".55" stop-color="#ffe14d" stop-opacity=".55"/><stop offset="1" stop-color="#ffe14d" stop-opacity="0"/></radialGradient>
+<linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc4fb"/><stop offset="1" stop-color="#c9ecff"/></linearGradient>
+</defs></svg>
+<div id="view"><div id="stage">
+ <svg id="land" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+ <div id="clouds" class="layer"></div>
+ <svg id="front" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+ <div id="shelterArrow" class="sprite"></div>
+ <div id="friends" class="layer"></div>
+ <div id="animals" class="layer"></div>
+ <div id="fx" class="layer"></div>
+ <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg><svg class="pk" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="#e25aa8" stroke-width="3.5"/></svg></button><div id="hearts" aria-label="Animals saved"></div></div>
+ <div id="heli" class="sprite heli" hidden></div>
+ <h2 id="say" class="out" aria-live="polite"></h2>
+
+ <section id="title">
+  <h1 class="out">Helicopter rescue</h1>
+  <div id="theli" class="sprite heli"></div>
+  <div id="tbtns"><button id="play" class="f"></button><button id="music"></button></div>
+  <p id="tip">OK to play</p>
+ </section>
+</div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,ri=n=>R()*n|0,any=a=>a[ri(a.length)];
+const INK='#1c1b3a',SW=`stroke="${INK}" stroke-linejoin="round"`,S4=`stroke="${INK}" stroke-width="4" stroke-linejoin="round"`;
+
+/* ---- Fit the 1600×900 stage to the screen. The stage sits in a fixed box that clips it, so it
+   can't widen the page: on the TV a wide page makes innerWidth wrong and the game shows cut off. ---- */
+const stage=$('stage'),view=$('view');let scale=1;
+const fit=()=>{const w=view.clientWidth,h=view.clientHeight;scale=Math.min(w/1600,h/900);stage.style.transform=`translate(${(w-1600*scale)/2}px,${(h-900*scale)/2}px) scale(${scale})`};
+addEventListener('resize',fit);fit();
+
+/* ---- Where things are, in stage pixels ---- */
+const HY=170,            /* the helicopter's middle */
+ BELLY=HY+48,           /* where the rescue line hangs from */
+ GY=770,                /* middle of an animal on the forest floor */
+ AT=GY-65,              /* top of an animal's box */
+ LGRAB=AT-30-BELLY,     /* line length that reaches an animal */
+ LCARRY=70,LREST=16,ROPE=700,
+ XMIN=150,XMAX=1490,    /* how far the helicopter can fly */
+ SHELTER=1235,PADX=1320,/* fly past SHELTER carrying an animal, and it's lowered onto the pad */
+ NEAR=140,              /* how close counts as "over" an animal: generous */
+ VMAX=520,ROUND=5;
+const SLOTS=[[1420,796],[1500,796],[1572,796],[1460,836],[1540,836]]; /* where saved friends sit */
+
+/* ---- Art ---- */
+const eyes=(a,b,y,r=4.6)=>`<circle cx="${a}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${b}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${a+1.5}" cy="${y-1.6}" r="${r*.38}" fill="#fff"/><circle cx="${b+1.5}" cy="${y-1.6}" r="${r*.38}" fill="#fff"/>`;
+const smile=y=>`<path d="M-5 ${y}q5 5 10 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+const cheeks=(x,y)=>`<circle cx="${-x}" cy="${y}" r="4.5" fill="#ff8fa8" opacity=".6"/><circle cx="${x}" cy="${y}" r="4.5" fill="#ff8fa8" opacity=".6"/>`;
+/* Each animal is drawn in a −50…50 box, feet at the bottom. The paw is its own layer so it can wave;
+   o is the shoulder it turns round, as a percentage of the box. */
+const ANIMALS=[
+ {n:'bunny',o:'68% 70%',cry:'squeak',
+  art:`<g ${S4}><ellipse cx="-13" cy="44" rx="10" ry="5" fill="#f4f0ea"/><ellipse cx="13" cy="44" rx="10" ry="5" fill="#f4f0ea"/><ellipse cy="26" rx="22" ry="19" fill="#f4f0ea"/><ellipse cx="-10" cy="-30" rx="7.5" ry="19" fill="#f4f0ea"/><ellipse cx="10" cy="-30" rx="7.5" ry="19" fill="#f4f0ea"/><circle cy="-2" r="19" fill="#f4f0ea"/></g>
+   <ellipse cx="-10" cy="-30" rx="3.5" ry="13" fill="#f7b6c8"/><ellipse cx="10" cy="-30" rx="3.5" ry="13" fill="#f7b6c8"/>${eyes(-7,7,-5)}${cheeks(12,4)}<path d="M-3.5 2h7l-3.5 3.5z" fill="#f08aa8"/>${smile(7)}`,
+  paw:`<ellipse cx="25" cy="8" rx="6.5" ry="11" fill="#f4f0ea" ${S4} transform="rotate(30 25 8)"/>`},
+ {n:'fox cub',o:'68% 72%',cry:'yip',
+  art:`<g ${S4}><path d="M-16 36Q-48 34-44 6Q-40-4-30 4Q-34 24-14 26Z" fill="#f08a3a"/><ellipse cx="-12" cy="44" rx="9" ry="5" fill="#3a3046"/><ellipse cx="12" cy="44" rx="9" ry="5" fill="#3a3046"/><ellipse cy="28" rx="20" ry="17" fill="#f08a3a"/><path d="M-21-12L-17-40L-3-24Z" fill="#f08a3a"/><path d="M21-12L17-40L3-24Z" fill="#f08a3a"/><path d="M-25-10Q-25-26 0-26Q25-26 25-10Q22 12 0 15Q-22 12-25-10Z" fill="#f08a3a"/></g>
+   <path d="M-43 8Q-40-2-32 4Q-38 10-43 8Z" fill="#fff6e8"/><ellipse cy="32" rx="11" ry="11" fill="#fff6e8"/><path d="M-17-34L-13-24L-8-26Z M17-34L13-24L8-26Z" fill="#3a3046"/><path d="M-21-3Q-10 2 0 13Q10 2 21-3Q15 14 0 14Q-15 14-21-3Z" fill="#fff6e8"/>${eyes(-8,8,-10)}<circle cy="6" r="3.6" fill="${INK}"/>${smile(10)}`,
+  paw:`<ellipse cx="24" cy="12" rx="6" ry="11" fill="#f08a3a" ${S4} transform="rotate(30 24 12)"/><circle cx="27" cy="3" r="4" fill="#3a3046"/>`},
+ {n:'baby deer',o:'70% 74%',cry:'bleat',
+  art:`<g ${S4}><rect x="-18" y="28" width="7" height="18" rx="3" fill="#c98a4b"/><rect x="-7" y="30" width="7" height="16" rx="3" fill="#c98a4b"/><rect x="10" y="28" width="7" height="18" rx="3" fill="#c98a4b"/><ellipse cy="24" rx="25" ry="14" fill="#c98a4b"/><ellipse cx="-20" cy="-22" rx="12" ry="6" fill="#c98a4b" transform="rotate(-30 -20 -22)"/><ellipse cx="20" cy="-22" rx="12" ry="6" fill="#c98a4b" transform="rotate(30 20 -22)"/><ellipse cy="-8" rx="16" ry="17" fill="#c98a4b"/></g>
+   <g fill="#fff7e6"><circle cx="-12" cy="20" r="3"/><circle cx="-2" cy="16" r="2.5"/><circle cx="8" cy="21" r="3"/><circle cx="16" cy="15" r="2.4"/></g><ellipse cy="1" rx="9" ry="7" fill="#f2d3a6"/>${eyes(-7,7,-11,5.2)}<ellipse cy="-1" rx="3.6" ry="2.6" fill="${INK}"/>${smile(4)}`,
+  paw:`<rect x="20" y="4" width="7" height="20" rx="3.5" fill="#c98a4b" ${S4} transform="rotate(-35 23 22)"/>`},
+ {n:'hedgehog',o:'68% 76%',cry:'snuffle',
+  art:`<path d="${(()=>{let d='';for(let i=0;i<=18;i++){const a=Math.PI*(1+i/18),r=i%2?30:40;d+=(i?'L':'M')+(Math.cos(a)*r*1.05).toFixed(1)+' '+(18+Math.sin(a)*r).toFixed(1)}return d+'Z'})()}" fill="#8a5a2b" ${S4}/>
+   <g ${S4}><ellipse cx="-12" cy="44" rx="8" ry="4.5" fill="#6e4520"/><ellipse cx="12" cy="44" rx="8" ry="4.5" fill="#6e4520"/><ellipse cy="22" rx="23" ry="21" fill="#f2d3a6"/></g>${eyes(-8,8,14)}${cheeks(14,22)}<circle cy="23" r="4.2" fill="${INK}"/>${smile(29)}`,
+  paw:`<ellipse cx="24" cy="24" rx="5.5" ry="9" fill="#f2d3a6" ${S4} transform="rotate(35 24 24)"/>`},
+ {n:'duckling',o:'66% 74%',cry:'peep',
+  art:`<g ${S4}><path d="M-16 40l-6 6h14zM10 40l-4 6h14z" fill="#ff8a00"/><ellipse cy="26" rx="22" ry="18" fill="#ffd92e"/><circle cy="-8" r="19" fill="#ffd92e"/><path d="M-4-26q2-10 8-8q-2 4-4 8" fill="#ffd92e"/><ellipse cy="2" rx="10" ry="5.5" fill="#ff8a00"/></g>${eyes(-7,7,-11)}${cheeks(13,-3)}`,
+  paw:`<ellipse cx="22" cy="18" rx="7" ry="12" fill="#ffd92e" ${S4} transform="rotate(35 22 18)"/>`},
+ {n:'bear cub',o:'68% 72%',cry:'growl',
+  art:`<g ${S4}><ellipse cx="-12" cy="44" rx="10" ry="5" fill="#a0683a"/><ellipse cx="12" cy="44" rx="10" ry="5" fill="#a0683a"/><ellipse cy="28" rx="22" ry="18" fill="#a0683a"/><circle cx="-16" cy="-22" r="8.5" fill="#a0683a"/><circle cx="16" cy="-22" r="8.5" fill="#a0683a"/><circle cy="-5" r="20" fill="#a0683a"/></g>
+   <circle cx="-16" cy="-22" r="3.5" fill="#e2b98a"/><circle cx="16" cy="-22" r="3.5" fill="#e2b98a"/><ellipse cy="31" rx="12" ry="10" fill="#c48a55"/><ellipse cy="3" rx="10" ry="8" fill="#e2b98a"/>${eyes(-8,8,-9)}<ellipse cy="0" rx="4" ry="3" fill="${INK}"/>${smile(4)}`,
+  paw:`<ellipse cx="25" cy="10" rx="7" ry="11" fill="#a0683a" ${S4} transform="rotate(30 25 10)"/>`},
+ {n:'baby owl',o:'66% 50%',cry:'hoot',
+  art:`<g ${S4}><path d="M-10 42l-4 5h10zM8 42l-4 5h10z" fill="#ff8a00"/><path d="M-24-24L-20-40L-8-30Z M24-24L20-40L8-30Z" fill="#9a7b5a"/><ellipse cy="8" rx="27" ry="36" fill="#9a7b5a"/></g>
+   <ellipse cy="24" rx="16" ry="17" fill="#e9d4b0"/><path d="M-7 18l3 3 3-3M1 26l3 3 3-3M-9 30l3 3 3-3" fill="none" stroke="#9a7b5a" stroke-width="2.5"/>
+   <g ${S4}><circle cx="-11" cy="-8" r="10" fill="#fff"/><circle cx="11" cy="-8" r="10" fill="#fff"/></g>${eyes(-10,10,-8,5)}<path d="M-4 2h8l-4 6z" fill="#ff8a00" ${S4} stroke-width="2.5"/>`,
+  paw:`<ellipse cx="27" cy="12" rx="8" ry="16" fill="#9a7b5a" ${S4} transform="rotate(35 27 12)"/>`}];
+const box=(inner,vb='-50 -50 100 100')=>`<svg viewBox="${vb}">${inner}</svg>`;
+const BUBBLE=box(`<path d="M8 6h80q8 0 8 8v30q0 8-8 8H34l-16 14 2-14H8q-8 0-8-8V14q0-8 8-8z" fill="#fff" ${S4}/><text x="48" y="42" text-anchor="middle" font-size="31" font-family="Lilita One,sans-serif" fill="#e8364f">Help!</text>`,'0 0 96 70');
+const MARK=box(`<path d="M24 4h32v48h20L40 96 4 52h20z" fill="#ffd92e" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,'0 0 80 100');
+const GLOW=box(`<ellipse cx="110" cy="115" rx="108" ry="94" fill="url(#glowg)"/>`,'0 0 220 210');
+const HEART=(on=1)=>box(`<path d="M23 38S4 26 4 14Q4 4 13 4Q20 4 23 11Q26 4 33 4Q42 4 42 14Q42 26 23 38Z" fill="${on?'#ff5a7a':'#fff'}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`,'0 0 46 42');
+const STAR=c=>box(`<path d="M20 1l5 13 14 1-11 9 4 14-12-8-12 8 4-14L1 15l14-1z" fill="${c}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`,'0 0 40 40');
+
+/* The helicopter faces right. Body, main rotor and tail rotor are separate layers. */
+const HELI_BODY=box(`<g stroke-width="5" ${SW} stroke-linecap="round">
+ <path d="M96 140L90 156M196 140L202 156" fill="none"/><path d="M70 156H222Q234 156 236 146" fill="none" stroke-width="7"/>
+ <path d="M104 82L32 70Q20 70 20 80L22 92L104 108Z" fill="#e8364f"/><path d="M22 84L10 50Q9 42 17 44L38 76Z" fill="#e8364f"/>
+ <rect x="146" y="34" width="10" height="16" rx="3" fill="#575966"/>
+ <ellipse cx="152" cy="98" rx="66" ry="48" fill="#e8364f"/>
+ <path d="M152 58Q206 52 214 96H152Z" fill="#bfe9ff"/></g>
+ <path d="M96 118Q152 132 212 112" fill="none" stroke="#ffd92e" stroke-width="9" stroke-linecap="round"/>
+ <circle cx="176" cy="84" r="13" fill="#f2c29b" stroke="${INK}" stroke-width="3"/><path d="M163 80Q164 66 177 66Q190 66 190 80Z" fill="#2f8cff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="181" cy="84" r="2.3" fill="${INK}"/><path d="M178 90q4 3 8 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+ <path d="M114 70Q130 62 142 64" fill="none" stroke="#ff8a9a" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="124" cy="100" r="9" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M124 95v10M119 100h10" stroke="#e8364f" stroke-width="3.5"/>`,'0 0 260 170');
+const ROTOR=box(`<rect x="4" y="5" width="252" height="10" rx="5" fill="#575966" stroke="${INK}" stroke-width="3.5"/><ellipse cx="130" cy="10" rx="14" ry="8" fill="#9aa0ad" stroke="${INK}" stroke-width="3.5"/>`,'0 0 260 22');
+const TROTOR=box(`<g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><rect x="17" y="2" width="6" height="36" rx="3" fill="#575966"/><rect x="2" y="17" width="36" height="6" rx="3" fill="#575966"/><circle cx="20" cy="20" r="5" fill="#ffd92e"/></g>`,'0 0 40 40');
+const HOOK=box(`<path d="M22 0V8" stroke="${INK}" stroke-width="5"/><rect x="6" y="6" width="32" height="16" rx="8" fill="#ffd92e" stroke="${INK}" stroke-width="4"/><path d="M14 22Q12 34 22 34Q32 34 30 22" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`,'0 0 44 36');
+
+function makeHeli(el){el.innerHTML=`<div class="swing"><div class="sway"><div class="rope"></div><div class="hook">${HOOK}<div class="cargo" hidden></div></div></div></div>
+ <div class="tilt"><div class="face"><div class="bob"><div class="body">${HELI_BODY}</div><div class="rotor">${ROTOR}</div><div class="trotor">${TROTOR}</div></div></div></div>`;
+ const q=s=>el.querySelector(s);
+ /* Loops run on the compositor: the rotor flashing round, the tail rotor turning, a gentle hover bob */
+ q('.rotor').animate([{transform:'scaleX(1)'},{transform:'scaleX(.1)'}],{duration:70,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ q('.trotor').animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:220,iterations:Infinity});
+ q('.bob').animate([{transform:'translateY(-4px)'},{transform:'translateY(4px)'}],{duration:900,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ return{el,tilt:q('.tilt'),face:q('.face'),swing:q('.swing'),sway:q('.sway'),rope:q('.rope'),hook:q('.hook'),cargo:q('.cargo')}}
+
+/* An animal: its glow, the waving paw, a "Help!" bubble and the arrow that shows when you're over it */
+function animalEl(a,cls,need){const e=document.createElement('div');e.className='sprite '+cls;
+ e.innerHTML=`${need?`<div class="glow">${GLOW}</div>`:''}<div class="pose"><div class="art">${box(a.art)}</div><div class="paw" style="transform-origin:${a.o}">${box(a.paw)}</div></div>${need?`<div class="bubble">${BUBBLE}</div><div class="mark">${MARK}</div>`:''}`;
+ return e}
+const wave=(e,ms=420)=>e.querySelector('.paw').animate([{transform:'rotate(-25deg)'},{transform:'rotate(20deg)'}],{duration:ms,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+
+/* The forest: sky, hills, trees and the shelter, drawn once */
+function tree(x,y,s,c){return`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="-40" width="18" height="44" rx="4" fill="#8a5a2b" stroke="${INK}" stroke-width="4"/><g fill="${c}" stroke="${INK}" stroke-width="4"><circle cx="-26" cy="-62" r="30"/><circle cx="26" cy="-62" r="30"/><circle cy="-92" r="36"/></g><path d="M-30-74q8-10 20-8" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/></g>`}
+function pine(x,y,s,c){return`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-7" y="-22" width="14" height="26" fill="#8a5a2b" stroke="${INK}" stroke-width="4"/><path d="M0-150L34-92H18L46-50H26L56-20H-56L-26-50H-46L-18-92H-34Z" fill="${c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></g>`}
+function drawLand(){const rng=(()=>{let a=7;return()=>(a=(a*16807)%2147483647)/2147483647})();
+ let o=`<rect width="1600" height="900" fill="url(#skyg)"/><circle cx="1470" cy="110" r="62" fill="#ffe36e"/><circle cx="1470" cy="110" r="84" fill="#ffe36e" opacity=".3"/>
+ <path d="M0 520Q200 420 420 500T860 470T1300 480T1600 450V900H0Z" fill="#8fd17a"/><path d="M0 590Q260 520 560 580T1140 560T1600 540V900H0Z" fill="#74c262"/>`;
+ /* Back row of trees, then a front row; the shelter's corner stays clear */
+ for(let x=-20;x<1260;x+=95+rng()*40)o+=(rng()<.35?pine:tree)(x,640+rng()*20,.85+rng()*.3,rng()<.5?'#3f9e45':'#4aae4f');
+ for(let x=30;x<1240;x+=150+rng()*70)o+=(rng()<.4?pine:tree)(x,712,1+rng()*.25,rng()<.5?'#2f8a3a':'#3a9a42');
+ o+=pine(1585,700,1.1,'#2f8a3a');
+ $('land').innerHTML=o;
+ /* The forest floor and the shelter sit in front of the trees */
+ let f=`<path d="M0 712Q160 696 320 712T640 712T960 712T1280 712T1600 712V900H0Z" fill="#6cc757" stroke="${INK}" stroke-width="4"/><rect y="868" width="1600" height="32" fill="#5fb84a"/>`;
+ for(let i=0;i<26;i++){const x=20+i*62+rng()*20,y=760+rng()*120;if(x>1240&&y<870)continue;const c=any(['#fff','#ffd92e','#ff8fb3','#a77cf7']);f+=`<g transform="translate(${x} ${y})"><path d="M0 0v-12" stroke="#3f9e45" stroke-width="3"/><g fill="${c}"><circle cx="-4" cy="-14" r="4"/><circle cx="4" cy="-14" r="4"/><circle cy="-19" r="4"/><circle cy="-10" r="4"/></g><circle cy="-14" r="3" fill="#ffb400"/></g>`}
+ for(let i=0;i<10;i++){const x=40+i*120+rng()*60;f+=`<path d="M${x} 742l-6-16M${x+6} 742v-18M${x+12} 742l6-16" stroke="#3f9e45" stroke-width="4" stroke-linecap="round"/>`}
+ /* The cosy shelter: a barn with a heart, a hay bale, and a landing pad */
+ f+=`<g stroke="${INK}" stroke-width="5" stroke-linejoin="round">
+  <rect x="1408" y="590" width="180" height="170" rx="6" fill="#f3a65a"/><path d="M1390 600L1498 510L1606 600Z" fill="#e8364f"/>
+  <path d="M1450 760V676Q1450 650 1498 650Q1546 650 1546 676V760Z" fill="#8a5a2b"/><path d="M1498 650V760" stroke-width="4"/>
+  <path d="M1498 586S1476 572 1476 558Q1476 548 1486 548Q1494 548 1498 556Q1502 548 1510 548Q1520 548 1520 558Q1520 572 1498 586Z" fill="#ff5a7a" stroke-width="4"/>
+  <rect x="1250" y="730" width="70" height="44" rx="10" fill="#ffd36b"/></g>
+  <path d="M1258 744h54M1258 760h54" stroke="#c99a3a" stroke-width="4"/>
+  <ellipse cx="${PADX}" cy="834" rx="92" ry="22" fill="#9aa0ad" stroke="${INK}" stroke-width="5"/><ellipse cx="${PADX}" cy="834" rx="66" ry="14" fill="none" stroke="#ffd92e" stroke-width="5"/>
+  <path d="M${PADX-14} 826v16M${PADX+14} 826v16M${PADX-14} 834h28" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+ $('front').innerHTML=f;
+ /* A few clouds drift slowly across, each on its own layer */
+ const cl=$('clouds');cl.innerHTML='';
+ [[90,260,90000],[200,190,120000],[320,230,105000]].forEach(([y,w,ms],i)=>{const e=document.createElement('div');e.className='cloud';e.style.top=y+'px';e.style.width=w+'px';e.style.height=w*.45+'px';
+  e.innerHTML=box(`<g fill="#fff" opacity=".9"><ellipse cx="50" cy="32" rx="48" ry="12"/><circle cx="32" cy="24" r="17"/><circle cx="58" cy="18" r="20"/><circle cx="76" cy="28" r="12"/></g>`,'0 0 100 45');cl.append(e);
+  e.animate([{transform:`translateX(${-w}px)`},{transform:'translateX(1600px)'}],{duration:ms,iterations:Infinity,delay:-ms*(.2+i*.3)})})}
+
+/* ---- Sound: all synthesised ---- */
+let ac,nbuf;
+const audio=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+const noiseBuf=()=>nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=R()*2-1;return b})();
+const note=(f,d,len,type='sine',v=.2,slide,out)=>{if(!ac)return;const at=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(out||ac.destination);o.start(at);o.stop(at+len+.02)};
+const noise=(d,len,v,freq,sweep,out)=>{if(!ac)return;const at=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf();s.loop=true;f.type='lowpass';f.frequency.setValueAtTime(freq,at);f.frequency.exponentialRampToValueAtTime(sweep,at+len);
+ g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(f).connect(g).connect(out||ac.destination);s.start(at);s.stop(at+len+.02)};
+/* A held sound for animal voices: oscillators through a filter, fading in, holding, then letting go */
+const tone=({d=0,len=.3,f=[[0,440]],types=['sawtooth'],mul=[1],det=[],v=.15,filt='lowpass',cut=[[0,2000]],q=1,att=.02,rel=.06,vib=0,vibHz=6})=>{
+ if(!ac)return;const at=ac.currentTime+d,end=at+len,g=ac.createGain(),fl=ac.createBiquadFilter();fl.type=filt;fl.Q.value=q;
+ const pts=(p,ps,k=1)=>ps.forEach(([t,x],i)=>i?p.linearRampToValueAtTime(x*k,at+t):p.setValueAtTime(x*k,at));
+ pts(fl.frequency,cut);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+att);g.gain.setValueAtTime(v,Math.max(at+att,end-rel));g.gain.linearRampToValueAtTime(0,end);
+ fl.connect(g).connect(ac.destination);
+ let lg;if(vib){const l=ac.createOscillator();lg=ac.createGain();l.frequency.value=vibHz;lg.gain.value=vib;l.connect(lg);l.start(at);l.stop(end+.05)}
+ types.forEach((ty,k)=>{const o=ac.createOscillator();o.type=ty;o.detune.value=det[k]||0;pts(o.frequency,f,mul[k]||1);if(lg)lg.connect(o.frequency);o.connect(fl);o.start(at);o.stop(end+.05)})};
+/* Little cries for help, one per animal */
+const CRIES={
+ squeak:()=>[0,.2].forEach(d=>tone({d,len:.14,f:[[0,1500],[.06,1900],[.14,1400]],types:['sine'],v:.13,cut:[[0,4000]],att:.01,rel:.04})),
+ yip:()=>[0,.24].forEach(d=>tone({d,len:.17,f:[[0,700],[.05,1150],[.17,650]],types:['sawtooth','square'],det:[0,8],v:.12,filt:'bandpass',cut:[[0,1600]],q:2.5,att:.01,rel:.05})),
+ bleat:()=>tone({len:.6,f:[[0,640],[.6,560]],types:['sawtooth','square'],det:[0,10],v:.13,filt:'bandpass',cut:[[0,1500],[.6,1100]],q:3,att:.03,rel:.15,vib:28,vibHz:20}),
+ snuffle:()=>{[0,.13,.26].forEach(d=>noise(d,.09,.16,2600,900));tone({d:.42,len:.12,f:[[0,1200],[.12,1500]],types:['sine'],v:.1,att:.01,rel:.04})},
+ peep:()=>[0,.17,.34].forEach(d=>tone({d,len:.11,f:[[0,2300],[.11,1900]],types:['sine','triangle'],v:.1,cut:[[0,5000]],att:.01,rel:.04})),
+ growl:()=>tone({len:.7,f:[[0,170],[.3,200],[.7,140]],types:['sawtooth','sawtooth'],det:[0,14],v:.16,cut:[[0,350],[.3,900],[.7,300]],q:4,att:.08,rel:.25,vib:4,vibHz:9}),
+ hoot:()=>[[0,.32],[.42,.5]].forEach(([d,len])=>tone({d,len,f:[[0,430],[len,380]],types:['sine','triangle'],v:.16,cut:[[0,1200]],att:.06,rel:.15,vib:5,vibHz:6}))};
+const sTick=()=>note(660,0,.08,'triangle',.2);
+const sPop=()=>note(500,0,.14,'triangle',.26,800);
+const sDrop=()=>{tone({len:.6,f:[[0,1100],[.6,420]],types:['triangle'],v:.08,cut:[[0,3000]],att:.01,rel:.1});noise(0,.5,.08,3000,600)};
+const sReel=()=>{for(let i=0;i<9;i++)note(700+i*70,i*.1,.04,'square',.035)};
+const sGrab=()=>{note(600,0,.12,'triangle',.25,1000);[880,1175].forEach((f,i)=>note(f,.12+i*.08,.16,'triangle',.18))};
+const sMiss=()=>tone({len:.4,f:[[0,170],[.04,420],[.4,220]],types:['triangle','sine'],mul:[1,2],v:.12,cut:[[0,3000]],att:.005,rel:.15,vib:30,vibHz:14});
+const sSave=()=>{[523,659,784,1047].forEach((f,i)=>note(f,i*.12,i==3?.6:.18,'triangle',.28));[1568,2093,2637].forEach((f,i)=>note(f,.5+i*.07,.3,'sine',.12))};
+const sBig=()=>[[523,0],[659,.15],[784,.3],[1047,.45],[784,.7],[1047,.85],[1319,1],[1568,1.2]].forEach(([f,d],i)=>{note(f,d,i==7?1:.2,'triangle',.28);note(f/2,d,.2,'square',.05)});
+
+/* Helicopter hum: soft noise pulsed by a slow wobble, a little quicker when flying */
+const RV=.045;let rotor=null;
+function rotorOn(){if(!ac||rotor)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),out=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+ s.buffer=noiseBuf();s.loop=true;f.type='lowpass';f.frequency.value=480;g.gain.value=RV;lfo.frequency.value=9;lg.gain.value=RV*.8;lfo.connect(lg).connect(g.gain);
+ out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(1,t+.8);s.connect(f).connect(g).connect(out).connect(ac.destination);s.start(t);lfo.start(t);rotor={s,lfo,out}}
+const rotorSpeed=k=>{if(rotor)rotor.lfo.frequency.setTargetAtTime(9+k*4,ac.currentTime,.25)};
+function rotorOff(){if(!rotor)return;const{s,lfo,out}=rotor,t=ac.currentTime;rotor=null;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);out.gain.linearRampToValueAtTime(0,t+.4);s.stop(t+.5);lfo.stop(t+.5)}
+
+/* ---- Music: gentle loops, scheduled a little ahead from a timer like a drum machine.
+   Each song is 8 bars of 8 steps; prog gives each bar's root and chord (semitones from C);
+   tune gives the melody, '-' holding the note before. Each new round plays the next song. ---- */
+const SONGS=[
+ {name:'Treetop float',bpm:100,key:0,lead:['triangle',.09],sparkle:.025,
+  prog:[[0,[0,4,7]],[-7,[0,5,9]],[-3,[0,4,9]],[-5,[-1,2,7]]],
+  tune:'7 - 4 - 7 - 12 -|9 - 5 - 9 - - -|4 - 7 - 9 - 7 4|2 - - - 7 - - -|7 - 4 - 7 - 12 -|14 - 12 - 9 - 12 -|9 - 7 - 4 - 2 -|0 - - - - - - -',
+  kick:[0],snare:[4],hat:[2,6],chords:[0,4],bass:{0:0,4:7},hold:1.6},
+ {name:'Sky hop',bpm:112,key:-3,lead:['sine',.12],sparkle:.02,
+  prog:[[0,[0,4,7]],[5,[0,5,9]],[7,[-1,2,7]],[0,[0,4,7]]],
+  tune:'0 4 7 - 12 - 7 -|5 9 12 - 9 - 5 -|7 - 11 - 14 - 11 -|12 - 7 - 4 - - -|4 - 7 - 4 - 0 -|5 - 9 - 12 - 9 -|11 - 7 - 2 - 7 -|0 - - - - - - -',
+  kick:[0,4],snare:[2,6],hat:[1,3,5,7],chords:[2,6],bass:{0:0,3:7,4:12,6:7},hold:.8}];
+SONGS.forEach(z=>z.tune=z.tune.split('|').map(b=>b.split(' ')));
+let songN=0,mbus,mloop=0,musicOn=1;try{musicOn=localStorage.hrMusic!='0'}catch{}
+const MV=.32;
+function startMusic(){if(!ac||!musicOn||mloop)return;const z=SONGS[songN%SONGS.length],st=n=>2**((n+z.key)/12),step=60/z.bpm/2,s0=ac.currentTime+.1;let n=0;
+ mbus=ac.createGain();mbus.gain.setValueAtTime(.0001,s0);mbus.gain.linearRampToValueAtTime(MV,s0+1.5);mbus.connect(ac.destination);const out=mbus;
+ const fill=()=>{while(s0+n*step<ac.currentTime+.3){const at=s0+n*step,d=at-ac.currentTime,i=n%8,bar=(n>>3)%8,[root,ch]=z.prog[bar%z.prog.length];
+  if(z.kick.includes(i))note(150,d,.16,'sine',.32,50,out);
+  if(z.snare.includes(i))noise(d,.08,.06,2600,900,out);
+  if(z.chords.includes(i))ch.forEach(t=>note(262*st(t),d,.18,'triangle',.045,0,out));
+  if(z.hat.includes(i))noise(d,.03,.03,9000,6000,out);
+  if(i in z.bass)note(131*st(root+z.bass[i]),d,step*z.hold,'triangle',.18,0,out);
+  const m=z.tune[bar][i];if(m!='-'){let j=1;while(i+j<8&&z.tune[bar][i+j]=='-')j++;const f=523*st(+m);note(f,d,step*j*.9,z.lead[0],z.lead[1],0,out);note(f*2,d,step*.6,'sine',z.sparkle,0,out)}
+  n++}};
+ fill();mloop=setInterval(fill,80)}
+function stopMusic(){clearInterval(mloop);mloop=0;if(!mbus)return;const b=mbus,t=ac.currentTime;b.gain.cancelScheduledValues(t);b.gain.setValueAtTime(b.gain.value,t);b.gain.linearRampToValueAtTime(0,t+.3);setTimeout(()=>b.disconnect(),500);mbus=null}
+/* Quieter while the game talks */
+const duck=ms=>{if(!mbus)return;const g=mbus.gain,t=ac.currentTime,s=Math.min(6,ms/1000);g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(MV*.3,t+.15);g.setValueAtTime(MV*.3,t+s);g.linearRampToValueAtTime(MV,t+s+.6)};
+
+/* ---- Speech: in the TV app the page has no speechSynthesis, so the app lends its own voice ---- */
+const TV=window.AndroidTV;
+let talkEnd=0; /* roughly when the current sentence finishes */
+const talk=t=>{const ms=700+t.length*62;talkEnd=performance.now()+ms;duck(ms);try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.05;speechSynthesis.speak(u)}catch{}};
+const quiet=()=>{talkEnd=0;try{TV?TV.stop():speechSynthesis.cancel()}catch{}};
+/* Say it once the current sentence is done, so cues don't cut each other off */
+const talkSoon=t=>after(Math.max(0,talkEnd-performance.now()),()=>talk(t));
+/* Big word on screen, spoken too */
+const say=(t,s=t)=>{const e=$('say');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');if(s)talk(s)};
+
+let timers=[];
+const after=(ms,f)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[]};
+const wait=ms=>new Promise(r=>after(ms,r));
+
+/* ---- Effects ---- */
+function sparkles(x,y,n=14){const fx=$('fx');for(let i=0;i<n;i++){const e=document.createElement('div'),a=R()*Math.PI*2,r=60+R()*110;e.className='spark';e.innerHTML=STAR(any(['#ffd92e','#fff','#ff8fb3','#7fd3ff']));fx.append(e);
+ e.animate([{transform:`translate(${x-20}px,${y-20}px) scale(.3)`,opacity:1},{transform:`translate(${x-20+Math.cos(a)*r}px,${y-20+Math.sin(a)*r-40}px) scale(1.1) rotate(${R()*200}deg)`,opacity:1,offset:.7},{transform:`translate(${x-20+Math.cos(a)*r*1.1}px,${y-20+Math.sin(a)*r}px) scale(.6)`,opacity:0}],{duration:900+R()*400,easing:'ease-out'}).onfinish=()=>e.remove()}}
+function confetti(){const cols=['#ffd92e','#e8364f','#2fc7a6','#fff','#8f5cf7','#ff8a00'];for(let i=0;i<40;i++){const b=document.createElement('div');b.className='bit';b.style.left=R()*1600+'px';b.style.background=any(cols);b.style.animationDelay=R()*1.2+'s';$('fx').append(b);setTimeout(()=>b.remove(),5000)}}
+const hopOnce=(e,h=40,ms=420)=>e.animate([{transform:'none'},{transform:`translateY(${-h}px) scale(1.05,.95)`,offset:.45},{transform:'none'}],{duration:ms,easing:'ease-out'});
+
+/* ---- The game ---- */
+const H=makeHeli($('heli')),TH=makeHeli($('theli'));
+let scene='title',sceneAt=0,tsel=0,S={};
+/* The rescue line: a fixed rope scaled with scaleY, and the hook moved with translateY, so the
+   drawing never changes; both are animated together over the same time */
+let lineL=LREST;
+function line(L,ms,ease='ease-in-out'){const a=lineL;lineL=L;const k=x=>`scaleY(${(Math.max(x,1)/ROPE).toFixed(4)})`,y=x=>`translateY(${x}px)`;
+ H.rope.animate([{transform:k(a)},{transform:k(L)}],{duration:ms,easing:ease});H.rope.style.transform=k(L);
+ H.hook.animate([{transform:y(a)},{transform:y(L)}],{duration:ms,easing:ease});H.hook.style.transform=y(L)}
+function lineNow(L){lineL=L;H.rope.getAnimations().forEach(a=>a.cancel());H.hook.getAnimations().forEach(a=>a.cancel());H.rope.style.transform=`scaleY(${Math.max(L,1)/ROPE})`;H.hook.style.transform=`translateY(${L}px)`}
+let swayA=null;
+const swayOn=()=>{swayA?.cancel();swayA=H.sway.animate([{transform:'rotate(-5deg)'},{transform:'rotate(5deg)'}],{duration:1400,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})};
+const swayOff=()=>{swayA?.cancel();swayA=null};
+
+function hearts(pop){$('hearts').innerHTML=Array.from({length:ROUND},(_,i)=>`<span class="${i<S.saved?'':'off'}">${HEART(i<S.saved)}</span>`).join('');
+ if(pop)$('hearts').children[S.saved-1]?.firstChild.animate([{transform:'scale(.2)'},{transform:'scale(1.6)'},{transform:'none'}],{duration:500,easing:'ease-out'})}
+
+/* Up to two animals need help at once; the round's others wait their turn */
+function spawn(){if(scene!='play'||!S.queue.length||S.need.length>=2)return;const a=S.queue.shift();
+ let x=0;for(let k=0;k<60;k++){const c=170+R()*970;if(S.need.every(b=>Math.abs(b.x-c)>320)&&Math.abs(c-S.x)>150){x=c;break}}if(!x)x=170+R()*970;
+ const e=animalEl(a,'animal',1);e.style.transform=`translate(${x-65}px,${AT}px)`;$('animals').append(e);
+ const n={a,x,e,next:performance.now()+9000,cues:0};S.need.push(n);
+ e.querySelector('.pose').animate([{transform:'translateY(60px) scale(.3)',opacity:0},{transform:'translateY(-20px) scale(1.05)',opacity:1,offset:.7},{transform:'none'}],{duration:600,easing:'ease-out'});
+ n.waving=wave(e);e.querySelector('.bubble').animate([{transform:'translateY(0) rotate(-3deg)'},{transform:'translateY(-8px) rotate(3deg)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ e.querySelector('.mark').animate([{transform:'translateY(0)'},{transform:'translateY(18px)'}],{duration:420,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ e.querySelector('.glow').animate([{transform:'scale(.9)'},{transform:'scale(1.08)'}],{duration:600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ CRIES[a.cry]();talkSoon(`The ${a.n} needs help!`)}
+/* Every so often an animal still waiting cries out again: a sound, a hop, and sometimes its name */
+function cue(n){n.cues++;n.next=performance.now()+9000+R()*3000;CRIES[n.a.cry]();hopOnce(n.e.querySelector('.pose'),24,380);
+ if(n.cues%2==0&&S.state=='fly'&&performance.now()>talkEnd+3000)talk(`The ${n.a.n} needs help!`)}
+const nearest=()=>{let best=null,bd=NEAR;for(const n of S.need){const d=Math.abs(n.x-S.x);if(d<=bd){bd=d;best=n}}return best};
+
+function begin(){clear();quiet();scene='play';sceneAt=performance.now();show();
+ S={x:300,v:0,tl:0,face:1,lock:null,state:'fly',need:[],queue:[],saved:0,carry:null,prompts:0,near:null,lastIn:performance.now(),nags:0,rs:0,ptr:null,round:0};
+ $('animals').innerHTML='';$('friends').innerHTML='';H.cargo.hidden=true;H.cargo.innerHTML='';swayOff();lineNow(LREST);H.face.style.transform='scaleX(1)';
+ rotorOn();newRound(1)}
+function newRound(first){S.round++;S.saved=0;S.queue=ANIMALS.slice().sort(()=>R()-.5).slice(0,ROUND);hearts();S.state='fly';
+ if(!first){songN++;stopMusic()}startMusic();
+ say(first?'Fly!':'More animals!',first?'Fly the helicopter with the arrows. Find the animals that need help!':'More animals need help! Off we go!');
+ after(2500,spawn);after(7000,spawn)}
+
+/* OK (or Down): drop the rescue line */
+async function drop(){const now=performance.now();
+ if(S.state=='carry'){if(now>talkEnd)say('Fly to the shelter!');pointShelter();return}
+ if(S.state!='fly')return;
+ const n=nearest();S.state='drop';$('say').classList.remove('show');
+ if(!n){ /* Too far: the line goes down and comes back up, and a friendly hint */
+  sDrop();line(LGRAB+70,650,'ease-in');await wait(680);sMiss();line(LREST,550,'ease-out');await wait(560);S.state='fly';
+  const c=S.need.slice().sort((a,b)=>Math.abs(a.x-S.x)-Math.abs(b.x-S.x))[0];
+  say('Closer!',c?`Get a bit closer! The ${c.a.n} is ${c.x<S.x?'that way, to the left':'that way, to the right'}.`:'Get a bit closer!');return}
+ /* Close enough: slide right over the animal, lower the line, and it grabs on */
+ n.e.classList.remove('near');S.near=null;S.lock=n.x;await wait(300);
+ sDrop();line(LGRAB,800);await wait(820);
+ S.x=n.x;sGrab();n.waving.cancel();n.e.querySelector('.bubble').remove();n.e.querySelector('.mark').remove();n.e.querySelector('.glow').remove();
+ await new Promise(r=>{hopOnce(n.e.querySelector('.pose'),16,220);after(200,r)});
+ S.need=S.need.filter(x=>x!=n);n.e.remove();
+ const c=animalEl(n.a,'',0);c.style.cssText='position:absolute;inset:0';H.cargo.replaceChildren(c);H.cargo.hidden=false;wave(c,600);
+ sReel();line(LCARRY,1100);after(300,swayOn);await wait(1100);
+ S.carry=n.a;S.state='carry';S.lock=null;pointShelter();
+ say('Got it!',S.round==1&&S.saved<2?`You've got the ${n.a.n}! Now fly to the shelter!`:`Got the ${n.a.n}! Fly to the shelter!`)}
+/* The arrow over the landing pad, while you carry an animal */
+function pointShelter(){const e=$('shelterArrow');e.classList.add('on');e.getAnimations().forEach(a=>a.cancel());
+ e.animate([{transform:`translate(${PADX-55}px,520px)`},{transform:`translate(${PADX-55}px,550px)`}],{duration:450,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})}
+const shelterOff=()=>{const e=$('shelterArrow');e.classList.remove('on');setTimeout(()=>{if(!e.classList.contains('on'))e.getAnimations().forEach(a=>a.cancel())},400)};
+
+/* Over the shelter with an animal: lower it onto the pad, and it hops off to join the friends */
+async function deliver(){S.state='deliver';S.lock=PADX;shelterOff();await wait(450);
+ swayOff();sDrop();line(LGRAB,900);await wait(920);
+ const a=S.carry;S.carry=null;H.cargo.hidden=true;H.cargo.replaceChildren();
+ const[sx,sy]=SLOTS[S.saved%SLOTS.length];S.saved++;
+ const f=animalEl(a,'friend',0),T=(x,y,s=1)=>`translate(${x-48}px,${y-48}px) scale(${s})`;$('friends').append(f);
+ f.animate([{transform:T(PADX,GY,1.35)},{transform:T((PADX+sx)/2,Math.min(GY,sy)-120,1.1),offset:.5},{transform:T(sx,sy)}],{duration:700,easing:'ease-in-out'});f.style.transform=T(sx,sy);
+ wave(f,300).finished.catch(()=>{});setTimeout(()=>f.querySelector('.paw').getAnimations().forEach(x=>x.cancel()),2600);
+ sSave();sparkles(PADX,GY-20);after(700,()=>sparkles(sx,sy-40,8));hearts(1);
+ say('Hooray!',`You saved the ${a.n}! Hooray!`);
+ await wait(250);sReel();line(LREST,800);await wait(820);S.lock=null;
+ if(S.saved>=ROUND)return party();
+ S.state='fly';after(1500,spawn)}
+
+/* All five saved: a big party, then a new round with new animals */
+async function party(){S.state='party';sBig();confetti();after(1200,confetti);
+ say('Hooray!','You saved all the animals! Hooray! You are a super pilot!');
+ const fs=[...$('friends').children];
+ fs.forEach((f,i)=>f.firstElementChild.animate([{transform:'none'},{transform:'translateY(-36px)'},{transform:'none'}],{duration:500,iterations:8,delay:i*90,easing:'ease-out'}));
+ for(let i=0;i<4;i++)after(i*900,()=>sparkles(1300+R()*280,700+R()*120,10));
+ await wait(6000);
+ /* The friends go inside the shelter, ready for the next round */
+ fs.forEach((f,i)=>{const t=f.style.transform;f.animate([{transform:t,opacity:1},{transform:`translate(1450px,700px) scale(.3)`,opacity:0}],{duration:600,delay:i*120,easing:'ease-in',fill:'forwards'})});
+ sPop();await wait(1300);$('friends').innerHTML='';newRound(0)}
+
+/* ---- Every frame: steer, ease, tilt, and check what's below. Kept tiny. ---- */
+const hold={'-1':{on:0,t0:0,last:0,until:0},'1':{on:0,t0:0,last:0,until:0}};
+let padX=0; /* a browser game controller's stick */
+const holding=(d,t)=>{const h=hold[d];return(h.on&&t-h.last<700)||t<h.until}; /* a lost key-up times out */
+function steer(t){let d=(holding(1,t)?1:0)-(holding(-1,t)?1:0)||padX;
+ if(!d&&S.ptr!=null){if(Math.abs(S.ptr-S.x)<15)S.ptr=null;else d=Math.sign(S.ptr-S.x)}return d}
+let lastT=0;
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(scene!='play')return;
+ const d=steer(t);
+ if(S.lock!=null){S.v=0;S.x+=(S.lock-S.x)*(1-Math.exp(-dt*12))}
+ else{S.v+=(d*VMAX-S.v)*(1-Math.exp(-dt*(d?3.5:7)));if(!d&&Math.abs(S.v)<3)S.v=0;S.x+=S.v*dt;
+  if(S.x<XMIN){S.x=XMIN;S.v=0}else if(S.x>XMAX){S.x=XMAX;S.v=0}}
+ H.el.style.transform=`translate(${(S.x-130).toFixed(1)}px,${HY-85}px)`;
+ /* Nose dips the way it flies, and a carried animal swings back a little */
+ const tl=S.v/VMAX*10;if(Math.abs(tl-S.tl)>.08){S.tl=tl;H.tilt.style.transform=`rotate(${tl.toFixed(2)}deg)`;H.swing.style.transform=`rotate(${(tl*1.3).toFixed(2)}deg)`}
+ if(d&&d!=S.face&&S.lock==null){S.face=d;H.face.style.transform=`scaleX(${d})`}
+ if(t-S.rs>200){S.rs=t;rotorSpeed(Math.abs(S.v)/VMAX)}
+ if(S.state=='fly'){const n=nearest();if(n!=S.near){S.near?.e.classList.remove('near');S.near=n;if(n){n.e.classList.add('near');sTick();if(S.prompts<3){S.prompts++;say('Press OK!')}}}}
+ else if(S.state=='carry'&&S.x>=SHELTER)deliver()}
+requestAnimationFrame(frame);
+
+/* Cries for help, and a gentle reminder if nobody flies for a while */
+setInterval(()=>{if(scene!='play')return;const t=performance.now();
+ if(S.state=='fly')for(const n of S.need)if(t>n.next){cue(n);break}
+ if((S.state=='fly'||S.state=='carry')&&S.nags<3&&t-S.lastIn>15000&&t>talkEnd){S.nags++;S.lastIn=t;
+  if(S.state=='carry'){say('Fly to the shelter!','Fly right, to the shelter!');pointShelter()}
+  else if(S.need.length){const n=S.need[0];say('Fly!',`Use the arrows to fly to the ${n.a.n}. Then press OK!`)}}},500);
+
+/* ---- Screens ---- */
+function show(){const t=scene=='title';$('title').hidden=!t;$('hud').hidden=t;$('heli').hidden=t;$('animals').hidden=t;$('friends').hidden=t;$('fx').hidden=t;if(t)shelterOff()}
+function home(){clear();quiet();stopMusic();rotorOff();scene='title';sceneAt=performance.now();show();tfocus(0,0)}
+function tfocus(i,speak=1){tsel=i;$('play').classList.toggle('f',i==0);$('music').classList.toggle('f',i==1);if(speak){sTick();talk(i?(musicOn?'Music on':'Music off'):'Play')}}
+function musicLabel(){$('music').innerHTML=`<svg viewBox="0 0 40 40"><path d="M14 30V8l20-4v22" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="9" cy="30" r="6" fill="#ff8a00" stroke="${INK}" stroke-width="3"/><circle cx="29" cy="26" r="6" fill="#ff8a00" stroke="${INK}" stroke-width="3"/></svg>Music`;$('music').classList.toggle('off',!musicOn)}
+function toggleMusic(){musicOn=!musicOn;try{localStorage.hrMusic=musicOn?'1':'0'}catch{}musicLabel();sPop();talk(musicOn?'Music on':'Music off')}
+
+/* ---- Controls: the remote's arrows, OK and Back. Mouse and touch work too. ---- */
+const back=()=>{if(scene=='title')return false;home();return true};
+/* The TV app asks this when the remote's Back is pressed: false means leave the app */
+window.fdBack=back;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();rotorOff()}else if(scene=='play'){startMusic();rotorOn()}});
+const DIRK={ArrowLeft:-1,ArrowRight:1};
+/* One handler for keys and game controllers. Returns true if the key was used. */
+function press(k,rep){const okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace'||k=='GoBack',arrow=k.startsWith('Arrow');
+ if(!arrow&&!okk&&!bk)return false;document.activeElement?.blur();audio();
+ if(bk){if(!rep)back();return true}
+ /* Ignore OK just after the screen changes, so a double or eager press doesn't undo it */
+ if(okk&&performance.now()-sceneAt<400)return true;
+ if(scene=='title'){if(rep)return true;if(arrow)tfocus(1-tsel);else if(tsel)toggleMusic();else{sPop();begin()}}
+ else if(scene=='play'){S.lastIn=performance.now();S.nags=0;S.ptr=null;if((okk||k=='ArrowDown')&&!rep)drop()}
+ return true}
+/* Left and Right fly while held: the remote sends a key down, repeats, then a key up when let go */
+addEventListener('keydown',e=>{const d=DIRK[e.key];if(d){const h=hold[d],t=performance.now();if(!h.on){h.on=1;h.t0=t}h.last=t}if(press(e.key,e.repeat))e.preventDefault()});
+addEventListener('keyup',e=>{const d=DIRK[e.key];if(!d)return;const h=hold[d],t=performance.now();
+ if(h.on&&t-h.t0<160)h.until=h.t0+200; /* a quick tap still gives a little nudge */
+ h.on=0});
+addEventListener('blur',()=>{hold[1].on=hold[-1].on=0});
+/* Game controllers in a browser: stick and D-pad fly, bottom button is OK, square is Back.
+   (In the TV app, the app turns the controller into key presses instead, because the WebView
+   doesn't report gamepads.) */
+if(!TV&&navigator.getGamepads){let was=[],wasDir='';
+ const poll=()=>{const g=[...navigator.getGamepads()].find(Boolean);if(!g)return;const b=i=>g.buttons[i]?.pressed;
+  const x=b(14)?-1:b(15)?1:g.axes[0]||0,y=b(12)?-1:b(13)?1:g.axes[1]||0,m=Math.max(Math.abs(x),Math.abs(y));
+  const dir=m<(wasDir?.35:.55)?'':Math.abs(x)>Math.abs(y)?(x>0?'ArrowRight':'ArrowLeft'):(y>0?'ArrowDown':'ArrowUp');
+  padX=dir=='ArrowRight'?1:dir=='ArrowLeft'?-1:0;
+  if(dir!=wasDir){wasDir=dir;if(dir)press(dir,false)}
+  /* cross, circle, triangle and Start are OK; square is Back */
+  [[0,'Enter'],[1,'Enter'],[3,'Enter'],[9,'Enter'],[2,'Escape']].forEach(([i,k])=>{if(b(i)&&!was[i])press(k,false);was[i]=b(i)});
+  if(dir||g.buttons.some(x=>x.pressed))document.body.classList.add('pad')};
+ setInterval(poll,50)}
+$('play').onclick=()=>{audio();$('play').blur();tfocus(0,0);begin()};
+$('music').onclick=()=>{audio();$('music').blur();tfocus(1,0);toggleMusic()};
+$('back').onclick=e=>{e.stopPropagation();$('back').blur();back()};
+/* Touch or click: tap near the helicopter to drop the line, anywhere else to fly there */
+stage.addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest('#hud'))return;audio();
+ const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/scale,y=(e.clientY-r.top)/scale;S.lastIn=performance.now();
+ if(Math.abs(x-S.x)<130&&y<HY+120)return drop();
+ const n=S.need.find(n=>Math.abs(n.x-x)<80&&y>AT-80);if(n&&Math.abs(n.x-S.x)<=NEAR)return drop();
+ S.ptr=Math.max(XMIN,Math.min(XMAX,x))});
+
+/* ---- Start ---- */
+drawLand();
+$('play').innerHTML=`<svg viewBox="0 0 40 40"><path d="M12 6L34 20L12 34Z" fill="#2fc7a6" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>Play`;musicLabel();
+/* The title's helicopter carries a bunny, swaying under it */
+TH.el.style.transform='translate(670px,190px)';TH.rope.style.transform=`scaleY(${LCARRY/ROPE})`;TH.hook.style.transform=`translateY(${LCARRY}px)`;
+{const c=animalEl(ANIMALS[0],'',0);c.style.cssText='position:absolute;inset:0';TH.cargo.append(c);TH.cargo.hidden=false;wave(c,500);
+ TH.sway.animate([{transform:'rotate(-6deg)'},{transform:'rotate(6deg)'}],{duration:1500,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ TH.el.animate([{transform:'translate(640px,190px)'},{transform:'translate(700px,180px)'}],{duration:2600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})}
+home();
+/* Debugging and tests can peek at the game */
+window.hrState=()=>({scene,state:S.state,x:S.x,need:S.need?.map(n=>({n:n.a.n,x:n.x})),saved:S.saved,round:S.round,near:S.near?.a.n});
+}
+</script>
+</body></html>
