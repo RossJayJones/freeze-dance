@@ -31,7 +31,7 @@ svg{display:block;overflow:visible}
 .heli .dizzy{transform-origin:130px 133px}
 .heli .stars{position:absolute;left:150px;top:4px;width:0;height:0;opacity:0}
 .star{position:absolute;left:0;top:0;width:44px;height:44px;will-change:transform}.star svg{width:100%;height:100%}
-.heli .tilt{transform-origin:130px 95px}
+.heli .tilt{transform-origin:130px 95px;will-change:transform}
 .heli .squash{transform-origin:150px 140px}
 .heli .face{transition:transform .25s ease-in-out}
 .heli .body,.heli .tail,.heli .pilot,.heli .glint{position:absolute;inset:0}
@@ -41,7 +41,7 @@ svg{display:block;overflow:visible}
 .heli .trotor{position:absolute;left:-4px;top:36px;width:40px;height:40px;will-change:transform}
 .heli .speed{position:absolute;left:-140px;top:58px;width:170px;height:110px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
 .heli .smear{position:absolute;left:-190px;top:58px;width:240px;height:84px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
-.swing{position:absolute;left:130px;top:133px;width:0;height:0;transform-origin:0 0}
+.swing{position:absolute;left:130px;top:133px;width:0;height:0;transform-origin:0 0;will-change:transform}
 .sway{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 .rope{position:absolute;left:-4px;top:0;width:8px;height:700px;transform-origin:50% 0;transform:scaleY(0.023);background:linear-gradient(90deg,#2b1d16 0 2px,#c99a5b 2px 4px,#e6c487 4px 5px,#2b1d16 5px);will-change:transform}
 .hook{position:absolute;left:-22px;top:0;width:44px;height:36px;will-change:transform;transform:translateY(16px)}
@@ -183,7 +183,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.AndroidTV?.ready
  <div id="hud" hidden><button id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fbf0d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg><svg class="pk" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="#e25aa8" stroke-width="3.5"/></svg></button><div id="hearts" aria-label="Animals saved"></div></div>
  <div id="heli" class="sprite heli" hidden></div>
  <h2 id="say" class="out" aria-live="polite"></h2>
- <div id="fade"></div>
+ <div id="fade" hidden></div>
 
  <section id="title">
   <h1 class="out">Helicopter rescue</h1>
@@ -867,7 +867,7 @@ const THEMES={
    lights(pts,X.dim,X.groups);
    return f+CABIN(1)+X.dim.splice(0).join('')+PAD()},
   amb(rng,L,X){L.push(snowLayer(rng,300,22,2.4,3.8,.9,11000,20),snowLayer(rng,260,26,1.6,2.4,.75,16000,14),...smoke());
-   X.groups.forEach((g,i)=>{const e=ambEl(0,330,1600,420,`<svg viewBox="0 330 1600 420">${g}</svg>`);L.push(e);
+   X.groups.forEach((g,i)=>{const e=ambEl(0,500,1600,180,`<svg viewBox="0 500 1600 180">${g}</svg>`);L.push(e);
     e.animate([{opacity:1},{opacity:.12}],{duration:700+i*190,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-i*450})})},
   land2:()=>sCrunch(),tick:()=>sSleighFar(),save:()=>sleigh(.25,1.4),party:()=>sJolly()}};
 const Q=new URLSearchParams(location.search),month=+Q.get('month')||new Date().getMonth()+1;
@@ -898,7 +898,7 @@ function applyTheme(k){const th=THEMES[k],rng=(()=>{let a=7;return()=>(a=(a*1680
  th.key=k;th.plays=(th.plays??-1)+1;T=th;
  /* the title's helicopter carries this theme's first animal */
  (TH.cargo.getAnimations?.({subtree:true})||[]).forEach(a=>a.cancel());
- const c=animalEl(ANIMAL[th.animals[0]],'',0);c.style.cssText='position:absolute;inset:0';TH.cargo.replaceChildren(c);TH.cargo.hidden=false;wave(c,500)}
+ const c=animalEl(ANIMAL[th.animals[0]],'',0);c.style.cssText='position:absolute;inset:0';TH.cargo.replaceChildren(c);TH.cargo.hidden=false;wave(c,500);if(scene!='title')titleAnims()}
 
 /* ---- Speech: in the TV app the page has no speechSynthesis, so the app lends its own voice ---- */
 const TV=window.AndroidTV;
@@ -957,7 +957,7 @@ function spawn(){if(scene!='play'||!S.queue.length||S.need.length>=2)return;cons
  n.waving=wave(e);e.querySelector('.bubble').animate([{transform:'translateY(0) rotate(-3deg)'},{transform:'translateY(-8px) rotate(3deg)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
  e.querySelector('.mark').animate([{transform:'translateY(0)'},{transform:'translateY(18px)'}],{duration:420,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
  e.querySelector('.glow').animate([{transform:'scale(.9)'},{transform:'scale(1.08)'}],{duration:600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
- CRIES[a.cry]();talkSoon(`The ${a.n} needs help!`)}
+ CRIES[a.cry]();talkSoon(`The ${a.n} needs help!`);wake()}
 /* Every so often an animal still waiting cries out again: a sound, a hop, and sometimes its name */
 function cue(n){n.cues++;n.next=performance.now()+9000+R()*3000;CRIES[n.a.cry]();hopOnce(n.e.querySelector('.pose'),24,380);
  if(n.cues%2==0&&S.state=='fly'&&performance.now()>talkEnd+3000)talk(`The ${n.a.n} needs help!`)}
@@ -966,7 +966,7 @@ const nearest=()=>{let best=null,bd=NEAR;for(const n of S.need){const d=Math.abs
 function begin(){clear();quiet();scene='play';sceneAt=performance.now();show();
  S={x:300,y:HY,v:0,vy:0,pty:null,hz:null,warn:null,hzNext:0,hzLast:'',seen:{},dizzy:0,hits:0,dodges:0,tl:0,face:1,lock:null,state:'fly',need:[],queue:[],saved:0,carry:null,prompts:0,near:null,lastIn:performance.now(),nags:0,rs:0,ptr:null,round:0,pd:0,lv:0,fast:0,zipAt:0,hzN:0,rareSeen:0,ambNext:performance.now()+20000};H.speed.style.opacity=0;
  $('animals').innerHTML='';$('friends').innerHTML='';$('hazards').innerHTML='';H.stars.replaceChildren();H.cargo.hidden=true;H.cargo.innerHTML='';swayOff();lineNow(LREST);H.face.style.transform='scaleX(1)';
- rotorOn();newRound(1)}
+ rotorOn();newRound(1);wake()}
 function newRound(first){S.round++;S.saved=0;S.hzN=0;S.rareSeen=0;S.queue=T.animals.map(k=>ANIMAL[k]).sort(()=>R()-.5).slice(0,ROUND);hearts();S.state='fly';
  if(!first)stopMusic();startMusic();
  say(first?'Fly!':'More animals!',first?'Fly the helicopter with the arrows: left and right, up and down. Find the animals that need help!':'More animals need help! Off we go!');
@@ -978,11 +978,11 @@ async function drop(){const now=performance.now();
  if(S.state!='fly')return;
  const n=nearest();S.state='drop';$('say').classList.remove('show');
  if(!n){ /* Too far: the line goes down and comes back up, and a friendly hint */
-  dip(-6);sDrop();line(lg()+70,650,'ease-in');await wait(680);sMiss();line(LREST,550,'ease-out');await wait(560);S.state='fly';
+  dip(-6);sDrop();line(lg()+70,650,'ease-in');await wait(680);sMiss();line(LREST,550,'ease-out');await wait(560);S.state='fly';wake();
   const c=S.need.slice().sort((a,b)=>Math.abs(a.x-S.x)-Math.abs(b.x-S.x))[0];
   say('Closer!',c?`Get a bit closer! The ${c.a.n} is ${c.x<S.x?'that way, to the left':'that way, to the right'}.`:'Get a bit closer!');return}
  /* Close enough: slide right over the animal, lower the line, and it grabs on */
- n.e.classList.remove('near');S.near=null;S.lock=n.x;await wait(300);
+ n.e.classList.remove('near');S.near=null;S.lock=n.x;wake();await wait(300);
  dip(-6);sDrop();line(lg(),800,'cubic-bezier(.3,1.25,.55,1)');await wait(820);
  S.x=n.x;sGrab();hookBounce();n.e.classList.add('happy');n.waving.cancel();n.e.querySelector('.bubble').remove();n.e.querySelector('.mark').remove();n.e.querySelector('.glow').remove();
  await new Promise(r=>{n.e.querySelector('.pose').animate([{transform:'none'},{transform:'scale(1.22,.78)',offset:.35},{transform:'translateY(-18px) scale(.82,1.22)'}],{duration:220,easing:'ease-out',fill:'forwards'});puffs(n.x,GY+60,4,.8);T.land2?.();after(200,r)});
@@ -990,7 +990,7 @@ async function drop(){const now=performance.now();
  const c=animalEl(n.a,'',0);c.style.cssText='position:absolute;inset:0';H.cargo.replaceChildren(c);H.cargo.hidden=false;wave(c,600);
  {const p=c.querySelector('.pose');p.style.transformOrigin='50% 5%';p.animate([{transform:'scale(.8,1.25)'},{transform:'scale(1.12,.9)',offset:.45},{transform:'none'}],{duration:500,easing:'ease-out'})}dip(9);
  sReel();line(LCARRY,1100,'cubic-bezier(.3,1.3,.5,1)');after(300,swayOn);await wait(1100);
- S.carry=n.a;S.state='carry';S.lock=null;pointShelter();
+ S.carry=n.a;S.state='carry';S.lock=null;wake();pointShelter();
  say('Got it!',S.round==1&&S.saved<2?`You've got the ${n.a.n}! Now fly to the shelter!`:`Got the ${n.a.n}! Fly to the shelter!`)}
 /* The arrow over the landing pad, while you carry an animal */
 function pointShelter(){const e=$('shelterArrow');e.classList.add('on');e.getAnimations().forEach(a=>a.cancel());
@@ -1079,7 +1079,7 @@ function hzEnter(w){warnOff();if(scene!='play'||!flying()){S.hzNext=performance.
   return{transform:`translate(${(x-h.W/2).toFixed(1)}px,${(y-h.H/2).toFixed(1)}px) rotate(${a.toFixed(1)}deg)`}});
  e.style.transform=kf[0].transform;$('hazards').append(e);
  const z=S.hz={...w,h,e,dur,at,anim:e.animate(kf,{duration:dur}),hit:0,passed:0,snd:performance.now()+1500};
- z.anim.onfinish=()=>hzEnd(z);h.sound();h.enter?.(z)}
+ z.anim.onfinish=()=>hzEnd(z);h.sound();h.enter?.(z);wake()}
 function hzEnd(z){z.e.remove();if(S.hz==z){S.hz=null;S.hzNext=performance.now()+4000+R()*3000}}
 /* Clear the sky, for the party at the end of a round */
 function hzClear(){warnOff();const z=S.hz;if(!z)return;S.hz=null;S.hzNext=performance.now()+8000;z.e.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'});setTimeout(()=>z.e.remove(),450)}
@@ -1129,7 +1129,7 @@ async function deliver(){S.state='deliver';S.lock=PADX;shelterOff();await wait(4
  say('Hooray!',`You saved the ${a.n}! Hooray!`);
  await wait(250);sReel();line(LREST,800,'cubic-bezier(.3,1.3,.5,1)');await wait(820);S.lock=null;
  if(S.saved>=ROUND)return party();
- S.state='fly';after(1500,spawn)}
+ S.state='fly';wake();after(1500,spawn)}
 
 /* All five saved: a big party, then a new round with new animals */
 async function party(){S.state='party';hzClear();T.party?T.party():sBig();confetti();after(1200,confetti);
@@ -1142,9 +1142,9 @@ async function party(){S.state='party';hzClear();T.party?T.party():sBig();confet
  fs.forEach((f,i)=>{const t=f.style.transform;f.animate([{transform:t,opacity:1},{transform:`translate(1450px,700px) scale(.3)`,opacity:0}],{duration:600,delay:i*120,easing:'ease-in',fill:'forwards'})});
  sPop();after(500,()=>puffs(1498,756,4,.9));await wait(800);
  /* a quick fade, and the next scene is up */
- const fd=$('fade'),f1=fd.animate([{opacity:0},{opacity:1}],{duration:300,fill:'forwards'});await wait(320);
+ const fd=$('fade');fd.hidden=false;const f1=fd.animate([{opacity:0},{opacity:1}],{duration:300,fill:'forwards'});await wait(320);
  $('friends').innerHTML='';themeN=(themeN+1)%ORDER.length;applyTheme(ORDER[themeN]);
- const f2=fd.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'});after(500,()=>{f1.cancel();f2.cancel()});await wait(180);newRound(0)}
+ const f2=fd.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'});after(500,()=>{f1.cancel();f2.cancel();fd.hidden=true});await wait(180);newRound(0)}
 
 /* ---- Every frame: steer, ease, tilt, and check what's below. Kept tiny. ---- */
 const DIRK={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'},hold={};for(const k of'LRUD')hold[k]={on:0,t0:0,last:0,until:0};
@@ -1154,8 +1154,12 @@ function steer(t){let dx=(holding('R',t)?1:0)-(holding('L',t)?1:0)||padX,dy=(hol
  if(!dx&&S.ptr!=null){if(Math.abs(S.ptr-S.x)<15)S.ptr=null;else dx=Math.sign(S.ptr-S.x)}
  if(!dy&&S.pty!=null){if(Math.abs(S.pty-S.y)<12)S.pty=null;else dy=Math.sign(S.pty-S.y)}
  return[dx,dy]}
-let lastT=0;
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(scene!='play')return;
+/* The loop only runs while something moves. Every frame it runs, the browser also has to restyle every
+   looping animation on the page, which the TV can't afford when nothing is happening; asleep, those
+   animations run on the compositor alone. Keys, hazards, new animals and the half-second tick wake it. */
+let lastT=0,looping=0;
+const wake=()=>{if(looping)return;looping=1;lastT=0;requestAnimationFrame(frame)};
+function frame(t){const dt=lastT?Math.min(.05,(t-lastT)/1000):0;lastT=t;if(scene!='play'){looping=0;return}
  let[d,dy]=steer(t);const dz=t<S.dizzy;if(dz)d=dy=0; /* bumped: the controls go loose for a moment */
  if(S.lock!=null){S.v=0;S.x+=(S.lock-S.x)*(1-Math.exp(-dt*12))}
  else{S.v+=(d*VMAX-S.v)*(1-Math.exp(-dt*(d?3.5:dz?1.6:7)));if(!d&&Math.abs(S.v)<3)S.v=0;S.x+=S.v*dt;
@@ -1175,11 +1179,11 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1
  if(sp>.75&&!S.fast&&t-S.zipAt>1200){S.fast=1;S.zipAt=t;zip()}else if(sp<.4)S.fast=0;
  if(S.state=='fly'){const n=nearest();if(n!=S.near){S.near?.e.classList.remove('near');S.near=n;if(n){n.e.classList.add('near');sTick();if(S.prompts<3){S.prompts++;say('Press OK!')}}}}
  else if(S.state=='carry'&&S.x>=SHELTER&&!dz)deliver();
- hzFrame(t)}
-requestAnimationFrame(frame);
+ hzFrame(t);
+ if(d||dy||dz||S.v||S.vy||S.lock!=null||S.hz||S.ptr!=null||S.pty!=null)requestAnimationFrame(frame);else looping=0}
 
 /* Cries for help, and a gentle reminder if nobody flies for a while */
-setInterval(()=>{if(scene!='play')return;const t=performance.now();
+setInterval(()=>{if(scene!='play')return;const t=performance.now();wake();
  hzTick(t);
  /* now and then, a sound of the place */
  if(t>S.ambNext){S.ambNext=t+16000+R()*12000;if(t>talkEnd&&flying())T.tick?.()}
@@ -1189,8 +1193,10 @@ setInterval(()=>{if(scene!='play')return;const t=performance.now();
   else if(S.need.length){const n=S.need[0];say('Fly!',`Use the arrows to fly to the ${n.a.n}. Then press OK!`)}}},500);
 
 /* ---- Screens ---- */
-function show(){const t=scene=='title';$('title').hidden=!t;$('hud').hidden=t;$('heli').hidden=t;$('animals').hidden=t;$('friends').hidden=t;$('hazards').hidden=t;$('fx').hidden=t;if(t)shelterOff()}
-function home(){clear();quiet();stopMusic();rotorOff();$('fade').getAnimations().forEach(a=>a.cancel());S.hz=S.warn=null;$('hazards').innerHTML='';scene='title';sceneAt=performance.now();show();tfocus(0,0)}
+/* The title's helicopter keeps still while it's out of sight, so its loops cost nothing during play */
+const titleAnims=()=>$('theli').getAnimations({subtree:true}).forEach(a=>scene=='title'?a.play():a.pause());
+function show(){const t=scene=='title';titleAnims();$('title').hidden=!t;$('hud').hidden=t;$('heli').hidden=t;$('animals').hidden=t;$('friends').hidden=t;$('hazards').hidden=t;$('fx').hidden=t;if(t)shelterOff()}
+function home(){clear();quiet();stopMusic();rotorOff();$('fade').getAnimations().forEach(a=>a.cancel());$('fade').hidden=true;S.hz=S.warn=null;$('hazards').innerHTML='';scene='title';sceneAt=performance.now();show();tfocus(0,0)}
 function tfocus(i,speak=1){tsel=i;$('play').classList.toggle('f',i==0);$('music').classList.toggle('f',i==1);if(speak){sTick();talk(i?(musicOn?'Music on':'Music off'):'Play')}}
 function musicLabel(){$('music').innerHTML=`<svg viewBox="0 0 40 40"><path d="M14 30V8l20-4v22" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="9" cy="30" r="6" fill="#e8b33a" stroke="${INK}" stroke-width="3"/><circle cx="29" cy="26" r="6" fill="#e8b33a" stroke="${INK}" stroke-width="3"/></svg>Music`;$('music').classList.toggle('off',!musicOn)}
 function toggleMusic(){musicOn=!musicOn;try{localStorage.hrMusic=musicOn?'1':'0'}catch{}musicLabel();sPop();talk(musicOn?'Music on':'Music off')}
@@ -1213,7 +1219,7 @@ function press(k,rep){const okk=k=='Enter'||k==' ',bk=k=='Escape'||k=='Backspace
  else if(scene=='play'){S.lastIn=performance.now();S.nags=0;S.ptr=null;if(okk&&!rep)drop()}
  return true}
 /* The arrows fly while held: the remote sends a key down, repeats, then a key up when let go */
-addEventListener('keydown',e=>{const d=DIRK[e.key];if(d){const h=hold[d],t=performance.now();if(!h.on){h.on=1;h.t0=t}h.last=t}if(press(e.key,e.repeat))e.preventDefault()});
+addEventListener('keydown',e=>{wake();const d=DIRK[e.key];if(d){const h=hold[d],t=performance.now();if(!h.on){h.on=1;h.t0=t}h.last=t}if(press(e.key,e.repeat))e.preventDefault()});
 addEventListener('keyup',e=>{const d=DIRK[e.key];if(!d)return;const h=hold[d],t=performance.now();
  if(h.on&&t-h.t0<160)h.until=h.t0+200; /* a quick tap still gives a little nudge */
  h.on=0});
@@ -1225,7 +1231,7 @@ if(!TV&&navigator.getGamepads){let was=[],wasDir='';
  const poll=()=>{const g=[...navigator.getGamepads()].find(Boolean);if(!g)return;const b=i=>g.buttons[i]?.pressed;
   const x=b(14)?-1:b(15)?1:g.axes[0]||0,y=b(12)?-1:b(13)?1:g.axes[1]||0,m=Math.max(Math.abs(x),Math.abs(y));
   const dir=m<(wasDir?.35:.55)?'':Math.abs(x)>Math.abs(y)?(x>0?'ArrowRight':'ArrowLeft'):(y>0?'ArrowDown':'ArrowUp');
-  padX=Math.abs(x)>.45?Math.sign(x):0;padY=Math.abs(y)>.45?Math.sign(y):0;
+  padX=Math.abs(x)>.45?Math.sign(x):0;padY=Math.abs(y)>.45?Math.sign(y):0;if(padX||padY)wake();
   if(dir!=wasDir){wasDir=dir;if(dir)press(dir,false)}
   /* cross, circle, triangle and Start are OK; square is Back */
   [[0,'Enter'],[1,'Enter'],[3,'Enter'],[9,'Enter'],[2,'Escape']].forEach(([i,k])=>{if(b(i)&&!was[i])press(k,false);was[i]=b(i)});
@@ -1235,7 +1241,7 @@ $('play').onclick=()=>{audio();$('play').blur();tfocus(0,0);begin()};
 $('music').onclick=()=>{audio();$('music').blur();tfocus(1,0);toggleMusic()};
 $('back').onclick=e=>{e.stopPropagation();$('back').blur();back()};
 /* Touch or click: tap near the helicopter to drop the line, anywhere else to fly there */
-stage.addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest('#hud'))return;audio();
+stage.addEventListener('pointerdown',e=>{if(scene!='play'||e.target.closest('#hud'))return;audio();wake();
  const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/scale,y=(e.clientY-r.top)/scale;S.lastIn=performance.now();
  if(Math.abs(x-S.x)<130&&Math.abs(y-S.y)<100)return drop();
  const n=S.need.find(n=>Math.abs(n.x-x)<80&&y>AT-80);if(n&&Math.abs(n.x-S.x)<=NEAR)return drop();
