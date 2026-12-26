@@ -1,6 +1,7 @@
 # Pirate Treasure voyages
 
 How to edit (it's fine on a phone, on github.com):
+- "## Sea:" and a name starts a sea on the sea chart. Every voyage below it is in that sea, until the next "## Sea:".
 - Each voyage starts with "## Voyage:" and a name.
 - "Islands:" lists what's on the sea, split by commas. The game always adds the X on its hill.
 - Each clue is a line starting with "- ": the sentence, then → (or ->), then the island it leads to.
@@ -15,6 +16,8 @@ the, is, was, has, and, are
 
 ## Words
 pot, cup, bag, box, pig, dog, cat, hen, crab, frog, tub, mud, hut, rock, hill, sand, in, on, it, not, big, X
+
+## Sea: Pig Bay
 
 ## Voyage: Pig in the tub
 Islands: pig in tub, cat on hut, frog on rock, dog in mud, hen, crab
@@ -44,6 +47,8 @@ Islands: frog on rock, frog, hen on hut, hen, crab, pig in tub
 - The pot is on the hen. It is on the hut. → hen on hut
 - The bag is on the crab. → crab
 - The box is on the hill! → X
+
+## Sea: Mud Sea
 
 ## Voyage: Pig in the mud
 Tune: Treasure Hop

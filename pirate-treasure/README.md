@@ -11,8 +11,20 @@ praise, and what's on an island the ship stops at by mistake.
 
 It's drawn in the same classic cartoon style as Helicopter rescue.
 
-- **Title screen**: a big **Play** button and a small gear for grown-ups.
-  The arrows move between them, OK presses. "Press OK to sail!" is spoken.
+- **Title screen**: a big **Play** button, a **My ship** button under it,
+  a small gear for grown-ups, and the coins he has, top right. The arrows
+  move between them, OK presses. "Press OK to sail!" is spoken. Play opens
+  the sea chart with the next island already picked, so OK, OK sets off.
+- **The sea chart**: an old parchment map with every voyage as an island,
+  grouped into seas (Pig Bay, Mud Sea), each with its name on top. A dotted
+  line joins the islands in order. Each island shows a little picture of
+  its voyage's first island, and gets a red flag once that voyage is
+  finished. The next one (the first unfinished one after the voyage played
+  last) has a dashed gold ring and a star, and his ship waits beside it.
+  The arrows move a big gold ring and a bouncing arrow to the nearest island
+  that way; the voyage's number and name show along the bottom, and the
+  sea's name is spoken when the ring crosses into another sea. OK sails
+  that voyage, finished or not: nothing is locked.
 - **Sailing**: the arrows sail the ship one square at a time; hold an arrow
   to keep going. The ship turns to face where it's going, bumps gently off
   land, and steers round an island if one side step gets past it.
@@ -35,8 +47,34 @@ It's drawn in the same classic cartoon style as Helicopter rescue.
   island!"), and then the clue unrolls. So the child can't head straight
   for the X, and can't guess which cloud it's under.
 - **The X**: the chest opens, stars burst, "You found the treasure!", and
-  the next voyage starts. After the last voyage it goes back to the first.
-  The game remembers which voyage is next.
+  then the sea chart opens. A flag pops up on the island just finished
+  ("Hooray! A flag for your island!"), the ship sails along the dotted line
+  to the next one, and "Press OK to sail to the next island!" is spoken.
+  When every voyage is finished, the next one is simply the one after.
+- **Coins**: 1 for each treasure found on the way, 5 for the chest at the
+  X, and 1 for each different word he asks the parrot about (2 a clue at
+  most, so pressing OK over and over doesn't pay). Replays earn coins too.
+  A coin pops up and flies to a little purse at the top left, with a soft
+  chime; the purse fades away again after a few seconds. Coins only go down
+  when he spends them.
+- **My ship**: a big picture of his ship and three rows to shop from:
+  sails, flags (at the bow) and hull paint. Up and Down pick a row (its name
+  is spoken), Left and Right an item; the big ship tries on the one in
+  focus, and its name and price are spoken. OK buys it if he has the coins
+  (then it's his for good), or puts on one he already has; if he hasn't
+  enough, it says how many it needs, kindly. A tick marks what's on the
+  ship; a coin and a number mark what's for sale. His look is used on the
+  sea, the chart and the title.
+
+  | Sails | Flags | Paint |
+  | --- | --- | --- |
+  | Star sail (free) | Little flag (free) | Red (free) |
+  | Red stripes 8 | Heart flag 5 | Blue 8 |
+  | Sun sail 10 | Star flag 6 | Green 8 |
+  | Blue sail 12 | Check flag 8 | Purple 10 |
+  | Green stripes 12 | Rainbow flag 10 | Gold 15 |
+  | Rainbow sail 20 | | |
+
 - **Sharks, the croc and the kraken**: they're grumpy but harmless. Bumping
   one makes a splash and nudges the ship back a square, and the game says
   "Whoa! Watch out for the shark!". Nothing is ever lost. They never sit
@@ -48,9 +86,10 @@ It's drawn in the same classic cartoon style as Helicopter rescue.
   kraken.
 - **Music**: three sea shanties (Jolly Parrot, Sleepy Lagoon, Treasure Hop)
   take turns by voyage, unless a voyage names one. It dips while the game
-  talks, and is off on the title and grown-ups' screens.
-- **Back**: leaves word help first, then goes from a voyage or the grown-ups'
-  screen to the title. On the title it leaves the app.
+  talks, and is off on the title, chart, ship and grown-ups' screens.
+- **Back**: leaves word help first, then goes up a screen: from a voyage to
+  the sea chart, and from the chart, My ship or the grown-ups' screen to the
+  title. On the title it leaves the app.
 - A game controller works too: the stick or D-pad sails, ✕/A, ○/B and Start
   are OK, and □/X is Back (○ isn't Back because it was too easy to hit by
   mistake).
@@ -69,7 +108,9 @@ It's drawn in the same classic cartoon style as Helicopter rescue.
 Press the gear on the title screen. Left and Right switch columns, Up and
 Down move, OK chooses, Back returns to the title.
 
-- **Voyages**: every voyage that can be played, with its first clue. OK
+- How many voyages are finished, and how many coins he has.
+- **Voyages**: every voyage that can be played, under its sea, with its
+  first clue, a ✓ when it's finished and "next up" on the next one. OK
   starts that voyage.
 - Where the levels came from (GitHub, the saved copy of the GitHub file, or
   the file built into the app) and when they were fetched.
@@ -78,6 +119,26 @@ Down move, OK chooses, Back returns to the title.
 - **Check for new levels**: fetch the file from GitHub now.
 - **Music**: Off, Quiet or Normal.
 - **Sharks**: Fin (the default: just a fin cutting through the water) or Top-down (the whole shark under the water).
+- **Start again**: clears finished voyages, coins and everything bought
+  for the ship. It needs two presses: the first turns the row red and asks
+  "Sure? Press OK again"; the second (not straight after, and within 8
+  seconds) clears. Moving away cancels. Settings and levels stay.
+
+### What the game remembers
+
+All in the TV's local storage, for one player:
+
+| Key | What |
+| --- | --- |
+| `pt.done` | finished voyages, by name (a JSON list), so editing levels.md doesn't mix them up |
+| `pt.coins` | coins to spend |
+| `pt.owned` | ship items bought, as `sail:stripes`, `flag:heart`, `hull:blue` (a JSON list) |
+| `pt.look` | what the ship has on: `{"sail":…,"flag":…,"hull":…}` |
+| `pt.voyage`, `pt.voyageTitle` | the voyage played last |
+| `pt.music`, `pt.shark` | settings |
+| `pt.levels`, `pt.levelsAt` | the last good copy of levels.md from GitHub |
+
+Renaming a voyage in levels.md makes it count as not finished.
 
 ## Adding words and voyages
 
@@ -107,6 +168,8 @@ the, is, was, has, and, are
 ## Words
 pot, cup, bag, box, pig, dog, cat, hen, crab, frog, tub, mud, hut, rock, hill, sand, in, on, it, not, big, X
 
+## Sea: Pig Bay
+
 ## Voyage: Pig in the tub
 Tune: Jolly Parrot
 Hazards: shark, croc
@@ -122,6 +185,12 @@ Islands: pig in tub, cat on hut, frog on rock, dog in mud, hen, crab
 - **Words** are the words the child can read. Every word in a clue must be
   in one of the two lists (capitals don't matter, numbers are allowed). Add
   a word here when the child learns it.
+- **## Sea:** starts a sea on the sea chart, followed by its name (up to
+  18 letters; it's shown and spoken, so any words are fine). Every voyage
+  below it is in that sea, until the next `## Sea:`. Voyages above the
+  first one go in a sea called "Open Sea". Naming a sea twice puts its
+  voyages together. Seas are only areas of the chart; none is locked.
+  (Older copies of the app skip these lines, so they're safe to add.)
 - **## Voyage:** starts a voyage, followed by its name. Names must be
   different. The game lays out the islands itself, the same way every time
   for the same name, so renaming a voyage rearranges its sea.

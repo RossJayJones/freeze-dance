@@ -17,4 +17,6 @@ export async function playVoyage(b,shots={}){const s0=await b.ev('ptState()'),v0
   if(shots.clue&&c==0)await b.shot(shots.clue);
   const steps=await sailTo(b);console.log(' clue',c,'reached in',steps,'moves')}
  if(shots.end){await sleep(2600);await b.shot(shots.end)}
+ /* after the chest: the sea chart, where the ship sails on to the next island; OK sets off */
+ await waitFor(b,`ptState().scr=='chart'&&!ptState().chart.sailing`);await sleep(300);await b.key('Enter');
  await waitFor(b,`ptState().voyage==${(v0+1)%n}&&ptState().clue==0`)}

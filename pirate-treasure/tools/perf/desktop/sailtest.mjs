@@ -29,6 +29,6 @@ const hz=await b.ev(`(()=>{const s=ptState();return s.sharks[0]})()`);console.lo
 if(hz){const ok=await b.ev(`(()=>{const s=ptState(),h=${JSON.stringify(hz)},B=new Set(s.blocked);for(const[a,c,k]of[[-1,0,'ArrowRight'],[1,0,'ArrowLeft'],[0,-1,'ArrowDown'],[0,1,'ArrowUp']]){const p=[h[0]+a,h[1]+c];if(p[0]>=0&&p[1]>=0&&!B.has(p+'')&&!s.hazards.some(x=>x+''==p+'')){ptTest.go(p[0],p[1]);return k}}})()`);
  await b.ev(`__k('${ok}')`);await sleep(60);await b.ev(`__k('${ok}','keyup')`);await sleep(900);s=await b.ev('ptState()');console.log('HAZARD hit: ship now',s.x,s.y,'moving',s.moving)}
 // 7 full play of voyage
-await b.ev(`(()=>{fdBack();return 1})()`);await sleep(600);await b.ev(`ptTest.setup(0)`);await b.ev('fdBack()');await sleep(600);await b.key('Enter');await sleep(1000);
+await b.ev(`(()=>{fdBack();return 1})()`);await sleep(1200);await b.ev(`ptTest.start(0)`);await sleep(1000);
 await playVoyage(b);console.log('voyage played OK');
 console.log(b.logs.join('\n')||'no errors');b.close();process.exit(0)

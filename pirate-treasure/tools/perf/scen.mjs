@@ -5,8 +5,8 @@ const t=await connect();const ev=t.ev;
 await ev(`window.__k=(k,type='keydown',rep=false)=>dispatchEvent(new KeyboardEvent(type,{key:k,repeat:rep,bubbles:true}));
 window.__hold=(k,ms)=>new Promise(r=>{__k(k);let n=0;const iv=setInterval(()=>__k(k,'keydown',true),50);setTimeout(()=>{clearInterval(iv);__k(k,'keyup');r()},ms)});1`);
 const st=()=>ev('ptState()');
-async function toTitle(){const s=await st();if(s.scr!='title'){await ev('fdBack()');await sleep(800)}}
-async function startVoy(k){await toTitle();await ev(`ptTest.setup(${k})`);await ev('fdBack()');await sleep(600);await ev(`__k('Enter')`);await sleep(5200);}
+async function toTitle(){for(let n=0;n<3&&(await st()).scr!='title';n++){await ev('fdBack()');await sleep(1100)}}
+async function startVoy(k){await toTitle();await ev(`ptTest.start(${k})`);await sleep(5200);}
 /* a free sea square next to island n */
 const nextTo=`(n=>{const s=ptState(),b=new Set(s.blocked),hz=new Set(s.hazards.map(x=>x+''));const [C,R]=s.grid;for(const[i,j]of s.islands[n].t)for(const[a,c]of[[0,1],[0,-1],[1,0],[-1,0]]){const p=[i+a,j+c];if(p[0]>=0&&p[1]>=0&&p[0]<C&&p[1]<R&&!b.has(p+'')&&!hz.has(p+''))return p}})`;
 const SC={
