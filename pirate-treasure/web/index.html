@@ -81,6 +81,8 @@ svg{display:block;overflow:visible}
 .pi.ok{background:#3e6b4a;font:400 28px/1.3 Andika,system-ui,sans-serif}
 .pi.f{background:#fbf0d6;color:#2b1d16;border-color:#e8b33a;box-shadow:0 0 0 7px rgba(232,179,58,.55)}
 .pi.f .now{color:#cf4a2f}
+/* while the title or the grown-ups' screen covers the sea, the sea isn't drawn at all: on the TV every layer under them still costs */
+#stage.menu>:not(.scr):not(#curtain){display:none}
 #curtain{position:absolute;inset:0;z-index:5000;background:#5a9da0;opacity:0;pointer-events:none}
 </style></head>
 <body>
@@ -383,7 +385,7 @@ const sprite=(a,x,y,z,k=1,par=scene)=>{if(typeof a=='string')a=ART[a]();k*=SC;co
  e.style.cssText=`width:${f1(vw*k)}px;height:${f1(vh*k)}px;z-index:${z};transform:translate(${f1(x+vx*k)}px,${f1(y+vy*k)}px)`;
  e.innerHTML=`<svg viewBox="${a.vb}">${a.s}</svg>`;par.appendChild(e);return e};
 const zRow=gy=>10+2*Math.floor(gy);
-let xs=null;   /* the X on the hill, which pulses */
+let xs=null,xPulse=null;   /* the X on the hill, which pulses */
 
 /* little life in the scenes: bubbles rise from a bath, mud blips in a puddle */
 const bub=(x,y,r,d,dl,c,z)=>{const e=document.createElement('div');e.className='sprite mover';e.style.cssText=`width:${2*r+4}px;height:${2*r+4}px;z-index:${z};transform:translate(${f1(x-r-2)}px,${f1(y-r-2)}px)`;
@@ -433,14 +435,18 @@ function glints(){const water=[];for(let i=0;i<COLS;i++)for(let j=0;j<ROWS;j++){
  for(let n=0;n<Math.round(COLS*ROWS/6)&&water.length;n++){const[i,j]=water.splice((rnd()*water.length)|0,1)[0],x=px(i+.25+rnd()*.5),y=py(j+.25+rnd()*.5),e=document.createElement('div');e.className='sprite';
   e.style.cssText=`width:36px;height:15px;z-index:5;transform:translate(${f1(x-18)}px,${f1(y-7)}px)`;
   e.innerHTML='<svg viewBox="0 0 44 18"><path d="M4 12q9-9 18 0q9-9 18 0" stroke="#e6f3f0" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';scene.appendChild(e);
-  const d=2600+rnd()*2200;e.firstChild.animate([{opacity:0,transform:'translateX(-6px) scale(.6)'},{opacity:.95,transform:'none',offset:.5},{opacity:0,transform:'translateX(6px) scale(.6)'}],{duration:d,delay:-rnd()*d,iterations:Infinity,easing:'ease-in-out'})}}
-/* gulls seen from above: wings beat as they glide across */
-{const gull=`<svg viewBox="-60 -40 120 80"><ellipse cx="8" cy="14" rx="40" ry="9" fill="#2f6f70" opacity=".22"/><g class="wl">${I('path d="M-5-4C-18-14-38-16-56-6C-40-4-22 2-5 9Z"',CREAM,2.6)}<path d="M-56-6C-50-6-46-5-42-4L-46-10Z" fill="#6e7480"/></g><g class="wr">${I('path d="M5-4C18-14 38-16 56-6C40-4 22 2 5 9Z"',CREAM,2.6)}<path d="M56-6C50-6 46-5 42-4L46-10Z" fill="#6e7480"/></g>${I('path d="M-6 14L0 26L6 14Z"',CREAM,2)}${I('ellipse cx="0" cy="2" rx="8" ry="15"',CREAM,2.6)}${I('circle cx="0" cy="-12" r="6.5"',CREAM,2.2)}<path d="M-2.5-17L0-26L2.5-17Z" fill="#e8b33a" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
- [[170,16000,0,.85],[500,21000,-11000,.7]].forEach(([y,d,dl,sc])=>{const e=document.createElement('div');e.className='sprite mover';e.style.cssText=`width:120px;height:80px;z-index:2500`;e.innerHTML=gull;stage.appendChild(e);
+  /* drift and fade only: on the TV a small layer whose scale animates is re-rasterised every frame */
+  const d=2600+rnd()*2200;e.firstChild.animate([{opacity:0,transform:'translateX(-8px)'},{opacity:.95,transform:'none',offset:.5},{opacity:0,transform:'translateX(8px)'}],{duration:d,delay:-rnd()*d,iterations:Infinity,easing:'ease-in-out'})}}
+/* gulls seen from above: wings beat as they glide across. Each wing is its own small layer, so the beat runs on the compositor. */
+{const gv='viewBox="-60 -40 120 80"',lay=(svg,o='')=>`<div style="position:absolute;inset:0;${o}"><svg ${gv} style="width:100%;height:100%">${svg}</svg></div>`;
+ const gull=lay(`<ellipse cx="8" cy="14" rx="40" ry="9" fill="#2f6f70" opacity=".22"/>`)
+  +lay(`${I('path d="M-5-4C-18-14-38-16-56-6C-40-4-22 2-5 9Z"',CREAM,2.6)}<path d="M-56-6C-50-6-46-5-42-4L-46-10Z" fill="#6e7480"/>`,'transform-origin:55px 42px')
+  +lay(`${I('path d="M5-4C18-14 38-16 56-6C40-4 22 2 5 9Z"',CREAM,2.6)}<path d="M56-6C50-6 46-5 42-4L46-10Z" fill="#6e7480"/>`,'transform-origin:65px 42px')
+  +lay(`${I('path d="M-6 14L0 26L6 14Z"',CREAM,2)}${I('ellipse cx="0" cy="2" rx="8" ry="15"',CREAM,2.6)}${I('circle cx="0" cy="-12" r="6.5"',CREAM,2.2)}<path d="M-2.5-17L0-26L2.5-17Z" fill="#e8b33a" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`);
+ [[170,16000,0,.85],[500,21000,-11000,.7]].forEach(([y,d,dl,sc])=>{const e=document.createElement('div');e.className='sprite mover gull';e.style.cssText=`width:120px;height:80px;z-index:2500`;e.innerHTML=gull;stage.appendChild(e);
   e.animate([{transform:`translate(-140px,${y}px) rotate(90deg) scale(${sc})`},{transform:`translate(520px,${y-60}px) rotate(80deg) scale(${sc})`,offset:.33},{transform:`translate(1100px,${y+40}px) rotate(100deg) scale(${sc})`,offset:.66},{transform:`translate(1740px,${y-20}px) rotate(90deg) scale(${sc})`}],{duration:d,delay:dl,iterations:Infinity});
-  /* each wing folds toward its own shoulder, the hinge running along the body (user units, not the box) */
-  [['.wl','-5px 2px'],['.wr','5px 2px']].forEach(([c,o])=>{const w=e.querySelector(c);w.style.transformBox='view-box';w.style.transformOrigin=o;
-   w.animate([{transform:'scale(1,1)'},{transform:'scale(.5,1.12)'}],{duration:460,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})})})}
+  /* each wing folds toward its own shoulder, the hinge running along the body */
+  [1,2].forEach(n=>e.children[n].animate([{transform:'scale(1,1)'},{transform:'scale(.5,1.12)'}],{duration:460,iterations:Infinity,direction:'alternate',easing:'ease-in-out'}))})}
 
 /* ---- Sound ---- */
 let ac;
@@ -579,15 +585,61 @@ let musicVol=store.get('pt.music','normal');if(!(musicVol in VOLS))musicVol='nor
 const startMusic=i=>{if(!ac||!VOLS[musicVol]){Shanty.stop();return}Shanty.setVolume(VOLS[musicVol]);Shanty.start(i)};
 const stopMusic=()=>Shanty.stop();
 
-/* ---- Sailing, square by square. Hold an arrow and the ship glides on without stopping. ---- */
+/* ---- Sailing, square by square. Hold an arrow and the ship glides on without stopping.
+   Each glide from one square to the next, and each turn, is a Web Animation, so it runs on the compositor and the
+   page does no work per frame while the ship sails (on the TV a page frame costs 15-30 ms). A held arrow books the
+   next glide just before this one ends, starting the moment it ends, so there is no gap between squares. ---- */
 const DIRS={L:[-1,0],R:[1,0],U:[0,-1],D:[0,1]},ANG={U:0,R:90,D:180,L:-90};
-const S={x:START[0],y:START[1],to:null,dir:null,v:0,ang:90,wantAng:90,found:0,bumpAt:0,pushT:0,stun:0,greeted:0,last:null,queued:null};
-const VMAX=3,ACC=8;   /* squares per second, and per second² */
-const place=()=>{ship.style.transform=`translate(${f1(px(S.x+.5)-SHIP/2)}px,${f1(py(S.y+.5)-SHIP/2)}px)`;ship.style.zIndex=zRow(S.y+.8)+2;
- /* the tray fades while the ship sails under it */
- const dim=S.y<.95&&px(S.x+1)>TRAYX;if(dim!=trayDim){trayDim=dim;tray.style.opacity=dim?.35:''}};
-const turn=()=>{rotL.style.transform=`rotate(${f1(S.ang)}deg)`};
-/* placed by resetPlay() once a voyage is laid out */
+/* x and y read the ship's place right now, part way through a glide if it's moving */
+const S={_x:START[0],_y:START[1],get x(){return gpos(0)},set x(v){this._x=v},get y(){return gpos(1)},set y(v){this._y=v},
+ to:null,dir:null,ang:90,wantAng:90,found:0,bumpAt:0,pushT:0,stun:0,greeted:0,last:null,queued:null};
+const VMAX=3;   /* squares per second when cruising */
+const shipT=(x,y)=>`translate(${f1(px(x+.5)-SHIP/2)}px,${f1(py(y+.5)-SHIP/2)}px)`;
+const dimTray=(x,y)=>{const dim=y<.95&&px(x+1)>TRAYX;if(dim!=trayDim){trayDim=dim;tray.style.opacity=dim?.35:''}};  /* the tray fades while the ship sails under it */
+const place=()=>{ship.style.transform=shipT(S.x,S.y);ship.style.zIndex=zRow(S.y+.8)+2;dimTray(S.x,S.y)};
+const tnow=()=>document.timeline.currentTime??performance.now();
+/* ---- turning: at 520° a second, the short way round ---- */
+let TA=null;
+const rot=a=>`rotate(${f1(a)}deg)`;
+const angNow=()=>{if(!TA)return S.ang;const p=TA.anim.effect.getComputedTiming().progress;return p==null?(tnow()<TA.t0?TA.from:TA.to):TA.from+(TA.to-TA.from)*p};
+const turn=()=>{TA?.anim.cancel();TA=null;rotL.style.transform=rot(S.ang)};
+function turnTo(want,t0){S.wantAng=want;const a=angNow(),da=((((want-a)%360)+540)%360)-180;if(Math.abs(da)<.5)return;
+ const to=a+da,anim=rotL.animate([{transform:rot(a)},{transform:rot(to)}],{duration:Math.abs(da)/.52,fill:'backwards'});
+ t0=Math.max(t0??0,tnow());anim.startTime=t0;TA?.anim.cancel();rotL.style.transform=rot(to);TA={from:a,to,t0,anim};S.ang=to}
+/* ---- gliding: [duration, easing] by how the glide starts (from rest, cruising, or just turned) and ends (going on, or stopping) ---- */
+const EASE={rest:{go:[500,'cubic-bezier(.45,0,.75,.6)'],stop:[560,'cubic-bezier(.45,0,.4,1)']},
+ cruise:{go:[333,'linear'],stop:[520,'cubic-bezier(.3,.48,.4,1)']},
+ turn:{go:[420,'cubic-bezier(.3,.21,.7,.62)'],stop:[560,'cubic-bezier(.3,.28,.4,1)']}};
+let G=null;   /* the glide in progress: from, to, dir, kind, mode, t0, dur, anim; prev/next while two are joined */
+const prog=g=>g.anim.effect.getComputedTiming().progress??(tnow()<g.t0?0:1);
+function gpos(k){let g=G;if(!g)return k?S._y:S._x;if(g.prev&&tnow()<g.t0)g=g.prev;return g.from[k]+(g.to[k]-g.from[k])*prog(g)}
+const at=(ms,f)=>setTimeout(f,Math.max(0,ms-performance.now()));
+function glide(from,to,dir,kind,mode,t0){const[dur,ease]=EASE[kind][mode],prev=t0!=null?G:null;t0=Math.max(t0??0,tnow());
+ const anim=ship.animate([{transform:shipT(...from)},{transform:shipT(...to)}],{duration:dur,easing:ease,fill:'both'});anim.startTime=t0;
+ const g=G={from,to,dir,kind,mode,t0,dur,anim,prev,next:null,tm:[]};if(prev)prev.next=g;
+ ship.style.zIndex=zRow(Math.max(from[1],to[1])+.8)+2;dimTray(...to);glideTimers(g)}
+function glideTimers(g){g.tm.forEach(clearTimeout);g.tm=[at(g.t0+g.dur+4,()=>glideEnd(g))];if(g.mode=='go')g.tm.push(at(g.t0+g.dur-70,()=>glideNext(g)))}
+/* just before a glide ends: still held? book the next square to start the moment this one ends */
+function glideNext(g){if(G!==g||g.next)return;const t=performance.now(),n=S.queued||heldDir(t);
+ if(!n)return easeOut(g);
+ S.queued=null;start(n,t,'cruise',g.t0+g.dur,g.to)}
+function glideEnd(g){
+ if(g.next){if(G===g.next){g.anim.cancel();g.next.prev=null}return}
+ if(G!==g)return;
+ G=null;S.to=null;S._x=g.to[0];S._y=g.to[1];place();g.anim.cancel();
+ const t=performance.now(),n=S.queued||heldDir(t);S.queued=null;
+ if(!(n&&start(n,t))){ship.classList.remove('go');rest()}
+ poll()}
+/* let go mid-glide: ease into the square from the speed it's going now */
+function easeOut(g){if(g.mode=='stop')return;const p=prog(g),e=Math.min(1,Math.max(0,(tnow()-g.t0)/g.dur));
+ const v=g.kind=='rest'?Math.max(.6,2.9*e):g.kind=='turn'?1.65+1.35*e:VMAX,cur=[0,1].map(k=>g.from[k]+(g.to[k]-g.from[k])*p);
+ const r=Math.hypot(g.to[0]-cur[0],g.to[1]-cur[1]);g.mode='stop';if(r<.03)return glideTimers(g);
+ const dur=Math.max(.15,Math.min(.5,1.3*r/v)),y1=Math.min(.9,.3*v*dur/r),t0=tnow();
+ const anim=ship.animate([{transform:shipT(...cur)},{transform:shipT(...g.to)}],{duration:dur*1000,easing:`cubic-bezier(.3,${f1(y1*100)/100},.4,1)`,fill:'both'});anim.startTime=t0;
+ g.anim.cancel();Object.assign(g,{anim,from:cur,t0,dur:dur*1000,kind:'x'});glideTimers(g)}
+/* stop dead where it is (a bump into a hazard, a new voyage); the caller places the ship */
+function haltGlide(){for(const g of[G?.prev,G])if(g){g.anim.cancel();g.tm.forEach(clearTimeout)}G=null;S.to=null;
+ if(TA){S.ang=angNow();turn()}ship.classList.remove('go')}
 
 const DIRK={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'},hold={};for(const k of'LRUD')hold[k]={on:0,t0:0,last:0,until:0};
 let padDir=null;
@@ -595,36 +647,30 @@ const C={i:-1,up:0,show:0,reading:0,wi:0,busy:0,lastWrong:-1,words:[]};
 const holding=(d,t)=>{const h=hold[d];return(h.on&&t-h.last<700)||t<h.until||padDir==d};
 const heldDir=t=>{if(scr!='play'||C.reading||t<S.stun)return null;if(S.last&&holding(S.last,t))return S.last;for(const d of'LRUD')if(holding(d,t))return d;return null};
 
-let looping=0,lastT=0;
-const wake=()=>{if(!looping){looping=1;lastT=performance.now();requestAnimationFrame(tick)}};
-function bump(d,t){if(t-S.bumpAt<600)return;S.bumpAt=t;sBump();const[dx,dy]=DIRS[d];
+function bump(d,t){if(t-S.bumpAt<600)return;S.bumpAt=t;sBump();
  /* the bump layer sits inside the turning layer, so lean "forward" along the bow */
  bumpL.animate([{transform:'none'},{transform:'translateY(-12px) scale(.96,1.04)',offset:.35},{transform:'none'}],{duration:380,easing:'ease-out'})}
 /* Pushing into land: a gentle bump first. Keep pushing, and if one side step gets round the island, take it. */
 function sidestep(d){const[dx,dy]=DIRS[d],opts=(dx?['U','D']:['L','R']).filter(s=>{const[sx,sy]=DIRS[s];return isFree(S.x+sx,S.y+sy)&&isFree(S.x+sx+dx,S.y+sy+dy)});return opts.length==1?opts[0]:null}
-function start(d,t){const[dx,dy]=DIRS[d];S.wantAng=ANG[d];
- {const z=hazardAt(S.x+dx,S.y+dy);if(z){if(t-hitAt>=1500)hazardHit(z.name,[S.x+dx,S.y+dy]);else bump(d,t);return false}}
- if(!isFree(S.x+dx,S.y+dy)){if(S.pushT&&t-S.pushT>450){const s=sidestep(d);if(s){S.pushT=0;S.queued=d;return start(s,t)}}
-  if(!S.pushT)S.pushT=t;bump(d,t);return false}
- S.pushT=0;if(S.dir&&S.dir!=d)S.v*=.55;S.dir=d;S.to=[S.x+dx,S.y+dy];ship.classList.add('go');return true}
-function tick(t){const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
- const held=heldDir(t);
- if(!S.to){const d=S.queued||held;S.queued=null;if(d)start(d,t);else S.pushT=0}
- if(S.to){const[dx,dy]=DIRS[S.dir],rem=Math.abs(S.to[0]-S.x)+Math.abs(S.to[1]-S.y);
-  /* keep cruising if an arrow is still held, otherwise ease into the square */
-  const goOn=held||S.queued,vt=goOn?VMAX:Math.min(VMAX,Math.sqrt(2*ACC*rem)+.4);
-  S.v+=Math.max(-ACC*dt*1.5,Math.min(ACC*dt,vt-S.v));
-  let step=S.v*dt;
-  if(step>=rem){S.x=S.to[0];S.y=S.to[1];S.to=null;
-   const n=S.queued||held;S.queued=null;
-   if(n&&start(n,t)){const[nx,ny]=DIRS[S.dir];step-=rem;S.x+=nx*Math.min(step,.5);S.y+=ny*Math.min(step,.5)}else{S.v=0;ship.classList.remove('go');rest()}}
-  else{S.x+=dx*step;S.y+=dy*step}
-  place()}
- /* turn toward the heading the short way round */
- let da=((S.wantAng-S.ang+540)%360)-180;
- if(Math.abs(da)>.5){const r=520*dt;S.ang+=Math.abs(da)<r?da:Math.sign(da)*r;turn()}
- if(!S.to&&!held&&!S.queued&&Math.abs(da)<=.5){looping=0;return}
- requestAnimationFrame(tick)}
+/* set off from square pos toward d, now or (t0) the moment the glide in progress ends */
+function start(d,t,kind='rest',t0,pos=[S.x,S.y]){const[dx,dy]=DIRS[d],[x,y]=pos;turnTo(ANG[d],t0);
+ {const z=hazardAt(x+dx,y+dy);if(z){if(t-hitAt>=1500)hazardHit(z.name,[x+dx,y+dy]);else bump(d,t);return false}}
+ if(!isFree(x+dx,y+dy)){if(t0==null){if(S.pushT&&t-S.pushT>450){const s=sidestep(d);if(s){S.pushT=0;S.queued=d;return start(s,t)}}if(!S.pushT)S.pushT=t}
+  bump(d,t);return false}
+ S.pushT=0;if(kind=='cruise'&&S.dir&&S.dir!=d)kind='turn';S.dir=d;S.to=[x+dx,y+dy];ship.classList.add('go');
+ glide([x,y],S.to,d,kind,S.queued||heldDir(t)?'go':'stop',t0);return true}
+/* Called on every key down and up, and every 100 ms while an arrow is held or the ship moves */
+function steer(){if(scr!='play')return;const t=performance.now(),held=heldDir(t);
+ if(!G){const d=S.queued||held;S.queued=null;if(d)start(d,t);else S.pushT=0}
+ else if(G.mode=='go'&&!held&&!S.queued){
+  /* let go just after the next square was booked: drop it, and stop in this one */
+  if(G.prev&&tnow()<G.t0){const n=G,p=G.prev;n.anim.cancel();n.tm.forEach(clearTimeout);p.next=null;G=p;S.to=p.to;S.dir=p.dir;turnTo(ANG[p.dir])}
+  easeOut(G)}
+ poll()}
+const wake=steer;
+let pollT=0;
+function poll(){if(pollT||scr!='play')return;const t=performance.now();
+ if(G||padDir||Object.values(hold).some(h=>h.on||h.until>t))pollT=setTimeout(()=>{pollT=0;steer()},100)}
 
 /* ---- The end of a voyage: the chest, a jingle, "You found the treasure!", then on to the next voyage ---- */
 const banner=$('banner');
@@ -689,13 +735,18 @@ const parrot=$('parrot'),hopL=parrot.querySelector('.hop'),faceL=parrot.querySel
  const carry=I('rect x="-22" y="40" width="44" height="15" rx="7.5"','#ecd7a4',2.6)+`<path d="M-2 40v15" stroke="${RED}" stroke-width="4"/>`+I('ellipse cx="-22" cy="47.5" rx="4" ry="7.5"','#c49a5e',2);
  faceL.innerHTML=`<div class="lay carry"><svg ${VBp}>${carry}</svg></div><div class="lay"><svg ${VBp}>${body}</svg></div><div class="lay wing" style="transform-origin:76.5px 79.3px"><svg ${VBp}>${wing}</svg></div>`}
 const wingL=parrot.querySelector('.wing'),carryL=parrot.querySelector('.carry');
-let flapA=null;
+let flapA=null,carryA=null;
 const flap=(on,ms=240)=>{flapA?.cancel();flapA=null;if(on)flapA=wingL.animate([{transform:'rotate(-12deg)'},{transform:'rotate(62deg)'}],{duration:ms,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})};
 const PERCH=[30,716];
 const pT=([x,y],flip)=>`translate(${x}px,${y}px)`;
 const face=flip=>faceL.style.transform=flip?'scaleX(-1)':'none';
-const fly=(path,ms,ease='ease-in-out')=>(parrot.getAnimations().forEach(x=>x.cancel()),parrot.animate(path.map(p=>({transform:pT(p)})),{duration:ms,easing:ease,fill:'forwards'}));
-const parrotAt=p=>{parrot.getAnimations().forEach(a=>a.cancel());parrot.style.transform=pT(p)};
+/* a finished animation that holds its end: f puts the end into the style, then it's dropped so it isn't kept running.
+   Each moving thing keeps its own animation in a variable: getAnimations() makes the TV restyle the page, 20 ms or more. */
+const settle=(a,f)=>(a.onfinish=()=>{f();a.cancel()},a);
+let parA=null;
+const fly=(path,ms,ease='ease-in-out')=>{parA?.cancel();const a=parA=parrot.animate(path.map(p=>({transform:pT(p)})),{duration:ms,easing:ease,fill:'forwards'});
+ return settle(a,()=>{parrot.style.transform=pT(path[path.length-1]);if(parA===a)parA=null})};
+const parrotAt=p=>{parA?.cancel();parA=null;parrot.style.transform=pT(p)};
 parrotAt([1800,-200]);
 const hop=()=>hopL.animate([{transform:'none'},{transform:'translateY(-26px) rotate(-6deg)'},{transform:'none'},{transform:'translateY(-14px) rotate(4deg)'},{transform:'none'}],{duration:700,easing:'ease-out'});
 
@@ -711,7 +762,7 @@ function setWords(text){C.words=[];txt.innerHTML='';txt.classList.remove('two');
    C.words.push({e,word,low,kind,gs:[...e.querySelectorAll('.g')]})})});
  fitWords();
  /* measure again once the real font (Andika) has loaded, since its widths differ from the fallback's */
- document.fonts?.ready.then(()=>{if(C.words[0]?.e.isConnected)fitWords()})}
+ if(document.fonts&&document.fonts.status!='loaded')document.fonts.ready.then(()=>{if(C.words[0]?.e.isConnected)fitWords()})}
 /* fit the clue inside the parchment: one line at full size (82 px, about 49 on the TV) if it can;
    otherwise a line per sentence, stepping down to 58 px (about 35 on the TV). If even that won't fit,
    the strip grows a little upward rather than the words getting any smaller. */
@@ -722,7 +773,11 @@ function fitWords(){txt.classList.remove('two');txt.style.fontSize='';growScroll
   return l>=-1&&r<=W+1&&t>=TXT_PAD[0]-1&&b<=H-TXT_PAD[1]+1};
  if(fits())return;
  txt.classList.add('two');
- for(let f=80;f>=58;f-=2){txt.style.fontSize=f+'px';if(fits())return}
+ /* the biggest size from 80 down to 58 that fits, found by halving: each check is a layout, about 15 ms on the TV */
+ const sz=f=>(txt.style.fontSize=f+'px',fits());
+ if(sz(80))return;
+ let lo=29,hi=39;   /* sizes in 2 px steps: 58..78 */
+ if(sz(58)){while(lo<hi){const m=Math.ceil((lo+hi)/2);if(sz(2*m))lo=m;else hi=m-1}sz(2*lo);return}
  for(let g=10;g<=80;g+=10){growScroll(g);if(fits())return}}
 function growScroll(g){scrollEl.style.height=(210+g)+'px';scrollEl.style.transform=`translate(0,${690-g}px)`;roll.style.height=(210+g)+'px'}
 
@@ -731,21 +786,21 @@ const clearTimers=()=>{timers.forEach(clearTimeout);timers.length=0};
 function deliver(i){C.i=i;C.show=1;C.lastWrong=-1;exitRead();showTray();if(i==0)clearTray();
  const go=()=>{setWords(CLUES[i].text);txt.style.opacity=0;scrollEl.style.visibility='hidden';
   /* fly in from the top right with the rolled-up map */
-  carryL.style.opacity=1;carryL.getAnimations().forEach(a=>a.cancel());parrot.style.opacity=1;face(1);flap(1);
+  carryL.style.opacity=1;carryA?.cancel();parrot.style.opacity=1;face(1);flap(1);
   /* the last clue: the parrot flies over the cloud, it parts, and the treasure island shows before the map unrolls */
   const last=CLUES[i].last&&!xShown&&clouds.length>0,X=ISL.findIndex(s=>s.x),xt=X>=0?islandTop(X):[1100,120],dl=last?2300:0;
   if(last){fly([[1760,-180],[xt[0]+60,xt[1]-120],[xt[0]-40,xt[1]-60],[520,420],[150,600]],1700+dl);later(900,revealX);later(1500,()=>talk('Look! The treasure island!'))}
   else fly([[1760,-180],[1100,120],[520,420],[150,600]],1700);
   later(1750+dl,()=>{
    /* drop it, and it unrolls along the bottom */
-   carryL.animate([{transform:'none',opacity:1},{transform:'translateY(60px)',opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'});
+   carryA=settle(carryL.animate([{transform:'none',opacity:1},{transform:'translateY(60px)',opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'}),()=>carryL.style.opacity=0);
    later(240,()=>{scrollEl.style.visibility='visible';sUnroll();
     paper.animate([{transform:'scaleX(.03)'},{transform:'scaleX(1)'}],{duration:800,easing:'ease-out'});
     roll.animate([{transform:'translateX(10px)',opacity:1},{transform:'translateX(1520px)',opacity:1,offset:.95},{transform:'translateX(1530px)',opacity:0}],{duration:820,easing:'ease-out'});
     fly([[150,600],[90,640],PERCH],500,'ease-out');later(320,()=>{face(0);flap(0)});
-    later(820,()=>{txt.animate([{opacity:0},{opacity:1}],{duration:300,fill:'forwards'});txt.style.opacity='';
+    later(820,()=>{settle(txt.animate([{opacity:0},{opacity:1}],{duration:300,fill:'forwards'}),()=>0);txt.style.opacity='';
      C.show=0;C.up=1;talk('Read the clue!');hop()})})})};
- if(heading.style.opacity!=='0'){heading.animate([{opacity:1},{opacity:0}],{duration:500,fill:'forwards'});heading.style.opacity='0'}
+ if(heading.style.opacity!=='0'){settle(heading.animate([{opacity:1},{opacity:0}],{duration:500,fill:'forwards'}),()=>0);heading.style.opacity='0'}
  if(C.up){C.up=0;txt.style.opacity=0;
   paper.animate([{transform:'scaleX(1)'},{transform:'scaleX(.03)'}],{duration:450,easing:'ease-in',fill:'forwards'}).onfinish=a=>{scrollEl.style.visibility='hidden';a.target?.cancel?.();paper.getAnimations().forEach(x=>x.cancel())};
   face(1);flap(1);fly([PERCH,[300,500],[-260,200]],900,'ease-in');later(1300,go)}
@@ -809,7 +864,7 @@ function findItem(c,k,last){const[x,y0]=islandTop(c.to),y=last?y0+22:y0,W=Math.r
 
 /* ---- Read mode: OK lifts the first word; left and right pick a word; OK asks the parrot to help ---- */
 function mark(){C.words.forEach((w,k)=>w.e.classList.toggle('on',C.reading&&k==C.wi))}
-function enterRead(){if(!C.up||C.show)return;C.reading=1;C.wi=0;S.queued=null;for(const k in hold){hold[k].on=0;hold[k].until=0}sTick();mark()}
+function enterRead(){if(!C.up||C.show)return;C.reading=1;C.wi=0;S.queued=null;for(const k in hold){hold[k].on=0;hold[k].until=0}steer();sTick();mark()}
 function exitRead(){if(!C.reading)return;C.reading=0;C.busy=0;C.words.forEach(w=>w.gs.forEach(g=>g.classList.remove('lit')));mark()}
 function readMove(d){if(C.busy)return;const n=Math.max(0,Math.min(C.words.length-1,C.wi+d));if(n!=C.wi){C.wi=n;sTick();mark()}}
 function help(){if(C.busy)return;const w=C.words[C.wi];C.busy=1;hop();
@@ -840,7 +895,7 @@ function rest(){if(scr!='play'||!C.up||C.show||C.reading)return;const near=islan
 
 /* ---- Hazards: grumpy-but-harmless. Bumping one splashes and nudges the ship back a square. Nothing is lost.
    layout() places them so they never sit next to a clue's island and never cut off any island. ---- */
-let SHARKS=[],CROC=null,HAZ=[];
+let SHARKS=[],CROC=null,KRAKEN=null,HAZ=[];
 const STEP=1500,SWIM=950;     /* a shark moves one square every 1.5 s, gliding for about 1 s of it */
 
 /* Two looks to choose from on the grown-ups' screen (or ?shark=a / ?shark=b): a: a whole shark seen from above, just under the water; b: only its fin (the default). Drawn heading right: the long sloped edge leads, the steep edge is at the back, and the wake trails to the left; scaleX(-1) on its own layer turns it round */
@@ -877,6 +932,34 @@ const crocJaw=`<svg viewBox="-80 -60 160 100">`+I('path d="M10 8C10-10 26-18 40-
 /* heavy, sleepy lids sit half shut; a blink closes them */
 const crocLid=`<svg viewBox="-80 -60 160 100"><path d="M18.4-12.4A5.8 5.8 0 0 1 29.6-12.4Z" fill="${CGL}" stroke="${INK}" stroke-width="1.6"/><path d="M33-12.4A5.2 5.2 0 0 1 43-12.4Z" fill="${CGL}" stroke="${INK}" stroke-width="1.6"/></svg>`;
 
+/* The kraken: a big, friendly purple octopus peeking out of a 2×2 patch of sea. Each tentacle is its own small layer that rises and sinks. */
+const KP='#a487cf',KPD='#8467b3',KPL='#c9b3e6',KSU='#efe3f8';
+const krakenBase=`<svg viewBox="-150 -150 300 300"><ellipse cx="0" cy="18" rx="138" ry="112" fill="#80b5ab" opacity=".75"/><ellipse cx="0" cy="18" rx="128" ry="102" fill="none" stroke="#e6f3f0" stroke-width="3.5" stroke-dasharray="14 10" opacity=".8"/><ellipse cx="0" cy="22" rx="92" ry="66" fill="#4f7f74" opacity=".35"/></svg>`;
+/* one tentacle, base at 0,0 pointing up, curling over at the top; pale suckers down its inner side */
+const tentArt=`<svg viewBox="-60 -110 120 120" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">`
+ +I('path d="M-14 0C-18-34-8-66 10-82C26-96 48-88 46-70C44-56 28-56 28-66C28-72 34-72 34-68C30-80 14-76 8-62C0-44 0-22 12 0Z"',KP,3.4)
+ +`<path d="M-8-4C-10-30-4-56 8-70" stroke="${KPL}" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`
+ +[[8,-10,5],[6,-26,4.6],[8,-42,4.2],[12,-56,3.6]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.8}" fill="${KSU}" stroke="${KPD}" stroke-width="1.6"/>`).join('')
+ +`<ellipse cx="0" cy="0" rx="24" ry="7" fill="#e6f3f0" opacity=".9"/></svg>`;
+const krakenHead=`<svg viewBox="-104 -112 208 208">`
+ +I('path d="M-56 26C-60-46 60-46 56 26Z"',KP,3.6)
+ +`<path d="M-40 6C-40-12-26-22-8-25" stroke="${KPL}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".8"/>`
+ +[[32,-16,5],[-4,-22,4]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${KPD}" opacity=".55"/>`).join('')
+ +I('circle cx="-20" cy="-2" r="14"',EW,2.6)+I('circle cx="20" cy="-2" r="14"',EW,2.6)
+ +`<circle cx="-17" cy="0" r="7.5" fill="${INK}"/><circle cx="23" cy="0" r="7.5" fill="${INK}"/><circle cx="-14" cy="-3" r="2.6" fill="#fff"/><circle cx="26" cy="-3" r="2.6" fill="#fff"/>`
+ +`<ellipse cx="-36" cy="14" rx="7" ry="4" fill="#e79aa8" opacity=".7"/><ellipse cx="36" cy="14" rx="7" ry="4" fill="#e79aa8" opacity=".7"/>`
+ +`<path d="M-8 16Q0 22 8 16" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+ +`<path d="M-62 26Q-30 38 0 30Q30 38 62 26Q58 40 0 42Q-58 40-62 26Z" fill="#5a9da0" opacity=".55"/><path d="M-60 26q14-8 28 0t28 0 28 0 28 0" stroke="#e6f3f0" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+/* where each tentacle comes up (in the 300×300 art), whether it curls left, and if it sits behind the head */
+const TENTS=[[-80,-56,1,1],[84,-60,0,1],[-104,46,1,0],[104,50,0,0],[-30,98,1,0]];
+const krakT=(i,j)=>`translate(${f1(px(i+1)-150*SC)}px,${f1(py(j+1)-150*SC)}px)`;
+function makeKraken(at){const[i,j]=at,tent=([x,y,flip],n)=>`<div class="lay tent" style="position:absolute;left:${150+x-75}px;top:${150+y-137}px;width:150px;height:150px;transform-origin:75px 137px"><div style="position:absolute;inset:0;${flip?'transform:scaleX(-1)':''}">${tentArt}</div></div>`;
+ const e=hazEl(300,300,`<div class="lay" style="position:absolute;inset:0">${krakenBase}</div>${TENTS.filter(t=>t[3]).map(tent).join('')}<div class="lay khead" style="position:absolute;inset:0">${krakenHead}</div>${TENTS.filter(t=>!t[3]).map(tent).join('')}`,i,j+1);
+ e.style.transform=krakT(i,j);e.style.transformOrigin='50% 50%';e.style.zIndex=zRow(j+1.6)+1;
+ /* tentacles up for about 2 s, down for about 2 s, taking turns round the patch */
+ [...e.querySelectorAll('.tent')].forEach((t,n)=>t.animate([{transform:'translateY(26px) scaleY(.3)'},{transform:'none',offset:.14},{transform:'rotate(-4deg)',offset:.3},{transform:'none',offset:.46},{transform:'translateY(26px) scaleY(.3)',offset:.6},{transform:'translateY(26px) scaleY(.3)'}],{duration:4200,delay:-n*840,iterations:Infinity,easing:'ease-in-out'}));
+ e.querySelector('.khead').animate([{transform:'translateY(3px)'},{transform:'translateY(-4px)'}],{duration:1800,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ return{at,e,occ:[[i,j],[i+1,j],[i,j+1],[i+1,j+1]]}}
 const hazEl=(w,h,inner,i,j)=>{const e=document.createElement('div');e.className='sprite mover';e.style.cssText=`width:${f1(w*SC)}px;height:${f1(h*SC)}px;z-index:${zRow(j+.6)+1}`;
  e.innerHTML=`<div style="position:absolute;left:0;top:0;width:${w}px;height:${h}px;transform:scale(${SC});transform-origin:0 0">${inner}</div>`;scene.appendChild(e);return e};
 const hzT=(i,j,w,h,dy=0)=>`translate(${f1(px(i+.5)-w*SC/2)}px,${f1(py(j+.5)-(h/2-dy)*SC)}px)`;
@@ -894,13 +977,14 @@ function makeHazards(L){SFLIP=SHARKV=='a'?'rotate(180deg)':'scaleX(-1)';SNONE=SH
   /* lids droop low, blink now and then; every so often a slow, toothless yawn */
   lid.animate([{transform:'scaleY(1)'},{transform:'scaleY(1)',offset:.9},{transform:'scaleY(2.1)',offset:.94},{transform:'scaleY(1)',offset:.98}],{duration:4200,iterations:Infinity});
   jaw.animate([{transform:'none'},{transform:'none',offset:.78},{transform:'rotate(-24deg)',offset:.84},{transform:'rotate(-26deg)',offset:.9},{transform:'none',offset:.96}],{duration:9000,delay:-3000,iterations:Infinity,easing:'ease-in-out'})}
- HAZ=[...SHARKS.map(s=>({h:s,name:'shark'})),...(CROC?[{h:CROC,name:'crocodile'}]:[])]}
+ KRAKEN=L.kraken?makeKraken(L.kraken):null;
+ HAZ=[...SHARKS.map(s=>({h:s,name:'shark'})),...(CROC?[{h:CROC,name:'crocodile'}]:[]),...(KRAKEN?[{h:KRAKEN,name:'kraken'}]:[])]}
 /* face the way it now swims: a quick mirror on its own layer, then the new facing is kept in its style */
-const turnShark=s=>{const to=s.d<0?SFLIP:SNONE;s.flipL.getAnimations().forEach(a=>a.cancel());s.flipL.animate([{transform:s.d<0?SNONE:SFLIP},{transform:to}],{duration:300});s.flipL.style.transform=to};
+const turnShark=s=>{const to=s.d<0?SFLIP:SNONE;s.flipA?.cancel();s.flipA=s.flipL.animate([{transform:s.d<0?SNONE:SFLIP},{transform:to}],{duration:300});s.flipL.style.transform=to};
 const hazardAt=(i,j)=>HAZ.find(z=>z.h.occ.some(([a,b])=>a==i&&b==j));
 let hitAt=-1e9;
 /* each shark swims its lane back and forth, one square at a time, on a steady beat */
-setInterval(()=>{const t=performance.now();
+setInterval(()=>{const t=performance.now();if(scr!='play')return;
  SHARKS.forEach(s=>{if(s.gone)return;let k=s.k+s.d;if(k<0||k>=s.lane.length){s.d=-s.d;k=s.k+s.d;turnShark(s)}
   const to=s.lane[k],from=s.cur,shipSq=S.to||[Math.round(S.x),Math.round(S.y)],ship2=[Math.round(S.x),Math.round(S.y)];
   const hits=[shipSq,ship2].some(([a,b])=>a==to[0]&&b==to[1]);
@@ -919,7 +1003,7 @@ function hazardHit(name,at,push){const t=performance.now();hitAt=t;
  for(const[a,b]of[[0,1],[0,-1],[1,0],[-1,0]])cands.push([P[0]+a,P[1]+b]);
  const okSq=([i,j])=>(i!=at[0]||j!=at[1])&&isFree(i,j)&&!hazardAt(i,j)&&(i!=P[0]||j!=P[1]||cands[0]==P);
  const dest=cands.find(c=>okSq(c)&&!inLane(...c))||cands.find(okSq)||P;
- const oldT=ship.style.transform;S.x=dest[0];S.y=dest[1];S.to=null;S.v=0;S.queued=null;S.stun=t+700;for(const k in hold){hold[k].on=0;hold[k].until=0}
+ const oldT=getComputedStyle(ship).transform;haltGlide();S.x=dest[0];S.y=dest[1];S.queued=null;S.stun=t+700;for(const k in hold){hold[k].on=0;hold[k].until=0}
  ship.classList.remove('go');place();ship.animate([{transform:oldT},{transform:ship.style.transform}],{duration:520,easing:'cubic-bezier(.2,.8,.3,1)'});
  bumpL.animate([{transform:'none'},{transform:'rotate(-9deg)'},{transform:'rotate(7deg)'},{transform:'rotate(-4deg)'},{transform:'none'}],{duration:800,easing:'ease-out'});
  splash(px((from[0]+at[0])/2+.5),py((from[1]+at[1])/2+.5));sSplash();
@@ -936,7 +1020,7 @@ function splash(x,y){for(let n=0;n<10;n++){const e=document.createElement('div')
 
 /* ---- The ship's cannon (game controller only: □ / X, or F on a keyboard). Nothing is ever hurt:
    a shark gets a fright and swims off the sea, the croc gets soaked and sinks out of sight, and both come back later. ---- */
-let lastFire=-1e9;
+let lastFire=-1e9,cannonA=null;
 const sBoom=()=>{if(!ac)return;note(120,0,.35,'sine',.32,38);note(70,.01,.4,'triangle',.18,30);
  nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;return b})();
  const at=ac.currentTime,src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=nbuf;f.type='lowpass';f.frequency.setValueAtTime(900,at);f.frequency.exponentialRampToValueAtTime(150,at+.25);
@@ -951,28 +1035,39 @@ const smoke=(x,y)=>{for(let n=0;n<5;n++){const r=14+R()*10,e=fxEl(60,60,`<svg vi
 const bang=(x,y)=>{const e=fxEl(80,80,`<svg viewBox="-40 -40 80 80">${I('path d="M-14-26C-16-6-14 6-12 12L4 12C4 0 8-14 12-26Z"','#fbf0d6',2.4)}${I('circle cx="-4" cy="24" r="6"','#fbf0d6',2.4)}<path d="M-6-18L-4 4M4-18L-1 4" stroke="#e0886a" stroke-width="4" stroke-linecap="round"/></svg>`,2750);
  e.animate([{transform:`translate(${x-40}px,${y-40}px) scale(.3)`,opacity:0},{transform:`translate(${x-40}px,${y-70}px) scale(1.1)`,opacity:1,offset:.25},{transform:`translate(${x-40}px,${y-80}px) scale(1)`,opacity:1,offset:.75},{transform:`translate(${x-40}px,${y-90}px) scale(.9)`,opacity:0}],{duration:1100,easing:'ease-out'}).onfinish=()=>e.remove()};
 /* a startled shark leaps, then swims fast off the nearest side of the sea */
+/* a puff of dark purple ink that spreads and fades */
+function inkCloud(x,y){for(let n=0;n<7;n++){const r=22+R()*14,a=n/7*Math.PI*2,d=n?30+R()*30:0,e=fxEl(120,120,`<svg viewBox="-60 -60 120 120"><circle r="${f1(r)}" fill="#4b3566" opacity=".85"/><circle cx="${f1(-r*.3)}" cy="${f1(-r*.3)}" r="${f1(r*.35)}" fill="#6d5290" opacity=".7"/></svg>`,2650);
+  const x0=x-60,y0=y-60,x1=x0+Math.cos(a)*d,y1=y0+Math.sin(a)*d*.7;
+  e.animate([{transform:`translate(${f1(x0)}px,${f1(y0)}px) scale(.3)`,opacity:0},{transform:`translate(${f1((x0+x1)/2)}px,${f1((y0+y1)/2)}px) scale(1)`,opacity:1,offset:.25},{transform:`translate(${f1(x1)}px,${f1(y1)}px) scale(1.6)`,opacity:0}],{duration:1800+n*90,easing:'ease-out'}).onfinish=()=>e.remove()}}
 function scare(z,hx,hy){const s=z.h;s.gone=1;s.occ=[];const cs=getComputedStyle(s.e).transform;s.mv?.cancel();s.e.style.transform=cs=='none'?s.e.style.transform:cs;
  bang(hx,hy-30*SC);
  if(z.name=='shark'){const left=s.cur[0]<COLS/2,edge=[left?-3:COLS+2,s.cur[1]],d=left?-1:1;
   s.e.querySelector('.jump').animate([{transform:'none'},{transform:'translateY(-26px) scale(1.15)'},{transform:'translateY(0) scale(.95)'},{transform:'none'}],{duration:520,easing:'ease-out'});
-  s.flipL.getAnimations().forEach(a=>a.cancel());s.flipL.style.transform=d<0?SFLIP:SNONE;s.d=d;
+  s.flipA?.cancel();s.flipL.style.transform=d<0?SFLIP:SNONE;s.d=d;
   const from=s.e.style.transform,to=hzT(...edge,196,140,-6);s.e.style.transform=to;
-  s.e.animate([{transform:from},{transform:from,offset:.35},{transform:to}],{duration:1500,easing:'ease-in'}).onfinish=()=>{s.e.style.visibility='hidden'}}
+  s.e.animate([{transform:from},{transform:from,offset:.35},{transform:to}],{duration:1500,easing:'ease-in'}).onfinish=()=>hide(s)}
+ else if(z.name=='kraken'){const[i,j]=s.at;inkCloud(px(i+1),py(j+1));
+  s.e.animate([{transform:s.e.style.transform,opacity:1},{transform:s.e.style.transform+' rotate(-30deg) scale(.8)',opacity:1,offset:.4},{transform:s.e.style.transform+' rotate(-120deg) scale(.3)',opacity:0}],{duration:1500,easing:'ease-in',fill:'forwards'}).onfinish=()=>hide(s)}
  else{const lid=s.e.querySelector('.lid'),base=s.e.style.transform;
   lid.animate([{transform:'scaleY(1)'},{transform:'scaleY(2.1)'},{transform:'scaleY(1)'},{transform:'scaleY(2.1)'},{transform:'scaleY(1.6)'}],{duration:900});
-  s.e.animate([{transform:base,opacity:1},{transform:base,opacity:1,offset:.5},{transform:base+' translateY(18px) scale(.85)',opacity:0}],{duration:1600,easing:'ease-in',fill:'forwards'}).onfinish=()=>{s.e.style.visibility='hidden'}}
+  s.e.animate([{transform:base,opacity:1},{transform:base,opacity:1,offset:.5},{transform:base+' translateY(18px) scale(.85)',opacity:0}],{duration:1600,easing:'ease-in',fill:'forwards'}).onfinish=()=>hide(s)}
  later(20000+R()*10000,()=>comeBack(z))}
+/* out of sight, its loops wait (a loop on a hidden thing costs every frame); wake() starts them again */
+const hide=s=>{s.e.style.visibility='hidden';s.e.querySelectorAll('*').forEach(c=>c.getAnimations().forEach(a=>{if(a.playState=='running')a.pause()}))};
+const unhide=s=>{s.e.style.visibility='';s.e.querySelectorAll('*').forEach(c=>c.getAnimations().forEach(a=>{if(a.playState=='paused')a.play()}))};
 /* back again, fading in, but never right next to the ship */
 function comeBack(z){const s=z.h,sh=[Math.round(S.x),Math.round(S.y)],near=([i,j])=>Math.abs(i-sh[0])+Math.abs(j-sh[1])<=1||(S.to&&Math.abs(i-S.to[0])+Math.abs(j-S.to[1])<=1);
  let spot;
  if(z.name=='shark'){const opts=s.lane.map((q,k)=>[q,k]).filter(([q])=>!near(q));if(!opts.length)return later(3000,()=>comeBack(z));
   const[q,k]=opts[(R()*opts.length)|0];spot=q;s.k=k;s.cur=q;s.e.style.transform=hzT(...q,196,140,-6);s.e.style.zIndex=zRow(q[1]+.6)+1}
+ else if(z.name=='kraken'){const[i,j]=s.at,sq=[[i,j],[i+1,j],[i,j+1],[i+1,j+1]];if(sq.some(near))return later(3000,()=>comeBack(z));
+  s.e.getAnimations().forEach(a=>a.cancel());unhide(s);s.e.animate([{opacity:0},{opacity:1}],{duration:1200,easing:'ease-out'});s.occ=sq;s.gone=0;return}
  else{if(near(s.at))return later(3000,()=>comeBack(z));spot=s.at;s.e.getAnimations().forEach(a=>a.cancel())}
- s.e.style.visibility='';s.e.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'});s.occ=[spot];s.gone=0}
+ unhide(s);s.e.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'});s.occ=[spot];s.gone=0}
 window.ptFire=fire;
 function fire(){const t=performance.now();
  if(window.FM?.showing||scr!='play'||busy||!C.up||C.show||C.reading||t-lastFire<1000)return false;lastFire=t;audio();
- const a=((Math.round(S.ang/90)*90)%360+360)%360,dn={0:'U',90:'R',180:'D',270:'L'}[a],[dx,dy]=DIRS[dn];
+ const a=((Math.round(S.wantAng/90)*90)%360+360)%360,dn={0:'U',90:'R',180:'D',270:'L'}[a],[dx,dy]=DIRS[dn];
  const i0=Math.round(S.x),j0=Math.round(S.y);
  /* follow the ball square by square: up to 5 squares, stopping at land, the edge of the sea, or a shark or croc */
  let end=null,hit=null,n=1;
@@ -981,8 +1076,8 @@ function fire(){const t=performance.now();
   const z=hazardAt(i,j);if(z){hit=z;end=[i,j];break}}
  if(!end){n=5;end=[i0+dx*5,j0+dy*5]}
  /* boom: the cannon pokes out, a puff of smoke, the ship rocks back */
- sBoom();cannonL.getAnimations().forEach(x=>x.cancel());
- cannonL.animate([{opacity:1,transform:'translateY(14px)'},{opacity:1,transform:'translateY(-4px)',offset:.15},{opacity:1,transform:'translateY(6px)',offset:.35},{opacity:1,transform:'translateY(0)',offset:.8},{opacity:0,transform:'translateY(14px)'}],{duration:1000,easing:'ease-out'});
+ sBoom();cannonA?.cancel();
+ cannonA=cannonL.animate([{opacity:1,transform:'translateY(14px)'},{opacity:1,transform:'translateY(-4px)',offset:.15},{opacity:1,transform:'translateY(6px)',offset:.35},{opacity:1,transform:'translateY(0)',offset:.8},{opacity:0,transform:'translateY(14px)'}],{duration:1000,easing:'ease-out'});
  bumpL.animate([{transform:'none'},{transform:'translateY(10px)'},{transform:'none'}],{duration:350,easing:'ease-out'});
  const sx=px(S.x+.5),sy=py(S.y+.5),mx=sx+dx*T*.78,my=sy+dy*T*.78;smoke(mx,my);
  const ex=px(end[0]+.5),ey=py(end[1]+.5),dist=Math.hypot(ex-mx,ey-my),dur=140+dist*.55,B=Math.round(T*.3);
@@ -1056,12 +1151,13 @@ function parseLevels(text){
   if(m=line.match(/^##+\s*(.*)$/)){const h=m[1].replace(/[*_`]/g,'').trim();cur=null;
    if(/^special\s*words?\b/i.test(h))sec='special';
    else if(/^words?\b/i.test(h))sec='words';
-   else if(m=h.match(/^voyage\b\s*[:\-–—]?\s*(.*)$/i)){sec='voyage';cur={title:m[1].trim()||'Voyage '+(vs.length+1),n:vs.length,islands:null,clues:[],tune:null,warn:[]};vs.push(cur)}
+   else if(m=h.match(/^voyage\b\s*[:\-–—]?\s*(.*)$/i)){sec='voyage';cur={title:m[1].trim()||'Voyage '+(vs.length+1),n:vs.length,islands:null,clues:[],tune:null,hazards:null,warn:[]};vs.push(cur)}
    else sec=null;return}
   if(/^#(\s|$)/.test(line)||!sec)return;
   if(sec=='special')return void sp.push(...words(line));
   if(sec=='words')return void wd.push(...words(line));
   if(m=line.match(/^\**tunes?\**\s*:\s*(.*)$/i)){cur.tune=m[1].replace(/[*_`]/g,'').trim();return}
+  if(m=line.match(/^\**hazards?\**\s*:\s*(.*)$/i)){cur.hazards=(cur.hazards?cur.hazards+',':'')+m[1].replace(/[*_`]/g,'');return}
   if(m=line.match(/^\**islands?\**\s*:\s*(.*)$/i)){cur.islands=(cur.islands?cur.islands+',':'')+m[1].replace(/[*_`]/g,'');return}
   if(m=line.match(/^(?:[-*+•]|\d+[.)])\s*(.+)$/)){cur.clues.push(m[1].replace(/[*_`]/g,'').trim());return}
   cur.warn.push(`the line ${q(clip(line))} was left out (start each clue with "- ")`)});
@@ -1085,9 +1181,16 @@ function parseLevels(text){
    return{text,to,item,last:ci==v.clues.length-1}});
   clues.forEach((c,ci)=>{if(!c||c.to==null)return;if(c.last&&c.to!=X)E.push('the last clue must go to the X (→ X)');if(!c.last&&c.to==X)E.push(`only the last clue can go to the X, not clue ${ci+1}`)});
   let tune=null;if(v.tune){const k=tuneIndex(v.tune);if(k<0)v.warn.push(`the tune ${q(v.tune)} isn't one of ${Shanty.TUNES.map(t=>t.name).join(', ')}, so the tunes take turns`);else tune=k}
+  /* Hazards: shark (up to 3), croc (1), kraken (1), or none. Without the line, they build up voyage by voyage. */
+  let haz=null;if(v.hazards!=null){haz=[0,0,0];const MAX=[3,1,1],NAME=['shark','croc','kraken'];
+   v.hazards.split(',').map(s=>lc(s).trim()).filter(Boolean).forEach(s=>{const k={shark:0,sharks:0,croc:1,crocs:1,crocodile:1,kraken:2,krakens:2}[s];
+    if(s=='none'||s=='no hazards')return;
+    if(k==null)return void v.warn.push(`the hazard ${q(s)} isn't one the game knows (shark, croc, kraken), so it's left out`);
+    if(haz[k]>=MAX[k])return void v.warn.push(`only ${MAX[k]} ${NAME[k]}${MAX[k]>1?'s':''} fit${MAX[k]>1?'':'s'} on one sea, so the extra one is left out`);
+    haz[k]++})}
   v.warn.forEach(w=>problems.push(`${name}: ${w}.`));
   if(E.length){problems.push(`${name} is left out: ${E.join('; ')}.`);return}
-  const V2={title:v.title,n:v.n,islands:isl,clues,tune};V2.L=layout(V2);
+  const V2={title:v.title,n:v.n,islands:isl,clues,tune,haz};V2.L=layout(V2);
   if(!V2.L){problems.push(`${name} is left out: its islands don't fit on the sea. Use fewer or smaller islands.`);return}
   out.push(V2)});
  return{voyages:out,problems,special:[...SP],words:[...WD],total:vs.length}}
@@ -1098,11 +1201,13 @@ const mkRng=s=>{let x=s%2147483646+1;return()=>(x=x*16807%2147483647)/2147483647
 const islW=is=>is.cloud||is.x?2:Math.min(3,({tub:2,mud:2,hut:2}[is.place]||1)+(is.big?1:0));
 const N4=[[1,0],[-1,0],[0,1],[0,-1]];
 /* later voyages get more company: one shark, then a shark and the croc, then two sharks and the croc */
-function layout(v){const want=v.n==0?[1,0]:v.n==1?[1,1]:[2,1];
+function layout(v){const want=v.haz||(v.n==0?[1,0,0]:v.n==1?[1,1,0]:v.n<5?[2,1,0]:[2,1,1]);
+ /* if they don't all fit, drop a shark, then the kraken, then the rest */
+ const tries=[want,[Math.min(want[0],1),want[1],want[2]],[want[0],want[1],0],[Math.min(want[0],1),want[1],0],[Math.min(want[0],1),0,0],[0,0,0]].filter((a,k,all)=>all.findIndex(b=>b+''==a+'')==k);
  /* wide channels (two squares of sea between islands) when they fit, one otherwise */
- for(const[ns,nc]of[want,[1,want[1]],[1,0],[0,0]])for(const gap of[2,1])for(let t=0;t<(gap==2?60:150);t++){const L=tryLayout(v,mkRng(hashStr(v.title)+t*7919),ns,nc,gap);if(L)return L}
+ for(const[ns,nc,nk]of tries)for(const gap of[2,1])for(let t=0;t<(gap==2?60:150);t++){const L=tryLayout(v,mkRng(hashStr(v.title)+t*7919),ns,nc,gap,nk);if(L)return L}
  return null}
-function tryLayout(v,r,ns,nc,gap=1){const start=START0,tl=trayLeft(v.clues.length),pick=a=>a[Math.floor(r()*a.length)];
+function tryLayout(v,r,ns,nc,gap=1,nk=0){const start=START0,tl=trayLeft(v.clues.length),pick=a=>a[Math.floor(r()*a.length)];
  const nearStart=(i,j,d=1)=>Math.abs(i-start[0])<=d+1&&Math.abs(j-start[1])<=d;
  const underTray=(i,j)=>j==0&&px(i+1)>tl-8;
  const occ=new Map(),isl=v.islands.map(is=>({...is,t:null,cloud:!!is.x}));
@@ -1126,19 +1231,22 @@ function tryLayout(v,r,ns,nc,gap=1){const start=START0,tl=trayLeft(v.clues.lengt
  /* hazards stay off every square next to a clue's island */
  const nearT=new Set();v.clues.forEach(c=>isl[c.to].t.forEach(([i,j])=>N4.forEach(([a,b])=>nearT.add(key(i+a,j+b)))));
  const okH=(i,j)=>i>=0&&j>=0&&i<COLS&&j<ROWS&&!blk.has(key(i,j))&&!nearT.has(key(i,j))&&!nearStart(i,j,1)&&!underTray(i,j);
- for(let tries=0;tries<60;tries++){const hz=new Set(),sharks=[];let croc=null,fail=false;
+ for(let tries=0;tries<60;tries++){const hz=new Set(),ring=new Set(),sharks=[];let croc=null,kraken=null,fail=false;
+  /* the kraken first: a 2×2 patch of open sea, a square clear of every island, cloud and the tray; nothing else right beside it */
+  if(nk){const c=[];for(let j=1;j+1<ROWS;j++)for(let i=0;i+1<COLS;i++){const q=[[i,j],[i+1,j],[i,j+1],[i+1,j+1]];if(q.every(([a,b])=>okH(a,b)&&clearOf(a,b)&&!underTray(a,b-1)))c.push([i,j])}
+   if(!c.length)continue;kraken=pick(c);const[ki,kj]=kraken;for(let a=-1;a<=2;a++)for(let b=-1;b<=2;b++){const kk=key(ki+a,kj+b);(a>=0&&a<=1&&b>=0&&b<=1?hz:ring).add(kk)}}
   for(let s=0;s<ns&&!fail;s++){let lane=null;
    /* the longest lane that fits, 5 squares down to 3, running across the sea */
    for(let at=0;at<80&&!lane;at++){const LMAX=Math.max(5,Math.round(COLS/3)),len=LMAX-Math.floor(at/(80/(LMAX-2))),i0=Math.floor(r()*(COLS-len+1)),j0=Math.floor(r()*ROWS),l=[];
-    for(let a=0;a<len;a++){const i=i0+a;if(!okH(i,j0)||hz.has(key(i,j0))||sharks.some(o=>o[0][1]==j0)){l.length=0;break}l.push([i,j0])}
+    for(let a=0;a<len;a++){const i=i0+a;if(!okH(i,j0)||hz.has(key(i,j0))||ring.has(key(i,j0))||sharks.some(o=>o[0][1]==j0)){l.length=0;break}l.push([i,j0])}
     if(l.length==len)lane=l}
    if(!lane)fail=true;else{lane.forEach(([i,j])=>hz.add(key(i,j)));sharks.push(lane)}}
   if(fail)continue;
-  if(nc){const c=[];for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++)if(okH(i,j)&&clearOf(i,j)&&![[0,0],...N4].some(([a,b])=>hz.has(key(i+a,j+b))))c.push([i,j]);if(!c.length)continue;croc=pick(c);hz.add(key(...croc))}
+  if(nc){const c=[];for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++)if(okH(i,j)&&clearOf(i,j)&&!ring.has(key(i,j))&&![[0,0],...N4].some(([a,b])=>hz.has(key(i+a,j+b))))c.push([i,j]);if(!c.length)continue;croc=pick(c);hz.add(key(...croc))}
   /* every island must still be reachable by sea, going round the hazards */
   const seen=new Set([key(...start)]),qq=[start];
   while(qq.length){const[i,j]=qq.shift();for(const[a,b]of N4){const n=[i+a,j+b],kk=key(...n);if(n[0]>=0&&n[1]>=0&&n[0]<COLS&&n[1]<ROWS&&!blk.has(kk)&&!hz.has(kk)&&!seen.has(kk)){seen.add(kk);qq.push(n)}}}
-  if(isl.every(is=>is.t.some(([i,j])=>N4.some(([a,b])=>seen.has(key(i+a,j+b))))))return{isl,shoal,start,sharks,croc}}
+  if(isl.every(is=>is.t.some(([i,j])=>N4.some(([a,b])=>seen.has(key(i+a,j+b))))))return{isl,shoal,start,sharks,croc,kraken}}
  return null}
 
 /* ==== The cloud over the treasure island: it hides the X until the last clue ==== */
@@ -1147,14 +1255,14 @@ const puffs=cs=>cs.map(([x,y,r])=>`<circle cx="${f1(x+1.6)}" cy="${f1(y+3)}" r="
  +cs.map(([x,y,r])=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="#fbf0d6"/>`).join('')
  +cs.map(([x,y,r])=>`<ellipse cx="${f1(x+r*.08)}" cy="${f1(y+r*.5)}" rx="${f1(r*.78)}" ry="${f1(r*.36)}" fill="#ecdcb8"/>`).join('')
  +cs.map(([x,y,r])=>`<ellipse cx="${f1(x-r*.28)}" cy="${f1(y-r*.34)}" rx="${f1(r*.42)}" ry="${f1(r*.3)}" fill="#fffaf0"/>`).join('');
-/* a cloud bank W×H px: a soft shadow on the water and three puff layers that part to the sides */
+/* a cloud bank W×H px: a soft shadow on the water and three puffs that part to the sides */
 function makeCloud(W,H){const e=document.createElement('div');e.className='cloud';e.style.cssText=`position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`;
  const L=[[[.17,.66,.3],[.3,.42,.3],[.1,.42,.21]],[[.5,.34,.34],[.5,.7,.31],[.36,.64,.27],[.64,.64,.27]],[[.7,.42,.3],[.84,.66,.29],[.9,.4,.21]]];
- const lay=(cls,svg)=>`<div class="${cls}" style="position:absolute;inset:0"><div class="br" style="position:absolute;inset:0"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%">${svg}</svg></div></div>`;
- e.innerHTML=lay('sh',`<ellipse cx="${W*.52}" cy="${H*.9}" rx="${W*.5}" ry="${H*.16}" fill="#2f6f70" opacity=".22"/>`)
-  +L.map((c,n)=>lay('p'+n,puffs(c.map(([x,y,r])=>[x*W,y*H,r*H])))).join('');
- /* it breathes and drifts a little, each layer on its own beat */
- [...e.querySelectorAll('.br')].forEach((b,n)=>b.animate([{transform:'translate(-3px,0) scale(1)'},{transform:`translate(3px,${n%2?2:-2}px) scale(1.03)`}],{duration:2600+n*500,delay:-n*700,iterations:Infinity,direction:'alternate',easing:'ease-in-out'}));
+ const lay=(cls,svg)=>`<div class="${cls}" style="position:absolute;inset:0"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%">${svg}</svg></div>`;
+ e.innerHTML=`<div class="br" style="position:absolute;inset:0">`+lay('sh',`<ellipse cx="${W*.52}" cy="${H*.9}" rx="${W*.5}" ry="${H*.16}" fill="#2f6f70" opacity=".22"/>`)
+  +L.map((c,n)=>lay('p'+n,puffs(c.map(([x,y,r])=>[x*W,y*H,r*H])))).join('')+'</div>';
+ /* it breathes and drifts a little, all of a piece: one layer, not four (the puffs get layers of their own only when they part) */
+ e.firstChild.animate([{transform:'translate(-3px,0) scale(1)'},{transform:'translate(3px,-2px) scale(1.03)'}],{duration:2800,delay:-R()*2800,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
  return e}
 let clouds=[],xShown=false;
 /* hide an island's props under a cloud bank */
@@ -1167,8 +1275,10 @@ const cloudPuff=is=>{const c=clouds.find(c=>c.is===is);if(!c||xShown)return;c.el
 function revealX(){if(xShown||!clouds.length)return;xShown=true;sUnroll();
  clouds.forEach(({el})=>{const W=el.offsetWidth,go=(s,to)=>el.querySelector(s).animate([{transform:'none',opacity:1},{transform:to,opacity:0}],{duration:1300,easing:'ease-in-out',fill:'forwards'});
   go('.p0',`translate(${-W*.7}px,-10px) scale(.9)`);go('.p2',`translate(${W*.7}px,-10px) scale(.9)`);go('.p1','translateY(-70px) scale(1.25)');go('.sh','scale(1.3)')});
- later(550,()=>{clouds.flatMap(c=>c.els).forEach(e=>{e.style.visibility='';e.animate([{opacity:0,transform:e.style.transform+' scale(.9)'},{opacity:1,transform:e.style.transform}],{duration:600,easing:'ease-out'})});
-  const k=ISL.findIndex(s=>s.x),[x,y]=islandTop(k);sparkleAt(x,y-20,14,70);sBell()})}
+ later(550,()=>{xPulse?.play();clouds.flatMap(c=>c.els).forEach(e=>{e.style.visibility='';e.animate([{opacity:0,transform:e.style.transform+' scale(.9)'},{opacity:1,transform:e.style.transform}],{duration:600,easing:'ease-out'})});
+  const k=ISL.findIndex(s=>s.x),[x,y]=islandTop(k);sparkleAt(x,y-20,14,70);sBell()});
+ /* once parted, the clouds are gone for good */
+ later(1400,()=>clouds.forEach(({el})=>{el.getAnimations({subtree:true}).forEach(a=>a.cancel());el.style.display='none'}))}
 
 /* ==== Drawing a voyage's sea ==== */
 function buildScene(v){const L=v.L;ISL=L.isl.map(is=>({...is,t:is.t.map(t=>[...t])}));SHOAL=L.shoal;START=L.start;
@@ -1182,7 +1292,8 @@ function buildScene(v){const L=v.L;ISL=L.isl.map(is=>({...is,t:is.t.map(t=>[...t
   if(A){const vw=+A.art.vb.split(' ')[2],k=Math.min(A.k*(is.big?1.3:1),(w*128+(is.animal&&!is.place?40:12))/vw),z=zRow(gy)+1;
    const se=sprite(A.art,px(cx),py(is.x?j+.82:gy),z,k);
    if(is.x){const xe=sprite('xmark',px(cx),py(j+.3),z+1,.8);xs=xe.firstChild;addCloud(is,[se,xe]);xs.style.transformOrigin='50% 50%';
-    xs.animate([{transform:'scale(1)'},{transform:'scale(1.15)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})}
+    /* it pulses once the cloud has gone; under the cloud it waits, since a loop on a hidden thing costs every frame */
+    xPulse=xs.animate([{transform:'scale(1)'},{transform:'scale(1.15)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});xPulse.pause()}
    bubbles(is,px(cx),py(gy),k,z+1);
    if(!is.animal&&w==1&&rnd()<.5)is.star=[i+.2,j+.25]}
   else if(is.place=='palm'){sprite('palm',px(i+.36),py(j+.66),zRow(j+.66)+1,.74);sprite('palm2',px(i+.74),py(j+.56),zRow(j+.56)+1,.6)}
@@ -1211,17 +1322,24 @@ function buildScene(v){const L=v.L;ISL=L.isl.map(is=>({...is,t:is.t.map(t=>[...t
 /* ==== Screens: the title, a voyage, and the grown-ups' screen ==== */
 let scr='title',busy=0,V=null,cur=0,LV=null,pendingLV=null,liveNote='',liveProblems=[],checking=0,checkMsg='';
 const titleScr=$('titleScr'),parentScr=$('parentScr'),curtain=$('curtain'),playB=$('play'),gearB=$('gear');
-const showScr=s=>{scr=s;titleScr.classList.toggle('on',s=='title');parentScr.classList.toggle('on',s=='parent')};
+/* An animation on something that isn't drawn can't run on the compositor, and one is enough to make the page
+   work every frame. So the sea's loops are paused while a menu hides it, and resumed when it shows again. */
+const napped=new Set();
+function nap(on){if(on){for(const e of stage.children)if(!e.classList.contains('scr')&&e!==curtain)e.getAnimations({subtree:true}).forEach(a=>{if(a.playState=='running'){a.pause();napped.add(a)}})}
+ else{napped.forEach(a=>{if(a.playState=='paused')a.play()});napped.clear()}}
+const showScr=s=>{scr=s;titleScr.classList.toggle('on',s=='title');parentScr.classList.toggle('on',s=='parent');stage.classList.toggle('menu',s!='play');nap(s!='play');
+ /* the title's own loops rest while it's out of sight */
+ titleScr.getAnimations({subtree:true}).forEach(a=>s=='title'?a.play():a.pause())};
 function resetPlay(){clearTimers();exitRead();
  C.i=-1;C.up=0;C.show=0;C.reading=0;C.busy=0;C.lastWrong=-1;
  for(const k in hold){hold[k].on=0;hold[k].until=0}
- Object.assign(S,{x:START[0],y:START[1],to:null,dir:null,v:0,queued:null,last:null,ang:90,wantAng:90,stun:0,pushT:0});
+ haltGlide();Object.assign(S,{x:START[0],y:START[1],to:null,dir:null,queued:null,last:null,ang:90,wantAng:90,stun:0,pushT:0});
  ship.classList.remove('go');ship.getAnimations().forEach(a=>a.cancel());place();turn();
  scrollEl.style.visibility='hidden';paper.getAnimations().forEach(a=>a.cancel());txt.getAnimations().forEach(a=>a.cancel());txt.style.opacity='';
  parrot.style.opacity=0;parrotAt([1800,-200]);flap(0);face(0);
  fx.replaceChildren();banner.getAnimations().forEach(a=>a.cancel());banner.style.visibility='hidden';
  heading.getAnimations().forEach(a=>a.cancel());heading.style.opacity='0';tray.style.visibility='hidden';trayOn=0}
-function setup(k){cur=Math.max(0,Math.min(k,LV.voyages.length-1));V=LV.voyages[cur];CLUES=V.clues;buildScene(V);resetPlay()}
+function setup(k){cur=Math.max(0,Math.min(k,LV.voyages.length-1));V=LV.voyages[cur];CLUES=V.clues;buildScene(V);resetPlay();if(scr!='play')nap(1)}
 const saveProgress=()=>{store.set('pt.voyage',cur);store.set('pt.voyageTitle',V.title)};
 function startVoyage(k,fade){if(busy)return;
  const go=()=>{hush();if(pendingLV){applyLV(pendingLV);pendingLV=null}setup(k);saveProgress();showScr('play');startMusic(V.tune??cur%Shanty.TUNES.length);
@@ -1326,7 +1444,7 @@ addEventListener('keydown',e=>{const k=e.key;
  if(scr=='play'){const d=DIRK[k];if(d){const h=hold[d],t=performance.now();if(!h.on){h.on=1;h.t0=t}h.last=t}if(press(k,e.repeat))e.preventDefault();return}
  if(DIRK[k]||k=='Enter'||k==' ')audio();
  if(scr=='title'?titleKey(k,e.repeat):parentKey(k,e.repeat))e.preventDefault()});
-addEventListener('keyup',e=>{const d=DIRK[e.key];if(!d)return;const h=hold[d],t=performance.now();if(h.on&&t-h.t0<160)h.until=h.t0+200;h.on=0});
+addEventListener('keyup',e=>{const d=DIRK[e.key];if(!d)return;const h=hold[d],t=performance.now();if(h.on&&t-h.t0<160){h.until=h.t0+200;setTimeout(steer,h.until-t+5)}h.on=0;steer()});
 addEventListener('blur',()=>{for(const k in hold)hold[k].on=0});
 /* Back: out of read mode, then from a voyage or the grown-ups' screen to the title; on the title it leaves the app */
 window.fdBack=()=>{if(busy)return true;
@@ -1350,11 +1468,11 @@ if(!TV&&navigator.getGamepads){let was=[],menuDir=null;const AK={L:'ArrowLeft',R
   if(ok){audio();key_('Enter',false)}},50)}
 
 /* Tests can peek and poke */
-window.ptState=()=>({grid:[COLS,ROWS,T,OX,OY],clouds:clouds.length,xShown,v:S.v,to:S.to,dir:S.dir,scr,busy,voyage:cur,title:V?.title,x:S.x,y:S.y,ang:S.ang,moving:!!S.to,clue:C.i,up:C.up,show:C.show,reading:C.reading,wi:C.wi,
+window.ptState=()=>({grid:[COLS,ROWS,T,OX,OY],clouds:clouds.length,xShown,v:G?VMAX:0,to:S.to,dir:S.dir,scr,busy,voyage:cur,title:V?.title,x:S.x,y:S.y,ang:S.ang,moving:!!S.to,clue:C.i,up:C.up,show:C.show,reading:C.reading,wi:C.wi,
  target:CLUES[C.i]?.to,start:START,islands:ISL.map(s=>({label:s.label,t:s.t,x:!!s.x})),blocked:[...blocked],
- hazards:[...SHARKS.flatMap(s=>s.lane),...(CROC?[CROC.at]:[])],sharks:SHARKS.map(s=>s.cur),
+ hazards:[...SHARKS.flatMap(s=>s.lane),...(CROC?[CROC.at]:[]),...(KRAKEN?KRAKEN.occ.length?KRAKEN.occ:[[KRAKEN.at[0],KRAKEN.at[1]],[KRAKEN.at[0]+1,KRAKEN.at[1]],[KRAKEN.at[0],KRAKEN.at[1]+1],[KRAKEN.at[0]+1,KRAKEN.at[1]+1]]:[])],sharks:SHARKS.map(s=>s.cur),
  src:LV?.src,at:LV?.at,liveNote,problems:LV?allProblems():[],voyages:LV?.voyages.map(v=>v.title),music:Shanty.playing,checkMsg});
-window.ptTest={setup:k=>{setup(k);showScr('play')},words:t=>{setWords(t);scrollEl.style.visibility='visible';paper.getAnimations().forEach(x=>x.cancel());txt.style.opacity=1;const p=scrollEl.getBoundingClientRect(),r=[...txt.querySelectorAll('.tok')].map(k=>k.getBoundingClientRect());return{font:txt.style.fontSize||'82px',two:txt.classList.contains('two'),strip:[p.top,p.bottom],words:[Math.min(...r.map(x=>x.left)),Math.min(...r.map(x=>x.top)),Math.max(...r.map(x=>x.right)),Math.max(...r.map(x=>x.bottom))],txt:(b=>[b.left,b.top,b.right,b.bottom])(txt.getBoundingClientRect())}},haz:()=>HAZ.map(z=>({name:z.name,gone:!!z.h.gone,cur:z.h.cur||z.h.at,occ:z.h.occ,lane:z.h.lane,vis:z.h.e.style.visibility})),back:()=>HAZ.filter(z=>z.h.gone).forEach(z=>comeBack(z)),deliver:i=>deliver(i),rest:()=>rest(),parse:t=>parseLevels(t),go:(i,j,ang)=>{S.x=i;S.y=j;S.to=null;if(ang!=null){S.ang=S.wantAng=ang;turn()}place()}};
+window.ptTest={setup:k=>{setup(k);showScr('play')},words:t=>{setWords(t);scrollEl.style.visibility='visible';paper.getAnimations().forEach(x=>x.cancel());txt.style.opacity=1;const p=scrollEl.getBoundingClientRect(),r=[...txt.querySelectorAll('.tok')].map(k=>k.getBoundingClientRect());return{font:txt.style.fontSize||'82px',two:txt.classList.contains('two'),strip:[p.top,p.bottom],words:[Math.min(...r.map(x=>x.left)),Math.min(...r.map(x=>x.top)),Math.max(...r.map(x=>x.right)),Math.max(...r.map(x=>x.bottom))],txt:(b=>[b.left,b.top,b.right,b.bottom])(txt.getBoundingClientRect())}},haz:()=>HAZ.map(z=>({name:z.name,gone:!!z.h.gone,cur:z.h.cur||z.h.at,occ:z.h.occ,lane:z.h.lane,vis:z.h.e.style.visibility})),back:()=>HAZ.filter(z=>z.h.gone).forEach(z=>comeBack(z)),deliver:i=>deliver(i),rest:()=>rest(),parse:t=>parseLevels(t),go:(i,j,ang)=>{haltGlide();S.x=i;S.y=j;if(ang!=null){S.ang=S.wantAng=ang;turn()}place()}};
 
 /* the title's own picture: a big ship sailing toward the X */
 {const tb=$('tship').firstChild,VB='viewBox="-130 -130 260 260"';

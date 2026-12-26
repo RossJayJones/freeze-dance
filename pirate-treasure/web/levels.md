@@ -5,6 +5,7 @@ How to edit (it's fine on a phone, on github.com):
 - "Islands:" lists what's on the sea, split by commas. The game always adds the X on its hill.
 - Each clue is a line starting with "- ": the sentence, then → (or ->), then the island it leads to.
 - The last clue of a voyage must lead to the X.
+- "Hazards:" is optional: shark (up to 3), croc, kraken, or none, split by commas. Without it, the hazards build up from voyage to voyage.
 - Use only words from the Words and Special words lists, and only . and ! for punctuation.
 - Problems show on the grown-ups' screen (the gear on the title screen).
 - This file is public: never put names, ages, addresses or other personal details in it.
@@ -30,6 +31,7 @@ Islands: hen, crab, cat, hut, frog on rock, dog in mud
 - The box is on the hill! → X
 
 ## Voyage: In or on
+Hazards: shark, croc
 Islands: tub, hut, mud, rock, sand, cat
 - The pot is in the tub. → tub
 - The cup is on the hut. → hut
@@ -67,6 +69,7 @@ Islands: big pig, pig, big cat, cat on hut, big frog, frog on rock
 - The box is on the hill! → X
 
 ## Voyage: Big and not big
+Hazards: shark, shark, croc, kraken
 Islands: big dog, dog in mud, big crab, crab, big hen, hen on rock
 - The cup is on the dog. The dog is not big! → dog in mud
 - The pot is on the big crab. → big crab
