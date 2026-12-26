@@ -22,7 +22,6 @@ svg{display:block;overflow:visible}
 #ship .wake{opacity:0;transition:opacity .35s}
 #ship.go .wake{opacity:1}
 #heading{position:absolute;left:86px;top:6px;font-size:54px;display:flex;align-items:center;gap:12px;z-index:3000;opacity:0}
-#heading svg{width:52px;height:52px}
 #banner{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:104px;z-index:3100;visibility:hidden}
 /* the clue: an old map along the bottom */
 #scroll{position:absolute;left:0;top:0;width:1600px;height:210px;transform:translate(0,690px);z-index:2800;visibility:hidden}
@@ -166,7 +165,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.AndroidTV?.ready
  <div id="fx" class="full"></div>
  <div id="scroll"><div class="paper"><svg viewBox="0 0 1600 210" preserveAspectRatio="none"></svg><div class="txt"></div></div><div class="roll"></div></div>
  <div id="parrot" class="sprite mover"><div class="lay hop"><div class="lay face"></div></div></div>
- <div id="heading" class="out">Sail to the <svg viewBox="-30 -30 60 60"><path d="M-20-20L20 20M20-20L-20 20" stroke="#2b1d16" stroke-width="18" stroke-linecap="round"/><path d="M-20-20L20 20M20-20L-20 20" stroke="#cf4a2f" stroke-width="10" stroke-linecap="round"/></svg></div>
+ <div id="heading" class="out">Follow the clues!</div>
  <div id="banner" class="out">You found the treasure!</div>
  <div id="titleScr" class="scr on">
   <div id="tship"><div class="tb"></div></div><div id="tisle"></div>
@@ -1343,7 +1342,7 @@ function setup(k){cur=Math.max(0,Math.min(k,LV.voyages.length-1));V=LV.voyages[c
 const saveProgress=()=>{store.set('pt.voyage',cur);store.set('pt.voyageTitle',V.title)};
 function startVoyage(k,fade){if(busy)return;
  const go=()=>{hush();if(pendingLV){applyLV(pendingLV);pendingLV=null}setup(k);saveProgress();showScr('play');startMusic(V.tune??cur%Shanty.TUNES.length);
-  heading.style.opacity='1';later(300,()=>talk('Sail to the X!'));later(1900,()=>deliver(0))};
+  heading.style.opacity='1';later(300,()=>talk('Follow the clues to find the treasure!'));later(1900,()=>deliver(0))};
  if(!fade)return go();
  /* timers, not finish events: a screen with nothing else moving may not get frames to fire them */
  busy=1;curtain.animate([{opacity:0},{opacity:1}],{duration:450,fill:'forwards'});
