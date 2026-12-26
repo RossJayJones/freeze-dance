@@ -33,27 +33,30 @@ svg{display:block;overflow:visible}
 .star{position:absolute;left:0;top:0;width:44px;height:44px;will-change:transform}.star svg{width:100%;height:100%}
 .heli .tilt{transform-origin:130px 95px;will-change:transform}
 .heli .squash{transform-origin:150px 140px}
-.heli .face{transition:transform .25s ease-in-out}
+/* Its own layer all the time, so turning round doesn't redraw every part of the helicopter */
+.heli .face{transition:transform .25s ease-in-out;will-change:transform}
 .heli .body,.heli .tail,.heli .pilot,.heli .glint{position:absolute;inset:0}
 .heli .pilot{transform-origin:195px 100px}
 .heli .tail{transform-origin:100px 100px}
 .heli .rotor{position:absolute;left:20px;top:24px;width:260px;height:22px;will-change:transform}
 .heli .trotor{position:absolute;left:-4px;top:36px;width:40px;height:40px;will-change:transform}
-.heli .speed{position:absolute;left:-140px;top:58px;width:170px;height:110px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
-.heli .smear{position:absolute;left:-190px;top:58px;width:240px;height:84px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity}
+.heli .speed{position:absolute;left:-140px;top:58px;width:170px;height:110px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity;contain:strict}
+.heli .smear{position:absolute;left:-190px;top:58px;width:240px;height:84px;transform-origin:100% 50%;opacity:0;will-change:transform,opacity;contain:strict}
 .swing{position:absolute;left:130px;top:133px;width:0;height:0;transform-origin:0 0;will-change:transform}
 .sway{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 .rope{position:absolute;left:-4px;top:0;width:8px;height:700px;transform-origin:50% 0;transform:scaleY(0.023);background:linear-gradient(90deg,#2b1d16 0 2px,#c99a5b 2px 4px,#e6c487 4px 5px,#2b1d16 5px);will-change:transform}
-.hook{position:absolute;left:-22px;top:0;width:44px;height:36px;will-change:transform;transform:translateY(16px)}
+/* No will-change on the hook: inside the tilting .swing it makes the browser repaint it every frame of a turn.
+   The rope keeps its own, or it's redrawn again and again as the line goes up and down. */
+.hook{position:absolute;left:-22px;top:0;width:44px;height:36px;transform:translateY(16px)}
 .hook>svg{transform-origin:50% 0}
 .cargo{position:absolute;left:-43px;top:30px;width:130px;height:130px}
 
 /* Animals: body, waving paw, and two faces (worried, then delighted) on their own layers */
 .animal{width:130px;height:130px}
-.animal .glow{position:absolute;left:-45px;top:-40px;width:220px;height:210px;opacity:0;transition:opacity .2s}
+.animal .glow{position:absolute;left:-45px;top:-40px;width:220px;height:210px;opacity:0;transition:opacity .2s;will-change:transform,opacity}
 .animal.near .glow{opacity:1}
 .animal .bubble{position:absolute;left:76px;top:-64px;width:104px;height:78px}
-.animal .mark{position:absolute;left:25px;top:-178px;width:80px;height:104px;opacity:0;transition:opacity .15s}
+.animal .mark{position:absolute;left:25px;top:-178px;width:80px;height:104px;opacity:0;transition:opacity .15s;will-change:transform,opacity}
 .animal.near .mark{opacity:1}
 .friend{width:96px;height:96px}
 .pose,.paw,.art,.fw,.fh,.pup{position:absolute;inset:0}
@@ -67,7 +70,8 @@ svg{display:block;overflow:visible}
 .warn{width:150px;height:150px}
 #shelterArrow{width:110px;height:130px;opacity:0;transition:opacity .3s}
 #shelterArrow.on{opacity:1}
-#hud{position:absolute;left:16px;top:12px;height:64px;display:flex;gap:14px;align-items:center}
+/* Its own small layer: otherwise it's drawn on one the size of the screen */
+#hud{position:absolute;left:16px;top:12px;height:64px;display:flex;gap:14px;align-items:center;will-change:transform}
 #back{position:relative;width:56px;height:56px;border-radius:50%;background:#2b1d1666;padding:13px}
 #back .pk{display:none;width:44px;height:44px;margin-left:10px;border-radius:12px;background:var(--cream);padding:6px;flex:none}
 body.pad #back{width:auto;height:64px;display:flex;align-items:center;border-radius:32px;padding:10px 12px 10px 14px;background:#2b1d1677}
@@ -173,7 +177,6 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.AndroidTV?.ready
 <div id="view"><div id="stage">
  <svg id="land" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
  <div id="clouds" class="layer"></div>
- <svg id="front" class="full" viewBox="0 0 1600 900" aria-hidden="true"></svg>
  <div id="ambF" class="layer"></div>
  <div id="shelterArrow" class="sprite"></div>
  <div id="friends" class="layer"></div>
@@ -651,12 +654,14 @@ const SNOWMAN=(x,y)=>{const W='#f7f9f8';return IS(`M${x-28} ${y-92}L${x-62} ${y-
  +`<g fill="${INK}"><ellipse cx="${x-11}" cy="${y-108}" rx="3.6" ry="4.6"/><ellipse cx="${x+11}" cy="${y-108}" rx="3.6" ry="4.6"/>${[-14,-7,0,7,14].map((d,i)=>`<circle cx="${x+d}" cy="${y-88+Math.abs(d)*-.35+ (i==2?3:0)}" r="2.4"/>`).join('')}<circle cx="${x}" cy="${y-56}" r="3.6"/><circle cx="${x}" cy="${y-36}" r="3.6"/><circle cx="${x}" cy="${y-16}" r="3.6"/></g>`
  +`<circle cx="${x-9.8}" cy="${y-109.6}" r="1.2" fill="#fff"/><circle cx="${x+12.2}" cy="${y-109.6}" r="1.2" fill="#fff"/>`
  +I(`path d="M${x-2} ${y-102}L${x+26} ${y-96}L${x-2} ${y-94}Z"`,BI,2.4)+`<ellipse cx="${x-20}" cy="${y-96}" rx="5" ry="3" fill="#e0603e" opacity=".4"/><ellipse cx="${x+21}" cy="${y-94}" rx="5" ry="3" fill="#e0603e" opacity=".4"/>`};
-/* Twinkle lights: a dim bulb painted into the scene, and a bright one with a glow in one of three groups
-   that fade in and out by turns */
+/* Twinkle lights, painted into the scene. Most just glow. On a few strings (tw) some bulbs are painted dim,
+   and their bright copies fade in and out on a small layer that fits just round them. */
 const BULB=['#e0503a','#f2c23e','#4fa36a','#5a8ad6','#e07ab0'];
-const lights=(pts,dim,groups)=>pts.forEach(([x,y],i)=>{const c=BULB[(i*3)%5];
- dim.push(`<ellipse cx="${x}" cy="${y+1}" rx="4.6" ry="6" fill="${c}" opacity=".55" stroke="${INK}" stroke-width="1.6"/><rect x="${x-2.6}" y="${y-7}" width="5.2" height="4" fill="#5b4c42"/>`);
- groups[i%3]+=`<circle cx="${x}" cy="${y+1}" r="14" fill="${c}" opacity=".3"/><ellipse cx="${x}" cy="${y+1}" rx="4.6" ry="6" fill="${c}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="${x-1.4}" cy="${y-1.4}" rx="1.4" ry="2" fill="#fff" opacity=".8"/>`});
+const lights=(pts,X,tw=0)=>{const bb=[1600,900,0,0];let g='';pts.forEach(([x,y],i)=>{const c=BULB[(i*3)%5];
+ const lit=`<circle cx="${x}" cy="${y+1}" r="14" fill="${c}" opacity=".3"/><ellipse cx="${x}" cy="${y+1}" rx="4.6" ry="6" fill="${c}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="${x-1.4}" cy="${y-1.4}" rx="1.4" ry="2" fill="#fff" opacity=".8"/>`,fades=tw&&i%tw==0;
+ X.dim.push(`<ellipse cx="${x}" cy="${y+1}" rx="4.6" ry="6" fill="${c}" opacity=".55" stroke="${INK}" stroke-width="1.6"/><rect x="${x-2.6}" y="${y-7}" width="5.2" height="4" fill="#5b4c42"/>`+(fades?'':lit));
+ if(fades){g+=lit;bb[0]=Math.min(bb[0],x-15);bb[1]=Math.min(bb[1],y-14);bb[2]=Math.max(bb[2],x+15);bb[3]=Math.max(bb[3],y+16)}});
+ if(g)X.twinkle.push([bb[0],bb[1],bb[2]-bb[0],bb[3]-bb[1],g])};
 /* a drooping garland across a tree, and points along it for the bulbs */
 const garland=(x0,y0,x1,y1,sag,n)=>{const pts=[],q=t=>[x0+(x1-x0)*t,y0+(y1-y0)*t+sag*4*t*(1-t)];for(let i=1;i<n;i++)pts.push(q(i/n).map(v=>+v.toFixed(1)));
  return{d:`M${x0} ${y0}Q${(x0+x1)/2} ${(y0+y1)/2+sag*2} ${x1} ${y1}`,pts}};
@@ -836,7 +841,7 @@ const THEMES={
   front(rng){let f=ground('#eaf1f2','#d2e0e6','#c9d9e0')+strokes(rng,60,['#c3d5de','#ffffff'])+pebbles(rng,10,'#9ba7b3');
    for(let i=0;i<9;i++){const x=60+rng()*1150,y=770+rng()*90;f+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-4-14M${x.toFixed(0)} ${y.toFixed(0)}l2-16M${x.toFixed(0)} ${y.toFixed(0)}l7-11" stroke="#a8977a" stroke-width="2.4" stroke-linecap="round"/>`}
    return f+CABIN(0)+PAD()},
-  amb(rng,L){L.push(snowLayer(rng,300,26,2.6,4.2,.95,9000,24),snowLayer(rng,260,34,1.6,2.6,.8,14000,16),...smoke())},
+  amb(rng,L){L.push(...snow(rng),...smoke())},
   land2:()=>sCrunch(),tick:()=>sWind()},
  desert:{animals:['fennec','meerkat','camel','tortoise','jackrabbit','lizard'],hazards:['dustdevil','buzzard','tumbleweed'],songs:['Cactus trot'],cloud:['#fbeed2','#efd5ac'],
   land(rng){let o=sky(['#e0a676','#e8b783','#eec693','#f3d5a5','#f6e2b8'],[150,255,345,420])+streaks('#f3d3a1')+sun('#fdf0c6',66);
@@ -856,18 +861,18 @@ const THEMES={
    o+=hill('#b4b9d6');for(let x=-10;x<1600;x+=48+rng()*50)o+=spire(x,560+rng()*30,90+rng()*80,26+rng()*14,'#5c7586','#6e8a9c','#eef0f7');
    o+=vale('#dcdfee');[[300,624,1.1],[880,626,.9]].forEach(([x,y,s])=>o+=mound(x,y,s,'#eef0f8','#c8cce2'));
    for(let x=-20;x<1260;x+=90+rng()*45){const s=.62+rng()*.22,y=650+rng()*18;o+=fir(x,y,s,'#3f6a68','#4f7d77','#33574f','#eef2f6');
-    const g=garland(x-24*s,y-118*s,x+26*s,y-100*s,10*s,4);o+=`<path d="${g.d}" stroke="#2b1d16" stroke-width="1.6" fill="none"/>`;lights(g.pts,X.dim,X.groups)}
-   for(let x=40;x<1240;x+=150+rng()*70){const s=.95+rng()*.25;o+=fir(x,716,s,'#335a56','#436e66','#284843','#f2f5f8');
-    for(const[a,b,c,d]of[[-20,-150,22,-134],[-34,-90,36,-70]]){const g=garland(x+a*s,716+b*s,x+c*s,716+d*s,12*s,5);o+=`<path d="${g.d}" stroke="#2b1d16" stroke-width="2" fill="none"/>`;lights(g.pts,X.dim,X.groups)}}
+    const g=garland(x-24*s,y-118*s,x+26*s,y-100*s,10*s,4);o+=`<path d="${g.d}" stroke="#2b1d16" stroke-width="1.6" fill="none"/>`;lights(g.pts,X)}
+   let tree=0;for(let x=40;x<1240;x+=150+rng()*70){const s=.95+rng()*.25;tree++;o+=fir(x,716,s,'#335a56','#436e66','#284843','#f2f5f8');
+    for(const[a,b,c,d]of[[-20,-150,22,-134],[-34,-90,36,-70]]){const g=garland(x+a*s,716+b*s,x+c*s,716+d*s,12*s,5);o+=`<path d="${g.d}" stroke="#2b1d16" stroke-width="2" fill="none"/>`;lights(g.pts,X,tree%3==2&&a==-34)}}
    o+=fir(1585,712,1.05,'#335a56','#436e66','#284843','#f2f5f8');
    return o+X.dim.splice(0).join('')},
   front(rng,X){let f=ground('#eef0f6','#d6d9ea','#ccd0e4')+strokes(rng,60,['#c9cde3','#ffffff'])+SNOWMAN(84,808);
    f+=GIFT(1262,744,34,28,TEAL,CREAM)+GIFT(1300,752,28,22,RED,MUST)+GIFT(1594,738,24,22,MUST,RED);
    const pts=[];for(let i=1;i<12;i++){const t=i/12,x=1396+204*t,y=t<.5?602-172*t:430+172*t;pts.push([+x.toFixed(1),+(y+5).toFixed(1)])}
-   lights(pts,X.dim,X.groups);
+   lights(pts,X,2);
    return f+CABIN(1)+X.dim.splice(0).join('')+PAD()},
-  amb(rng,L,X){L.push(snowLayer(rng,300,22,2.4,3.8,.9,11000,20),snowLayer(rng,260,26,1.6,2.4,.75,16000,14),...smoke());
-   X.groups.forEach((g,i)=>{const e=ambEl(0,500,1600,180,`<svg viewBox="0 500 1600 180">${g}</svg>`);L.push(e);
+  amb(rng,L,X){L.push(...snow(rng,1.2),...smoke());
+   X.twinkle.forEach(([x,y,w,h,g],i)=>{const e=ambEl(x,y,w,h,`<svg viewBox="${x} ${y} ${w} ${h}">${g}</svg>`);L.push(e);
     e.animate([{opacity:1},{opacity:.12}],{duration:700+i*190,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-i*450})})},
   land2:()=>sCrunch(),tick:()=>sSleighFar(),save:()=>sleigh(.25,1.4),party:()=>sJolly()}};
 const Q=new URLSearchParams(location.search),month=+Q.get('month')||new Date().getMonth()+1;
@@ -875,20 +880,25 @@ const ORDER=month==12||Q.get('theme')=='christmas'?['christmas','forest','winter
 let themeN=Math.max(0,ORDER.indexOf(Q.get('theme'))),T=null;
 /* A theme's moving touches sit in their own small layers */
 function ambEl(x,y,w,h,html){const e=document.createElement('div');e.className='amb';e.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;e.innerHTML=html;return e}
-/* Falling snow: a tall sheet of flakes that repeats every P pixels, slid down by P over and over, and swayed */
-function snowLayer(rng,P,n,r0,r1,op,ms,sway){const Hh=900+P;let t='';
- for(let i=0;i<n;i++){const x=rng()*1660-30,y=rng()*P,r=r0+rng()*(r1-r0);for(let k=0;y+k*P<Hh;k++)t+=`<circle cx="${x.toFixed(0)}" cy="${(y+k*P).toFixed(0)}" r="${r.toFixed(1)}"/>`}
- const w=ambEl(-30,-P,1660,Hh,''),e=ambEl(0,0,1660,Hh,`<svg viewBox="-30 0 1660 ${Hh}"><g fill="#fbfdff" opacity="${op}">${t}</g></svg>`);w.append(e);
- e.animate([{transform:'translateY(0)'},{transform:`translateY(${P}px)`}],{duration:ms,iterations:Infinity});
- w.animate([{transform:`translateX(${-sway}px)`},{transform:`translateX(${sway}px)`}],{duration:ms*.6,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});return w}
+/* Falling snow: a few loose flurries, each a small layer that falls the height of the screen, swaying, over and
+   over. Not a sheet of flakes: the TV's graphics chip blends every pixel of a layer, clear ones too, and layers the
+   size of the screen were too much for it. More flakes in a layer cost nothing; more or bigger layers do.
+   slow stretches the time they take. */
+function snow(rng,slow=1){const N=5,W=300,Hh=360,out=[];
+ for(let i=0;i<N;i++){let t='';const k=i%2,sw=k?16:26,x=(i+.5)*1600/N-W/2+(rng()-.5)*60;
+  for(let j=0;j<18;j++){const r=(k?2:3)+rng()*(k?1.4:2.2);t+=`<circle cx="${(6+rng()*(W-12)).toFixed(0)}" cy="${(6+(j+rng())*(Hh-12)/18).toFixed(0)}" r="${r.toFixed(1)}"/>`}
+  const e=ambEl(0,0,W,Hh,`<svg viewBox="0 0 ${W} ${Hh}"><g fill="#fbfdff">${t}</g></svg>`),ms=(k?15000:10500)*slow*(.9+rng()*.2);
+  e.animate(Array.from({length:13},(_,j)=>({transform:`translate(${(x+sw*Math.sin(j/12*Math.PI*4)).toFixed(1)}px,${(-Hh+(900+Hh)*j/12).toFixed(1)}px)`})),{duration:ms,iterations:Infinity,delay:-ms*((i*.382+.1)%1)});out.push(e)}
+ return out}
 /* Smoke curling up from the chimney */
 const SMOKE=box('<path d="M9 32C2 32 2 21 11 21C11 12 23 10 27 17C31 8 45 10 45 21C53 21 55 32 47 32Z" fill="#b4bcc7"/><path d="M12 31Q28 26 46 31L47 32H9Z" fill="#9aa3b0"/><path d="M14 24Q18 19 23 20" stroke="#eef1f4" stroke-width="2.4" fill="none" stroke-linecap="round"/>','0 0 56 40');
-const smoke=()=>[0,1,2].map(i=>{const e=ambEl(0,0,64,46,SMOKE);
- e.animate([{transform:'translate(1528px,470px) scale(.4)',opacity:0},{opacity:.95,offset:.12},{transform:'translate(1440px,300px) scale(1.8)',opacity:0}],{duration:4500,delay:-i*1500,iterations:Infinity,easing:'ease-out'});return e});
+const smoke=()=>[0,1].map(i=>{const e=ambEl(0,0,64,46,SMOKE);
+ e.animate([{transform:'translate(1528px,470px) scale(.4)',opacity:0},{opacity:.95,offset:.12},{transform:'translate(1440px,300px) scale(1.8)',opacity:0}],{duration:4500,delay:-i*2250,iterations:Infinity,easing:'ease-out'});return e});
 /* Put a theme up: paint its scene once, and clear away every node and animation of the last one */
-function applyTheme(k){const th=THEMES[k],rng=(()=>{let a=7;return()=>(a=(a*16807)%2147483647)/2147483647})(),X={dim:[],groups:['','','']};
+function applyTheme(k){const th=THEMES[k],rng=(()=>{let a=7;return()=>(a=(a*16807)%2147483647)/2147483647})(),X={dim:[],twinkle:[]};
  for(const l of[$('clouds'),$('ambF')]){(l.getAnimations?.({subtree:true})||[]).forEach(a=>a.cancel());l.replaceChildren()}
- $('land').innerHTML=th.land(rng,X);$('front').innerHTML=th.front(rng,X);
+ /* one picture, front and all: the clouds never drift low enough to pass behind the front */
+ $('land').innerHTML=th.land(rng,X)+th.front(rng,X);
  const L=[];th.amb(rng,L,X);$('ambF').append(...L);
  /* a few flat clouds drift slowly across, each on its own layer */
  const[c1,c2]=th.cloud;
@@ -955,12 +965,14 @@ function spawn(){if(scene!='play'||!S.queue.length||S.need.length>=2)return;cons
  const n={a,x,e,next:performance.now()+9000,cues:0};S.need.push(n);
  e.querySelector('.pose').animate([{transform:'translateY(60px) scale(.3)',opacity:0},{transform:'translateY(-24px) scale(.86,1.18)',opacity:1,offset:.6},{transform:'scale(1.14,.86)',offset:.82},{transform:'none'}],{duration:600,easing:'ease-out'});after(330,()=>{puffs(x,GY+60,4,.8);T.land2?.()});
  n.waving=wave(e);e.querySelector('.bubble').animate([{transform:'translateY(0) rotate(-3deg)'},{transform:'translateY(-8px) rotate(3deg)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
- e.querySelector('.mark').animate([{transform:'translateY(0)'},{transform:'translateY(18px)'}],{duration:420,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
- e.querySelector('.glow').animate([{transform:'scale(.9)'},{transform:'scale(1.08)'}],{duration:600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+ /* the arrow and spotlight only move while they're showing */
+ n.hint=[e.querySelector('.mark').animate([{transform:'translateY(0)'},{transform:'translateY(18px)'}],{duration:420,iterations:Infinity,direction:'alternate',easing:'ease-in-out'}),
+  e.querySelector('.glow').animate([{transform:'scale(.9)'},{transform:'scale(1.08)'}],{duration:600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})];n.hint.forEach(a=>a.pause());
  CRIES[a.cry]();talkSoon(`The ${a.n} needs help!`);wake()}
 /* Every so often an animal still waiting cries out again: a sound, a hop, and sometimes its name */
 function cue(n){n.cues++;n.next=performance.now()+9000+R()*3000;CRIES[n.a.cry]();hopOnce(n.e.querySelector('.pose'),24,380);
  if(n.cues%2==0&&S.state=='fly'&&performance.now()>talkEnd+3000)talk(`The ${n.a.n} needs help!`)}
+const setNear=(n,on)=>{n.e.classList.toggle('near',on);n.hint.forEach(a=>on?a.play():a.pause())};
 const nearest=()=>{let best=null,bd=NEAR;for(const n of S.need){const d=Math.abs(n.x-S.x);if(d<=bd){bd=d;best=n}}return best};
 
 function begin(){clear();quiet();scene='play';sceneAt=performance.now();show();
@@ -982,7 +994,7 @@ async function drop(){const now=performance.now();
   const c=S.need.slice().sort((a,b)=>Math.abs(a.x-S.x)-Math.abs(b.x-S.x))[0];
   say('Closer!',c?`Get a bit closer! The ${c.a.n} is ${c.x<S.x?'that way, to the left':'that way, to the right'}.`:'Get a bit closer!');return}
  /* Close enough: slide right over the animal, lower the line, and it grabs on */
- n.e.classList.remove('near');S.near=null;S.lock=n.x;wake();await wait(300);
+ setNear(n,false);S.near=null;S.lock=n.x;wake();await wait(300);
  dip(-6);sDrop();line(lg(),800,'cubic-bezier(.3,1.25,.55,1)');await wait(820);
  S.x=n.x;sGrab();hookBounce();n.e.classList.add('happy');n.waving.cancel();n.e.querySelector('.bubble').remove();n.e.querySelector('.mark').remove();n.e.querySelector('.glow').remove();
  await new Promise(r=>{n.e.querySelector('.pose').animate([{transform:'none'},{transform:'scale(1.22,.78)',offset:.35},{transform:'translateY(-18px) scale(.82,1.22)'}],{duration:220,easing:'ease-out',fill:'forwards'});puffs(n.x,GY+60,4,.8);T.land2?.();after(200,r)});
@@ -1177,7 +1189,7 @@ function frame(t){const dt=lastT?Math.min(.05,(t-lastT)/1000):0;lastT=t;if(scene
  const sp=Math.abs(S.v)/VMAX,lv=sp>.6?Math.round((sp-.6)*10)/4:0;
  if(lv!=S.lv){S.lv=lv;H.speed.style.opacity=lv;H.speed.style.transform=`scaleX(${.6+lv*.5})`}
  if(sp>.75&&!S.fast&&t-S.zipAt>1200){S.fast=1;S.zipAt=t;zip()}else if(sp<.4)S.fast=0;
- if(S.state=='fly'){const n=nearest();if(n!=S.near){S.near?.e.classList.remove('near');S.near=n;if(n){n.e.classList.add('near');sTick();if(S.prompts<3){S.prompts++;say('Press OK!')}}}}
+ if(S.state=='fly'){const n=nearest();if(n!=S.near){if(S.near)setNear(S.near,false);S.near=n;if(n){setNear(n,true);sTick();if(S.prompts<3){S.prompts++;say('Press OK!')}}}}
  else if(S.state=='carry'&&S.x>=SHELTER&&!dz)deliver();
  hzFrame(t);
  if(d||dy||dz||S.v||S.vy||S.lock!=null||S.hz||S.ptr!=null||S.pty!=null)requestAnimationFrame(frame);else looping=0}
