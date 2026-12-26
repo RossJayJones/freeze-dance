@@ -25,6 +25,9 @@ Current games:
   water and holes.
 - `helicopter-rescue/`: fly a helicopter over a forest, lift animals who
   need help on a rescue line, and carry them to a shelter.
+- `pirate-treasure/`: a reading game. Sail a ship square by square to the
+  island each clue describes, collecting treasure on the way to the X. The
+  voyages live in `web/levels.md`.
 
 To start a new game, copy `freeze-dance/android/` into the new folder, then:
 
@@ -111,6 +114,10 @@ The players are small children who can't read yet, and a parent holds the remote
   storage persists.
 - External content is limited to YouTube through the IFrame API, from a
   curated list of video IDs in the code. Never ask the user to paste a link.
+  The one other source allowed is Pirate Treasure's levels file, fetched from
+  `raw.githubusercontent.com` (this repo's `main` branch), with the copy
+  bundled in the app as the fallback. It's plain text that the page checks
+  before use; it never loads code or other pages.
 
 ## Performance: the TV is slow
 
