@@ -37,11 +37,15 @@ It's drawn in the same classic cartoon style as Helicopter rescue.
 - **The X**: the chest opens, stars burst, "You found the treasure!", and
   the next voyage starts. After the last voyage it goes back to the first.
   The game remembers which voyage is next.
-- **Sharks and the croc**: they're grumpy but harmless. Bumping one makes a
-  splash and nudges the ship back a square, and the game says "Whoa! Watch
-  out for the shark!". Nothing is ever lost. They never sit next to a clue's
-  island and never cut an island off. Voyage 1 has one shark, voyage 2 a
-  shark and the croc, later voyages two sharks and the croc.
+- **Sharks, the croc and the kraken**: they're grumpy but harmless. Bumping
+  one makes a splash and nudges the ship back a square, and the game says
+  "Whoa! Watch out for the shark!". Nothing is ever lost. They never sit
+  next to a clue's island or a cloud, and never cut an island off. The
+  kraken is a big friendly purple octopus that fills a 2×2 patch of sea; its
+  tentacles rise and sink, but the whole patch always blocks the way.
+  Without a `Hazards:` line, voyage 1 has one shark, voyage 2 a shark and
+  the croc, voyages 3–5 two sharks and the croc, and voyage 6 on adds the
+  kraken.
 - **Music**: three sea shanties (Jolly Parrot, Sleepy Lagoon, Treasure Hop)
   take turns by voyage, unless a voyage names one. It dips while the game
   talks, and is off on the title and grown-ups' screens.
@@ -50,15 +54,15 @@ It's drawn in the same classic cartoon style as Helicopter rescue.
 - A game controller works too: the stick or D-pad sails, ✕/A, ○/B and Start
   are OK, and □/X is Back (○ isn't Back because it was too easy to hit by
   mistake).
-- **The cannon** (game controller only): △/Y fires the ship's cannon the
-  way the ship is facing. The ball flies up to 5 squares and splashes down
-  at land or the edge of the sea. A shark it hits jumps with a fright and
-  swims off the sea; the croc gets soaked and sinks out of sight. Each comes
-  back 20–30 seconds later, never right next to the ship. One shot a second,
-  no ammo, no score, nothing said. It doesn't fire while a word is being
-  sounded out, while the parrot brings a clue, or off the sea. In a browser,
-  F fires too. The TV remote has no cannon: its OK button stays the
-  word-help button.
+- **The cannon** (game controller only): △/Y fires the ship's cannon the way
+  the ship is facing. The ball flies up to 5 squares and splashes down at
+  land or the edge of the sea. A shark it hits jumps with a fright and swims
+  off the sea; the croc gets soaked and sinks out of sight; the kraken puffs
+  a little ink and dives. Each comes back 20–30 seconds later, never right
+  next to the ship. One shot a second, no ammo, no score, nothing said. It
+  doesn't fire while a word is being sounded out, while the parrot brings a
+  clue, or off the sea. In a browser, F fires too. The TV remote has no
+  cannon: its OK button stays the word-help button.
 
 ## The grown-ups' screen
 
@@ -105,6 +109,7 @@ pot, cup, bag, box, pig, dog, cat, hen, crab, frog, tub, mud, hut, rock, hill, s
 
 ## Voyage: Pig in the tub
 Tune: Jolly Parrot
+Hazards: shark, croc
 Islands: pig in tub, cat on hut, frog on rock, dog in mud, hen, crab
 - The pot is in the tub. → pig
 - The cup is on the cat. → cat
@@ -122,6 +127,11 @@ Islands: pig in tub, cat on hut, frog on rock, dog in mud, hen, crab
   for the same name, so renaming a voyage rearranges its sea.
 - **Tune:** is optional: Jolly Parrot, Sleepy Lagoon or Treasure Hop (or
   1, 2, 3). Without it, the tunes take turns.
+- **Hazards:** is optional: `shark` (up to 3), `croc`, `kraken`, or `none`,
+  split by commas, for example `Hazards: shark, croc, kraken`. Without it,
+  the hazards build up from voyage to voyage. An unknown name is listed
+  under problems and left out; the voyage still plays. If they don't all
+  fit on the sea, the game drops a shark first, then the kraken.
 - **Islands:** lists up to 7 islands, split by commas. The X on its hill is
   always added, so don't list it.
 - **Clues** are lines starting with `- `: the sentence, then `→` (or `->`),
@@ -190,3 +200,33 @@ The app bundles `web/` (including `levels.md`) as its assets, and needs the
 internet only to fetch new levels. See
 [the freeze dance README](../freeze-dance/README.md#install-on-the-tv) for
 turning on developer options and adb on the TV.
+
+## Performance notes
+
+The test TV (MStar M7332) manages about 15 fps if the page asks too much of it.
+In December 2026 this game ran at 13–17 fps on it. After the fixes below it
+draws at 45–60 fps. Measure on the TV over CDP, not by eye on a desktop (see
+`AGENTS.md`).
+
+- **Don't animate scale on small things in a loop.** The TV re-rasterises a
+  small layer every frame while its scale animates. The wave glints did this,
+  and on their own they held the game to 15 fps. Loops move and fade instead.
+  Short bursts (sparkles, splashes) are fine.
+- **Never leave a loop running on something hidden.** An animation on
+  something with `display:none` or `visibility:hidden` runs on the main
+  thread, so the page works every frame. The sea's loops pause while the
+  title or grown-ups' screen covers it (`nap()`). The X starts pulsing only
+  once its cloud has gone. A scared hazard pauses its loops until it comes
+  back. The sea is `display:none` under the menus, so its layers aren't drawn.
+- **Sailing has no per-frame script.** Each glide from one square to the next,
+  and each turn, is a Web Animation (`glide()`, `turnTo()`). A held arrow books
+  the next glide to start the moment this one ends, so there's no gap. `S.x`
+  and `S.y` read the ship's place from the running glide. Don't add a
+  `requestAnimationFrame` loop or set `style.transform` every frame.
+- **Fewer, bigger moving layers beat many small ones.** Each cloud breathes as
+  one layer, and its puffs get layers of their own only when they part. Gull
+  wings are their own small layers, because animating `<g>` inside an SVG
+  repaints the whole bird on the main thread.
+- **Every page frame costs about 20–30 ms here,** mostly style for each running
+  animation and layerizing. The WebView asks for page frames even on a still
+  page, so keep the number of running loops down. About 45 run in a voyage.
