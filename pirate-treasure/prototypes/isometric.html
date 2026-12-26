@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pirate treasure (isometric prototype, rebuilt)</title>
+<!-- The original page was overwritten by mistake; its script survived and is below unchanged.
+     This head and markup were rebuilt from the top-down prototype, so the styling may differ a little. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b1d16;--cream:#fbf0d6}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#5a9da0;color:var(--cream);font:28px/1.2 "Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+svg{display:block;overflow:visible}
+#view{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;background:#5a9da0}
+.full{position:absolute;left:0;top:0;width:1600px;height:900px}
+.sprite{position:absolute;left:0;top:0;pointer-events:none}
+.sprite>svg{width:100%;height:100%}
+.mover{will-change:transform}
+#ship{width:260px;height:260px}
+#ship .lay{position:absolute;inset:0}
+#ship .lay>svg{width:100%;height:100%}
+</style></head>
+<body>
+<div id="view"><div id="stage">
+ <svg id="bg" class="full" viewBox="0 0 1600 900"></svg>
+</div></div>
+<script>
+
+{
+const $=i=>document.getElementById(i),R=Math.random;
+const INK='#2b1d16',S3=`stroke="${INK}" stroke-width="3" stroke-linejoin="round"`;
+const f1=v=>+v.toFixed(1);
+
+/* ---- Fit the 1600×900 stage into the fixed box that clips it ---- */
+const stage=$('stage'),view=$('view');let scale=1;
+const fit=()=>{const w=view.clientWidth,h=view.clientHeight;scale=Math.min(w/1600,h/900);stage.style.transform=`translate(${(w-1600*scale)/2}px,${(h-900*scale)/2}px) scale(${scale})`};
+addEventListener('resize',fit);fit();
+
+/* ---- The isometric grid. Tile (i,j): i runs down-right, j runs down-left. ---- */
+const N=11,HW=70,HH=35,X0=800,Y0=50,SLAB=38;
+const scr=(i,j)=>[X0+(i-j)*HW,Y0+(i+j)*HH];         /* grid point -> stage pixels */
+const grid=(x,y)=>{const u=(x-X0)/HW,w=(y-Y0)/HH;return[(w+u)/2,(w-u)/2]};
+const mid=(i,j)=>scr(i+.5,j+.5);
+const key=(i,j)=>i+','+j;
+
+/* ---- The map ---- */
+const ISL=[
+ {t:[[2,1],[3,1],[2,2]],p:{'2,1':['palm',-.05,-.1],'3,1':['palm2',0,0],'2,2':['bush',.05,0]},star:[2,2]},
+ {t:[[8,2],[8,3]],p:{'8,3':['palm',.05,.1]},x:[8,2]},
+ {t:[[5,5],[6,5]],p:{'5,5':['hut',0,0],'6,5':['palm2',0,.05]}},
+ {t:[[2,6]],p:{'2,6':['rock',0,0]}},
+ {t:[[7,8]],p:{'7,8':['palm',0,0]}},
+];
+const SHOAL=[[5,2],[5,3]];
+const START=[1.5,8.5],XT=[8,2];
+const blocked=new Set();ISL.forEach(s=>s.t.forEach(([i,j])=>blocked.add(key(i,j))));SHOAL.forEach(([i,j])=>blocked.add(key(i,j)));
+
+/* ---- Static art, drawn once ---- */
+const poly=(pts,fill,extra='')=>`<path d="M${pts.map(p=>p.map(f1).join(' ')).join('L')}Z" fill="${fill}" ${extra}/>`;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+{
+ let s='';
+ /* the slab of sea the board sits on: two front faces with a sandy floor */
+ const L=scr(0,N),B=scr(N,N),Rt=scr(N,0),T=scr(0,0),dn=(p,d)=>[p[0],p[1]+d];
+ s+=`<circle cx="1440" cy="110" r="54" fill="#fbf0d6"/><circle cx="1440" cy="110" r="74" fill="none" stroke="#fbf0d6" stroke-width="5" stroke-dasharray="14 12" opacity=".8"/>`;
+ const cloud=(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M-90 0C-96-22-70-30-56-20C-52-46-16-52-2-30C10-50 48-46 50-18C70-26 92-12 84 0Z" fill="#fbf0d6"/><path transform="translate(${x} ${y}) scale(${k})" d="M-90 0H84C80 8-86 8-90 0Z" fill="#e6d9b8"/>`;
+ s+=cloud(1240,250,1.1)+cloud(330,700,1.3)+cloud(1380,640,.9);
+ s+=`<ellipse cx="${X0}" cy="${B[1]+SLAB+16}" rx="740" ry="34" fill="#2f7470" opacity=".25"/>`;
+ s+=poly([L,B,dn(B,SLAB),dn(L,SLAB)],'#2f7470',S3)+poly([B,Rt,dn(Rt,SLAB),dn(B,SLAB)],'#245a5e',S3);
+ s+=poly([dn(L,SLAB-10),dn(B,SLAB-10),dn(B,SLAB),dn(L,SLAB)],'#b5a35c')+poly([dn(B,SLAB-10),dn(Rt,SLAB-10),dn(Rt,SLAB),dn(B,SLAB)],'#9e8b47');
+ s+=`<path d="M${L.join(' ')}L${dn(L,SLAB).join(' ')}L${dn(B,SLAB).join(' ')}L${dn(Rt,SLAB).join(' ')}L${Rt.join(' ')}" fill="none" ${S3}/>`;
+ /* water tiles with gentle variation */
+ const WC=['#5a9da0','#5ea1a4','#56989c','#62a5a6','#589b9e'];
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++)s+=poly([scr(i,j),scr(i+1,j),scr(i+1,j+1),scr(i,j+1)],WC[(rnd()*WC.length)|0],'stroke="#6aabab" stroke-width="1.5"');
+ s+=poly([T,Rt,B,L],'none',S3);
+ /* island sand: shallows, then the sand's side, then its top, as soft blobs per tile */
+ const E=(c,rx,ry,dy,fill,extra='')=>`<ellipse cx="${f1(c[0])}" cy="${f1(c[1]+dy)}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
+ ISL.forEach(is=>{const cs=is.t.map(([i,j])=>mid(i,j));
+  s+=cs.map(c=>E(c,80,40,4,'#64a09e')).join('')+cs.map(c=>E(c,70,35,3,'#80b5ab')).join('');
+  s+=cs.map(c=>E(c,58,29,4,'#b8995a')).join('');
+  s+=cs.map(c=>E(c,56,27,-5,'#e6d08f')).join('')+cs.map(c=>E(c,36,15,-9,'#efdca4')).join('');
+  cs.forEach(c=>{for(let n=0;n<4;n++){const x=c[0]-40+rnd()*80,y=c[1]-14+rnd()*16;s+=`<path d="M${f1(x)} ${f1(y)}h${f1(6+rnd()*8)}" stroke="#c9ad68" stroke-width="3" stroke-linecap="round"/>`}});
+  if(is.star){const[cx,cy]=mid(...is.star);s+=`<path transform="translate(${cx+30} ${cy+2}) scale(1 .55)" d="M0-11L3-3L11-3L5 2L7 10L0 5L-7 10L-5 2L-11-3L-3-3Z" fill="#e0886a"/><ellipse cx="${cx-34}" cy="${cy+6}" rx="5" ry="3" fill="#fbf0d6"/>`}
+ });
+ /* foam round the shoal */
+ SHOAL.forEach(([i,j])=>{const c=mid(i,j);s+=E(c,62,30,0,'#6fa8a4')+E(c,50,24,0,'none','stroke="#e6f3f0" stroke-width="3" stroke-dasharray="14 10" opacity=".8"')});
+ $('bg').innerHTML=s;
+}
+
+/* ---- Props that stand up: one sprite each, stacked by how far down the board their tile is ---- */
+const P=(gi,gj,h=0)=>[(gi-gj)*HW,(gi+gj)*HH-h];  /* an isometric point, relative to a sprite's anchor */
+const leaf=(x,y,a,len,w,dr,lt)=>{const c=Math.cos(a),sn=Math.sin(a),tx=x+c*len,ty=y+sn*len*.55+dr,mx=x+c*len*.5,my=y+sn*len*.3-8,px=-sn*w,py=c*w*.6;
+ return`<path d="M${f1(x)} ${f1(y)}Q${f1(mx+px)} ${f1(my+py-10)} ${f1(tx)} ${f1(ty)}Q${f1(mx-px)} ${f1(my-py)} ${f1(x)} ${f1(y)}Z" fill="${lt?'#668a63':'#557457'}"/><path d="M${f1(x)} ${f1(y)}Q${f1(mx)} ${f1(my-4)} ${f1(tx)} ${f1(ty)}" stroke="#3d5a48" stroke-width="2.5" fill="none"/>`};
+const palm=(flip)=>{const k=flip?-1:1,tx=18*k,ty=-112;
+ let s=`<ellipse cx="0" cy="2" rx="22" ry="8" fill="#c9ad68"/>`;
+ s+=`<path d="M-7 0C-4-40 ${2*k}-80 ${tx-5*k} ${ty}L${tx+5*k} ${ty+2}C${8*k}-78 6-40 8 0Z" fill="#8b5a36"/><path d="M2 0C4-40 ${6*k}-78 ${tx+5*k} ${ty+2}" stroke="#74472a" stroke-width="5" fill="none"/>`;
+ for(let n=1;n<6;n++){const y=-n*19,x=(1-Math.cos(n/6))*tx*1.1;s+=`<path d="M${f1(x-6)} ${y}q6 4 12 0" stroke="#6e4a2e" stroke-width="2.5" fill="none" stroke-linecap="round"/>`}
+ [[-2.9,58,10,18],[-.25,58,10,18],[-1.6,46,9,-4],[-2.2,52,9,10],[-.9,52,9,8]].forEach(([a,l,w,d],i)=>s+=leaf(tx,ty,flip?Math.PI-a-Math.PI:a,l,w,d,i%2));
+ s+=`<circle cx="${tx-7}" cy="${ty+7}" r="6" fill="#4a3226"/><circle cx="${tx+6}" cy="${ty+8}" r="6" fill="#5a3a28"/>`;
+ return{vb:'-90 -170 180 190',w:180,h:190,s}};
+const bush=()=>({vb:'-50 -50 100 60',w:100,h:60,s:`<ellipse cx="0" cy="4" rx="34" ry="8" fill="#c9ad68"/><path d="M-30 4C-42 2-40-18-26-18C-24-34 0-36 4-22C14-32 34-22 26-8C38-4 32 8 22 6Z" fill="#557457"/><path d="M4-22C14-32 34-22 26-8C38-4 32 8 22 6H2C14-4 12-14 4-22Z" fill="#46634a"/><path d="M-22-8l5 4 5-4M6-14l4 3 4-3M-6 0l4 3 4-3" stroke="#3d5a48" stroke-width="2.5" fill="none" stroke-linecap="round"/>`+[[-20,-16],[-2,-24],[16,-10]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="#fbf0d6"/><circle cx="${x}" cy="${y}" r="1.4" fill="#e8b33a"/>`).join('')});
+const hut=()=>{const w=.22,o=.3,hw=34,rh=30,ap=76;
+ const c=(gi,gj,h)=>P(gi,gj,h);
+ let s=`<ellipse cx="0" cy="4" rx="48" ry="15" fill="#c9ad68"/>`;
+ /* walls you can see: the +i face (right) and the +j face (left) */
+ s+=poly([c(w,-w,0),c(w,w,0),c(w,w,hw),c(w,-w,hw)],'#b9804f',S3);
+ s+=poly([c(-w,w,0),c(w,w,0),c(w,w,hw),c(-w,w,hw)],'#dca277',S3);
+ s+=poly([c(-.06,w,0),c(.09,w,0),c(.09,w,22),c(-.06,w,22)],'#6b231b',S3);
+ s+=poly([c(w,-.12,13),c(w,.03,13),c(w,.03,25),c(w,-.12,25)],'#fbe3a0',S3);
+ /* the thatched roof: back faces first */
+ const A=[0,-ap+ -0],a=c(0,0,ap),q=[c(-o,-o,rh),c(o,-o,rh),c(o,o,rh),c(-o,o,rh)];
+ s+=poly([q[0],q[1],a],'#d9a13d',S3)+poly([q[3],q[0],a],'#e8b33a',S3);
+ s+=poly([q[1],q[2],a],'#c9902f',S3)+poly([q[2],q[3],a],'#efc23e',S3);
+ s+=`<path d="M${f1((q[2][0]+a[0])/2-10)} ${f1((q[2][1]+a[1])/2+4)}l8 8M${f1((q[3][0]+q[2][0])/2)} ${f1((q[3][1]+q[2][1])/2-14)}l-6 10M${f1((q[1][0]+q[2][0])/2+6)} ${f1((q[1][1]+q[2][1])/2-14)}l6 10" stroke="#b37f28" stroke-width="2.5" stroke-linecap="round"/>`;
+ return{vb:'-60 -90 120 100',w:120,h:100,s}};
+const rock=()=>({vb:'-70 -110 140 120',w:140,h:120,s:`<ellipse cx="0" cy="2" rx="54" ry="14" fill="#c9ad68"/>
+ <path d="M-50 4C-58-30-40-70-10-84C14-96 46-80 52-46C58-20 54-2 46 4Z" fill="#9a92ad"/>
+ <path d="M14-90C40-84 54-60 52-40C56-18 54-2 46 4H10C30-20 30-60 14-90Z" fill="#857d9b"/>
+ <path d="M-34-50C-30-64-18-74-6-76" stroke="#aea6bf" stroke-width="8" stroke-linecap="round" fill="none"/>
+ <path d="M-46-40h22M-40-22h30M18-56h20M22-30h22" stroke="#7a7392" stroke-width="3" stroke-linecap="round"/>
+ <path d="M-46 4C-48-6-38-8-34-2C-30-10-16-8-16 4Z" fill="#6f8c78"/>`});
+const shoal=()=>{let s='';[[-26,-6,16],[10,-12,12],[28,6,14],[-4,12,10]].forEach(([x,y,r])=>{
+ s+=`<ellipse cx="${x}" cy="${y+3}" rx="${r+9}" ry="${(r+9)*.45}" fill="#e6f3f0" opacity=".85"/><path d="M${x-r} ${y+2}C${x-r} ${y-r*1.1} ${x+r*.9} ${y-r*1.2} ${x+r} ${y+2}Z" fill="#9a92ad"/><path d="M${x-r*.5} ${y-r*.5}q${r*.3}-${r*.3} ${r*.7}-${r*.35}" stroke="#aea6bf" stroke-width="3" stroke-linecap="round" fill="none"/>`});
+ return{vb:'-60 -40 120 70',w:120,h:70,s}};
+const xmark=()=>{const a=P(-.24,0,0),b=P(.24,0,0),c=P(0,-.24,0),d=P(0,.24,0),L=`M${a.join(' ')}L${b.join(' ')}M${c.join(' ')}L${d.join(' ')}`;
+ return{vb:'-40 -24 80 48',w:80,h:48,s:`<path d="${L}" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="${L}" stroke="#cf4a2f" stroke-width="10" stroke-linecap="round"/>`}};
+const ART={palm:()=>palm(0),palm2:()=>palm(1),bush,hut,rock,shoal,xmark};
+
+const zTile=(i,j)=>10+2*(i+j);
+const sprite=(art,x,y,z)=>{const a=ART[art](),[vx,vy]=a.vb.split(' ').map(Number),e=document.createElement('div');e.className='sprite';
+ e.style.cssText=`width:${a.w}px;height:${a.h}px;z-index:${z};transform:translate(${f1(x+vx)}px,${f1(y+vy)}px)`;
+ e.innerHTML=`<svg viewBox="${a.vb}">${a.s}</svg>`;stage.appendChild(e);return e};
+ISL.forEach(is=>Object.entries(is.p).forEach(([k,[art,di,dj]])=>{const[i,j]=k.split(',').map(Number),[x,y]=scr(i+.5+di,j+.5+dj);sprite(art,x,y-5,zTile(i,j))}));
+SHOAL.forEach(([i,j])=>{const[x,y]=mid(i,j);sprite('shoal',x,y,zTile(i,j))});
+const xs=(()=>{const[x,y]=mid(...XT);return sprite('xmark',x,y-6,zTile(...XT))})();
+xs.firstChild.style.transformOrigin='50% 50%';
+xs.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.14)'}],{duration:700,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+
+/* ---- The ship: drawn as a small 3D model, once for each of 8 headings ---- */
+function hull2d(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+ for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+ for(const p of pts.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+ return lo.slice(0,-1).concat(up.slice(0,-1))}
+function shipSVG(k){
+ const th=k*Math.PI/4,ca=Math.cos(th),sa=Math.sin(th);
+ const G=(a,c)=>[a*ca-c*sa,a*sa+c*ca],Q=(a,c,h)=>{const[gi,gj]=G(a,c);return P(gi,gj,h)},dep=(a,c)=>{const g=G(a,c);return g[0]+g[1]};
+ const DH=24,half=[[.46,0],[.38,.09],[.24,.15],[.05,.17],[-.18,.17],[-.34,.15],[-.42,.1],[-.44,0]];
+ const out=[...half,...half.slice(1,-1).reverse().map(([a,c])=>[a,-c])],n=out.length;
+ const deck=out.map(([a,c])=>Q(a,c,DH)),wl=out.map(([a,c])=>Q(a*.92,c*.8,0));
+ const hx=Q(1,0,0)[0],hy=Q(1,0,0)[1],toward=hy>1,front=hy>-1;  /* heading on screen; toward = bow comes at you; front = not sailing away */
+ let s=`<path d="M${out.map(([a,c])=>Q(a*1.18,c*1.5,0).map(f1).join(' ')).join('L')}Z" fill="#e6f3f0" opacity=".6"/>`;
+ const bow=()=>{const a=Q(.4,0,DH+2),b=Q(.62,0,DH+20);return`<path d="M${a.map(f1)}L${b.map(f1)}" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M${a.map(f1)}L${b.map(f1)}" stroke="#74472a" stroke-width="3" stroke-linecap="round"/>`};
+ if(!toward)s+=bow();
+ /* hull: silhouette with ink, then the sides you can see, then the deck */
+ s+=poly(hull2d(deck.concat(wl)),'#a83c26',`stroke="${INK}" stroke-width="6" stroke-linejoin="round"`);
+ const faces=[];
+ for(let q=0;q<n;q++){const r=(q+1)%n,[a0,c0]=out[q],[a1,c1]=out[r],m=G((a0+a1)/2,(c0+c1)/2),e0=G(a0,c0),e1=G(a1,c1);
+  let nx=e1[1]-e0[1],ny=-(e1[0]-e0[0]);if(nx*m[0]+ny*m[1]<0){nx=-nx;ny=-ny}const l=Math.hypot(nx,ny);nx/=l;ny/=l;
+  const vis=(nx+ny)/Math.SQRT2;if(vis<=0)continue;
+  faces.push({d:m[0]+m[1],q,r,vis,lit:(ny-nx)});}
+ faces.sort((a,b)=>a.d-b.d);
+ const band=(q,r,h0,h1)=>[Q(out[q][0]*(1-.08*(1-h0/DH)),out[q][1]*(1-.2*(1-h0/DH)),h0),Q(out[r][0]*(1-.08*(1-h0/DH)),out[r][1]*(1-.2*(1-h0/DH)),h0),Q(out[r][0]*(1-.08*(1-h1/DH)),out[r][1]*(1-.2*(1-h1/DH)),h1),Q(out[q][0]*(1-.08*(1-h1/DH)),out[q][1]*(1-.2*(1-h1/DH)),h1)];
+ faces.forEach(({q,r,lit})=>{const col=lit>0?'#cf4a2f':'#a83c26';s+=poly([deck[q],deck[r],wl[r],wl[q]],col,`stroke="${col}" stroke-width="1"`);s+=poly(band(q,r,11,16),lit>0?'#fbf0d6':'#e3d3b0')});
+ s+=poly(deck,'#dca277',S3);
+ [-.07,0,.07].forEach(c=>{const a=Q(.3,c*.8,DH),b=Q(-.36,c,DH);s+=`<path d="M${a.map(f1)}L${b.map(f1)}" stroke="#b9804f" stroke-width="2"/>`});
+ /* things on deck, back to front: cabin, sailor, mast and sail */
+ const items=[];
+ items.push({d:dep(-.28,0),s:(()=>{const a0=-.42,a1=-.16,c0=-.12,c1=.12,h0=DH,h1=DH+22,F=[[a1,c0,a1,c1,1,0],[a0,c1,a0,c0,-1,0],[a0,c0,a1,c0,0,-1],[a1,c1,a0,c1,0,1]];
+  let t='';const corners=[];[[a0,c0],[a1,c0],[a1,c1],[a0,c1]].forEach(([a,c])=>{corners.push(Q(a,c,h0),Q(a,c,h1))});
+  t+=poly(hull2d(corners),'#2a6560',`stroke="${INK}" stroke-width="5" stroke-linejoin="round"`);
+  F.forEach(([pa,pc,qa,qc,na,nc])=>{const g=G(na,nc);if(g[0]+g[1]<=0)return;const lit=g[1]-g[0];t+=poly([Q(pa,pc,h0),Q(qa,qc,h0),Q(qa,qc,h1),Q(pa,pc,h1)],lit>0?'#3b8580':'#2a6560',`stroke="${INK}" stroke-width="2"`);
+   const ma=(pa+qa)/2,mc=(pc+qc)/2,w=Q(ma,mc,h0+12);t+=`<circle cx="${f1(w[0])}" cy="${f1(w[1])}" r="4.5" fill="#fbe3a0" stroke="${INK}" stroke-width="2"/>`});
+  t+=poly([Q(a0-.02,c0-.02,h1),Q(a1+.02,c0-.02,h1),Q(a1+.02,c1+.02,h1),Q(a0-.02,c1+.02,h1)],'#e8b33a',S3);return t})()});
+ items.push({d:dep(-.06,.03),s:(()=>{const[x,y]=Q(-.06,.03,DH);let t=`<path d="M${x-8} ${y}v-14q8-6 16 0v14Z" fill="#244a43" ${S3}/><path d="M${x-8} ${y-6}h16" stroke="#fbf0d6" stroke-width="3"/>`;
+  t+=`<circle cx="${x}" cy="${y-24}" r="10" fill="#efcf9f" ${S3}/>`;
+  if(front)t+=`<circle cx="${x-3.5}" cy="${y-25}" r="1.8" fill="${INK}"/><circle cx="${x+3.5}" cy="${y-25}" r="1.8" fill="${INK}"/><path d="M${x-4} ${y-20}q4 4 8 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="${x-7}" cy="${y-21}" r="2" fill="#e3a493"/><circle cx="${x+7}" cy="${y-21}" r="2" fill="#e3a493"/>`;
+  t+=`<path d="M${x-11} ${y-27}q11-12 22 0q-11-4-22 0Z" fill="#cf4a2f" ${S3}/>`;return t})()});
+ items.push({d:dep(.06,0),s:(()=>{const b=Q(.06,0,DH),top=[b[0],b[1]-122],sw=Math.round(80*(.7+.3*Math.min(1,Math.abs(hy)/30))),y0=b[1]-108,y1=b[1]-44,bl=Math.sign(hx)*12*(1-Math.min(1,Math.abs(hy)/40))+0;
+  const L=b[0]-sw/2,Rr=b[0]+sw/2,fr=front?'#fbf0d6':'#efe0c2';
+  let t=`<path d="M${b[0]} ${b[1]+2}V${top[1]}" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M${b[0]} ${b[1]}V${top[1]+2}" stroke="#74472a" stroke-width="4" stroke-linecap="round"/>`;
+  t+=`<path d="M${L} ${y0}Q${b[0]+bl} ${y0+(front?8:-4)} ${Rr} ${y0}Q${Rr+bl*.6+(front?6:-4)*0} ${(y0+y1)/2} ${Rr+bl*.2} ${y1}Q${b[0]+bl} ${y1+(front?14:6)} ${L+bl*.2} ${y1}Q${L+bl*.6} ${(y0+y1)/2} ${L} ${y0}Z" fill="${fr}" ${S3}/>`;
+  if(!front)t+=`<path d="M${b[0]} ${y0}V${y1+6}" stroke="${INK}" stroke-width="3"/>`;
+  t+=`<path d="M${L-6} ${y0}H${Rr+6}" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M${L-4} ${y0}H${Rr+4}" stroke="#74472a" stroke-width="3" stroke-linecap="round"/>`;
+  const cx=b[0]+bl*.5,cy=(y0+y1)/2+5,ss=sw/80;
+  t+=`<path transform="translate(${f1(cx)} ${f1(cy)}) scale(${f1(ss)} 1)" d="M0-19L5.5-6.5L19-6L8.5 3L12 17L0 9L-12 17L-8.5 3L-19-6L-5.5-6.5Z" fill="${front?'#cf4a2f':'#e3a493'}" ${front?S3:`stroke="#c98a7a" stroke-width="2" stroke-linejoin="round"`}/>`;
+  const fd=hx<-1?1:-1;t+=`<path d="M${top[0]} ${top[1]}l${fd*30} 7l${-fd*30} 7Z" fill="#e8b33a" ${S3}/>`;
+  return t})()});
+ items.sort((a,b)=>a.d-b.d).forEach(it=>s+=it.s);
+ if(toward)s+=bow();
+ return s}
+
+const ship=document.createElement('div');ship.id='ship';ship.className='sprite mover';
+ship.innerHTML=`<div class="lay rip"><svg viewBox="-100 -175 200 205"><ellipse cx="0" cy="0" rx="58" ry="29" fill="none" stroke="#e6f3f0" stroke-width="4" opacity=".8"/></svg></div>
+<div class="lay rip"><svg viewBox="-100 -175 200 205"><ellipse cx="0" cy="0" rx="58" ry="29" fill="none" stroke="#e6f3f0" stroke-width="4" opacity=".8"/></svg></div>
+<div class="lay bump"><div class="lay bob">${[0,1,2,3,4,5,6,7].map(k=>`<svg class="hd" viewBox="-100 -175 200 205">${shipSVG(k)}</svg>`).join('')}</div></div>`;
+stage.appendChild(ship);
+const hds=ship.querySelectorAll('.hd'),bobL=ship.querySelector('.bob'),bumpL=ship.querySelector('.bump');
+ship.querySelectorAll('.lay').forEach(l=>l.style.transformOrigin='120px 210px');
+ship.querySelectorAll('.rip').forEach((r,i)=>r.animate([{transform:'scale(.55)',opacity:.9},{transform:'scale(1.25)',opacity:0}],{duration:2400,delay:-i*1200,iterations:Infinity,easing:'ease-out'}));
+bobL.animate([{transform:'translateY(0) rotate(-2deg)'},{transform:'translateY(-5px) rotate(2deg)'}],{duration:1500,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+
+/* ---- Ambient life: wave glints and gulls ---- */
+{const water=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(blocked.has(key(i,j)))continue;let near=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(blocked.has(key(i+a,j+b)))near=1;if(!near)water.push([i,j])}
+ for(let n=0;n<16;n++){const[i,j]=water.splice((rnd()*water.length)|0,1)[0],[x,y]=scr(i+.2+rnd()*.6,j+.2+rnd()*.6),e=document.createElement('div');e.className='sprite';
+  e.style.cssText=`width:40px;height:16px;z-index:5;transform:translate(${f1(x-20)}px,${f1(y-8)}px)`;
+  e.innerHTML='<svg viewBox="0 0 40 16"><path d="M4 11q8-8 16 0q8-8 16 0" stroke="#e6f3f0" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';stage.appendChild(e);
+  const d=2600+rnd()*2200;e.firstChild.animate([{opacity:0,transform:'translateX(-6px) scale(.6)'},{opacity:.95,transform:'none',offset:.5},{opacity:0,transform:'translateX(6px) scale(.6)'}],{duration:d,delay:-rnd()*d,iterations:Infinity,easing:'ease-in-out'})}
+ const gull=`<svg viewBox="-40 -20 80 40"><g class="w"><path d="M-36-6Q-18-22 0-2Q18-22 36-6Q18-12 0 6Q-18-12-36-6Z" fill="#fbf0d6" ${S3}/></g><ellipse cx="0" cy="2" rx="7" ry="5" fill="#fbf0d6" ${S3}/><path d="M0 6l3 5l3-5" fill="#e8b33a" stroke="${INK}" stroke-width="1.5"/></svg>`;
+ [[120,14000,0,.9],[260,19000,-9000,.7]].forEach(([y,d,dl,sc])=>{const e=document.createElement('div');e.className='sprite mover';e.style.cssText=`width:80px;height:40px;z-index:2500`;e.innerHTML=gull;stage.appendChild(e);
+  e.animate([{transform:`translate(-120px,${y}px) scale(${sc})`},{transform:`translate(500px,${y-40}px) scale(${sc})`,offset:.33},{transform:`translate(1100px,${y+30}px) scale(${sc})`,offset:.66},{transform:`translate(1720px,${y-20}px) scale(${sc})`}],{duration:d,delay:dl,iterations:Infinity});
+  const w=e.querySelector('.w');w.style.transformOrigin='50% 60%';w.animate([{transform:'scaleY(1)'},{transform:'scaleY(-.5)'}],{duration:380,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})})}
+
+/* ---- Sound ---- */
+let ac;
+const audio=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+const note=(f,d,len,type='sine',v=.2,slide)=>{if(!ac)return;const at=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);
+ g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.01);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len+.02)};
+const sBump=()=>{note(150,0,.22,'sine',.35,70);note(320,0,.08,'triangle',.12,200)};
+const sBell=()=>{note(880,0,.9,'sine',.18);note(1760,0,.5,'sine',.06);note(880,.28,.9,'sine',.15);note(1760,.28,.5,'sine',.05)};
+const sJingle=()=>{[523,659,784,1047,784,1047,1319].forEach((f,i)=>note(f,i*.12,i==6?.7:.22,'triangle',.22));[2093,2637,3136,2637,3136].forEach((f,i)=>note(f,.9+i*.07,.25,'sine',.06))};
+
+/* ---- Speech ---- */
+const TV=window.AndroidTV;
+const talk=t=>{try{if(TV)return TV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.1;speechSynthesis.speak(u)}catch{}};
+
+/* ---- Sailing ---- */
+const S={x:0,y:0,vx:0,vy:0,hd:6,want:6,band:-1,found:0,bumpAt:0,turnAt:0,greeted:0};
+[S.x,S.y]=scr(...START);
+const VX=230,VY=130,RAD=.45;
+/* Land is a round blob per tile, widened by about half a ship, so the hull never sits on the sand */
+const BLOBS=[...ISL.flatMap(is=>is.t.map(([i,j])=>[...mid(i,j),100,50])),...SHOAL.map(([i,j])=>[...mid(i,j),92,46])];
+const free=(x,y)=>{const[i,j]=grid(x,y);if(i<RAD||j<RAD||i>N-RAD||j>N-RAD)return false;
+ for(const[bx,by,rx,ry]of BLOBS){const u=(x-bx)/rx,w=(y-by)/ry;if(u*u+w*w<1)return false}return true};
+const showHd=k=>{hds.forEach((h,i)=>h.classList.toggle('on',i==k))};
+const place=()=>{ship.style.transform=`translate(${f1(S.x-120)}px,${f1(S.y-210)}px)`;
+ const b=Math.floor((S.y-Y0)/HH);if(b!=S.band){S.band=b;ship.style.zIndex=9+2*b}};
+showHd(S.hd);place();
+
+const DIRK={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'},hold={};for(const k of'LRUD')hold[k]={on:0,t0:0,last:0,until:0};
+let padX=0,padY=0;
+const holding=(d,t)=>{const h=hold[d];return(h.on&&t-h.last<700)||t<h.until};
+let looping=0,lastT=0;
+const wake=()=>{if(!looping){looping=1;lastT=performance.now();requestAnimationFrame(tick)}};
+function tick(t){const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+ let dx=(holding('R',t)?1:0)-(holding('L',t)?1:0)||padX,dy=(holding('D',t)?1:0)-(holding('U',t)?1:0)||padY;
+ const k=dx&&dy?.8:1,tx=dx*VX*k,ty=dy*VY*k,ease=Math.min(1,dt*(dx||dy?5:4));
+ S.vx+=(tx-S.vx)*ease;S.vy+=(ty-S.vy)*ease;
+ if(Math.abs(S.vx)<2&&Math.abs(S.vy)<2&&!dx&&!dy){S.vx=S.vy=0;looping=0;return}
+ const nx=S.x+S.vx*dt,ny=S.y+S.vy*dt;let hit=0;
+ if(free(nx,ny)){S.x=nx;S.y=ny}
+ else if(free(nx,S.y)){S.x=nx;S.vy*=.5;hit=Math.abs(S.vy)>60}
+ else if(free(S.x,ny)){S.y=ny;S.vx*=.5;hit=Math.abs(S.vx)>80}
+ else{hit=Math.hypot(S.vx,S.vy)>40;S.vx=S.vy=0}
+ if(hit&&t-S.bumpAt>700&&(dx||dy)){S.bumpAt=t;sBump();bumpL.animate([{transform:'none'},{transform:`translate(${-Math.sign(tx)*6}px,${-Math.sign(ty)*4}px) scale(1.06,.94)`,offset:.3},{transform:'none'}],{duration:360,easing:'ease-out'})}
+ /* face the way you're pushing, turning one step at a time */
+ if(dx||dy){const u=tx/HW,w=ty/HH,gi=w+u,gj=w-u;S.want=((Math.round(Math.atan2(gj,gi)/(Math.PI/4))%8)+8)%8}
+ if(S.want!=S.hd&&t-S.turnAt>70){S.turnAt=t;const d=((S.want-S.hd)+8)%8;S.hd=(S.hd+(d<=4?1:7))%8;showHd(S.hd)}
+ place();
+ const[i,j]=grid(S.x,S.y),dX=Math.hypot(i-XT[0]-.5,j-XT[1]-.5);
+ if(!S.found&&dX<1.3){S.found=1;treasure()}else if(S.found&&dX>2.2)S.found=0;
+ requestAnimationFrame(tick)}
+
+function treasure(){sJingle();setTimeout(()=>talk('Yo ho ho! You found the X!'),300);
+ const[x,y]=mid(...XT),cols=['#e8b33a','#fbf0d6','#e0603e','#e6f3f0'];
+ for(let n=0;n<16;n++){const e=document.createElement('div');e.className='sprite mover';e.style.cssText='width:30px;height:30px;z-index:2600';
+  e.innerHTML=`<svg viewBox="-15 -15 30 30"><path d="M0-14L4-4L14 0L4 4L0 14L-4 4L-14 0L-4-4Z" fill="${cols[n%4]}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;stage.appendChild(e);
+  const a=n/16*Math.PI*2+R()*.3,r=70+R()*60;
+  e.animate([{transform:`translate(${x-15}px,${y-25}px) scale(.3)`,opacity:1},{transform:`translate(${f1(x-15+Math.cos(a)*r)}px,${f1(y-55+Math.sin(a)*r*.6)}px) scale(1.2) rotate(90deg)`,opacity:1,offset:.7},{transform:`translate(${f1(x-15+Math.cos(a)*r*1.1)}px,${f1(y-40+Math.sin(a)*r*.6)}px) scale(.3) rotate(140deg)`,opacity:0}],{duration:1000+R()*400,easing:'ease-out'}).onfinish=()=>e.remove()}
+}
+
+/* ---- Input: the remote's arrows sail while held; OK rings the ship's bell ---- */
+const press=(k,rep)=>{audio();if(!S.greeted){S.greeted=1;talk('Sail to the X!')}
+ if(DIRK[k]){wake();return true}
+ if(k=='Enter'||k==' '){if(!rep)sBell();return true}
+ return false};
+addEventListener('keydown',e=>{const d=DIRK[e.key];if(d){const h=hold[d],t=performance.now();if(!h.on){h.on=1;h.t0=t}h.last=t}if(press(e.key,e.repeat))e.preventDefault()});
+addEventListener('keyup',e=>{const d=DIRK[e.key];if(!d)return;const h=hold[d],t=performance.now();if(h.on&&t-h.t0<160)h.until=h.t0+220;h.on=0});
+addEventListener('blur',()=>{for(const k in hold)hold[k].on=0});
+/* only one screen for now, so Back leaves the app */
+window.fdBack=()=>false;
+/* Game controllers in a browser (the TV app turns them into keys itself) */
+if(!TV&&navigator.getGamepads){let was=[];
+ setInterval(()=>{const g=[...navigator.getGamepads()].find(Boolean);if(!g)return;const b=i=>g.buttons[i]?.pressed;
+  const x=b(14)?-1:b(15)?1:g.axes[0]||0,y=b(12)?-1:b(13)?1:g.axes[1]||0;
+  padX=Math.abs(x)>.45?Math.sign(x):0;padY=Math.abs(y)>.45?Math.sign(y):0;if(padX||padY){if(!S.greeted)press('',0);wake()}
+  [0,1,3,9].forEach(i=>{if(b(i)&&!was[i])press('Enter',false);was[i]=b(i)})},50)}
+
+/* Tests can peek and move the ship */
+window.ptState=()=>({x:S.x,y:S.y,grid:grid(S.x,S.y),hd:S.hd,found:S.found,z:ship.style.zIndex});
+window.ptTest={go:(i,j,hd)=>{[S.x,S.y]=scr(i,j);S.band=-1;if(hd!=null){S.hd=S.want=hd;showHd(hd)}place()},free:(i,j)=>free(...scr(i,j))};
+}
+
+</script>
+</body></html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pirate treasure: music test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b1d16;--cream:#fbf0d6;--red:#cf4a2f;--mustard:#e8b33a;--teal:#2f7470}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#3f8586;color:var(--cream);font:28px/1.2 "Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+.out{-webkit-text-stroke:.15em var(--ink);paint-order:stroke fill;text-shadow:.03em .07em 0 var(--ink)}
+#view{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+h1{margin:0;font-size:56px;font-weight:normal}
+#grid{display:grid;grid-template-columns:repeat(3,250px);gap:22px}
+button{font:inherit;color:var(--ink);background:var(--cream);border:5px solid var(--ink);border-radius:22px;padding:18px 10px;cursor:pointer;touch-action:manipulation;
+ box-shadow:0 6px 0 var(--ink);transition:transform .12s}
+button small{display:block;font-size:20px;opacity:.75}
+button.on{background:var(--mustard)}
+button.f{transform:scale(1.08);outline:8px solid var(--mustard);outline-offset:4px}
+button.stop{background:#e3a493}
+#status{font-size:24px;min-height:30px}
+</style></head>
+<body>
+<div id="view">
+ <h1 class="out">Pirate music test</h1>
+ <div id="grid">
+  <button data-t="0">Tune 1<small>Jolly Parrot</small></button>
+  <button data-t="1">Tune 2<small>Sleepy Lagoon</small></button>
+  <button data-t="2">Tune 3<small>Treasure Hop</small></button>
+  <button class="stop" data-a="stop">Stop</button>
+  <button data-a="duck">Duck 2 s<small>speaks over it</small></button>
+  <button data-a="vol">Volume<small id="vol">medium</small></button>
+ </div>
+ <div id="status" class="out">Arrows to move, OK to play</div>
+</div>
+<script>
+/* ==== Shanty: a small sea-shanty music engine, all Web Audio. ====
+   Shanty.init(ctx?, dest?)  share the game's AudioContext (else one is made on start)
+   Shanty.start(i)           play tune i (0..2) on a loop, replacing any tune playing
+   Shanty.stop()             fade out and stop
+   Shanty.setVolume(v)       0..1 (default .5; 1 is the loudest it should ever be)
+   Shanty.duck(on)           dip under speech (true) or come back (false)
+   Shanty.playing            index of the tune playing, or -1
+   Notes are scheduled ~150 ms ahead from a 25 ms timer on AudioContext time.
+   One shared output chain; each tune gets a bus with a few shared filters,
+   and every note disconnects itself when it ends. */
+const Shanty=(()=>{
+ let ac,dest,out,dip,bus,ins,timer,tune,ev,ptr,loopT0,nbuf,vol=.5;
+ const AHEAD=.15,TICK=25;
+ const NAMES={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const midi=s=>{const m=/^([A-G])(#|b)?(-?\d)$/.exec(s);return 12*(+m[3]+1)+NAMES[m[1]]+(m[2]=='#'?1:m[2]=='b'?-1:0)};
+ const hz=m=>440*2**((m-69)/12);
+ /* chord name -> [root midi in octave 3, third, fifth] */
+ const chord=c=>{const mi=/m$/.test(c),r=midi((mi?c.slice(0,-1):c)+'3');return[r,r+(mi?3:4),r+7]};
+ /* A bar of melody: "D5:2 A4 - F5" ; :n is length in eighths (default 1), - is a rest */
+ const bar=s=>{let p=0;const n=[];for(const t of s.trim().split(/\s+/)){const[a,l]=t.split(':'),len=+(l||1);if(a!='-')n.push([p,midi(a),len]);p+=len}
+  if(p!=6)throw Error('bar is '+p+' eighths: '+s);return n};
+
+ /* ---- The tunes: 6/8, A and B sections of 8 bars, played A A B B. Chords: one per bar, or two (beats 1 and 4). ---- */
+ const TUNES=[
+ {name:'Jolly Parrot',bpm:100,lilt:.07, /* D dorian, a B natural and a D major for a bright lift */
+  A:{ch:'Dm C Dm G Dm C F,C Dm',
+   lead:['D5:2 A4 D5 E5 F5','E5:2 C5 G4:2 C5','D5:2 F5 A5:2 F5','G5 F5 E5 D5:2 B4','A4:2 D5 F5 E5 D5','E5:2 G5 C5:2 E5','F5:2 A5 G5 E5 C5','D5:3 - A4 C5']},
+  B:{ch:'F C G Dm F C G,A D',
+   lead:['A5:2 C6 A5 G5 F5','G5:2 E5 C5:2 E5','D5 G5 B5 A5:2 G5','F5:2 E5 D5:3','A5:2 F5 C6:2 A5','G5 E5 C5 E5 G5 C6','B5:2 G5 A5 G5 E5','F#5:2 E5 D5:2 -'],
+   fid:['C5:3 A4:3','G4:3 C5:3','B4:3 D5:3','A4:3 F4:3','C5:3 F5:3','E5:3 G4:3','D5:3 C#5:3','D5:6']}},
+ {name:'Sleepy Lagoon',bpm:84,lilt:.05, /* E dorian, slow and rocking, a C sharp lift */
+  A:{ch:'Em D Em A Em D C,D Em',
+   lead:['B4:3 G4:2 E4','F#4:2 A4 D5:3','E5:2 D5 B4:2 G4','A4:3 C#5:3','B4:2 E5 G5:2 E5','F#5:2 D5 A4:3','G4:2 E4 F#4:2 A4','E4:3 - G4 A4']},
+  B:{ch:'G D C G Em A C,D Em',
+   lead:['D5:3 B4:2 D5','F#5:2 E5 D5:3','E5:2 G5 E5:2 C5','D5:3 B4:3','G5:2 E5 B4:2 E5','C#5:2 E5 A5:3','G5:2 E5 F#5 E5 D5','E5:3 - G4 A4'],
+   fid:['B4:6','A4:6','G4:6','B4:6','B4:3 G4:3','A4:3 C#5:3','C5:3 A4:3','B4:3 G4:3']}},
+ {name:'Treasure Hop',bpm:108,lilt:.08, /* G mixolydian (F natural), bouncy, an F sharp lift over D */
+  A:{ch:'G F G D G F C,D G',
+   lead:['G4 B4 D5 G5:2 D5','F5 E5 D5 C5:2 A4','B4:2 D5 G4:2 B4','A4 F#4 A4 D5:3','G5:2 D5 B4 C5 D5','C5:2 A4 F5:2 C5','E5 D5 C5 D5 C5 A4','G4:3 - D4 F4']},
+  B:{ch:'C G F G C G F,D G',
+   lead:['E5:2 G5 C6:2 G5','D5 B4 D5 G5:3','F5:2 A5 C6 A5 F5','D5:2 B4 G4:3','C5 E5 G5 E5 C5 E5','D5 G5 B5 G5 D5 B4','A4 C5 F5 F#5:2 A5','G5:3 - D4 F4'],
+   fid:['G4:3 C5:3','B4:3 D5:3','A4:3 C5:3','B4:6','G4:3 C5:3','B4:3 G4:3','C5:3 A4:3','B4:6']}}];
+
+ /* Turn a tune into a flat list of events [eighth, kind, midi|chord, length in eighths, flags] */
+ const compile=T=>{const e=[];let b0=0;
+  ['A','A','B','B'].forEach((S,rep)=>{const sec=T[S],chs=sec.ch.split(' ');
+   for(let b=0;b<8;b++){const s=b0+b*6,[c1,c2=c1]=chs[b].split(',').map(chord),inB=S=='B';
+    bar(sec.lead[b]).forEach(([p,m,l])=>e.push([s+p,'lead',m,l]));
+    if(sec.fid)bar(sec.fid[b]).forEach(([p,m,l])=>e.push([s+p,'fid',m,l]));
+    e.push([s,'bass',c1[0],2.5],[s+3,'bass',c2===c1?c1[0]-5:c2[0],2.5]); /* root, then the fifth below (or the new chord's root) */
+    e.push([s+2,'chd',c1,.8],[s+5,'chd',c2,.8]);
+    e.push([s,'kick',0,0,1],[s+3,'kick',0,0,.45]);
+    e.push([s+2,'tamb',0,0,.7],[s+5,'tamb',0,0,.7]);
+    if(inB||rep==1)e.push([s+1,'tamb',0,0,.3],[s+4,'tamb',0,0,.3]);
+    if(b==7&&rep==3)e.push([s+3,'tamb',0,0,.5])}
+   b0+=48});
+  e.sort((a,b)=>a[0]-b[0]);return{e,len:b0}};
+
+ const noiseBuf=()=>nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;return b})();
+ /* Every source tidies itself away when it stops */
+ const tidy=(src,...rest)=>src.onended=()=>{src.disconnect();rest.forEach(n=>n.disconnect())};
+ const env=(g,at,v,att,len,rel)=>{const p=g.gain;p.setValueAtTime(0,at);p.linearRampToValueAtTime(v,at+att);p.setValueAtTime(v,at+Math.max(att,len-rel));p.linearRampToValueAtTime(0,at+len)};
+
+ /* Per-tune bus: lead (squeezebox) -> lowpass -> tremolo; fiddle -> bandpass with shared vibrato; bass and chords -> lowpass; tambourine -> highpass */
+ const makeBus=()=>{const b=ac.createGain();b.gain.value=0;b.connect(out);
+  const filt=(type,f,q=.7,to=b)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;n.connect(to);return n};
+  const trem=ac.createGain();trem.gain.value=.85;trem.connect(b);
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.value=.15;lfo.connect(lg).connect(trem.gain);
+  const vib=ac.createOscillator(),vg=ac.createGain();vib.frequency.value=5.6;vg.gain.value=9;vib.connect(vg); /* cents */
+  lfo.start();vib.start();
+  return{b,lead:filt('lowpass',1900,.8,trem),fid:filt('bandpass',1500,.6),bass:filt('lowpass',700),chd:filt('lowpass',1100),tamb:filt('highpass',6500),thump:b,trem,lfo,lg,vib,vg}};
+
+ const play=(k,at,m,len,v,e8)=>{const I=ins;
+  if(k=='lead'){const d=len*e8,g=ac.createGain();env(g,at,.075,.025,d*.95,.06);g.connect(I.lead);
+   const os=[-6,6].map((det,i)=>{const o=ac.createOscillator();o.type=i?'square':'sawtooth';o.frequency.value=hz(m);o.detune.value=det;o.connect(g);o.start(at);o.stop(at+d+.02);return o});
+   tidy(os[1],os[0],g)}
+  else if(k=='fid'){const d=len*e8,g=ac.createGain(),o=ac.createOscillator();o.type='sawtooth';o.frequency.value=hz(m);I.vg.connect(o.detune);
+   env(g,at,.03,.18,d,.2);o.connect(g).connect(I.fid);o.start(at);o.stop(at+d+.02);o.onended=()=>{try{I.vg.disconnect(o.detune)}catch{}o.disconnect();g.disconnect()}}
+  else if(k=='bass'){const d=len*e8,g=ac.createGain(),o=ac.createOscillator();o.type='triangle';o.frequency.value=hz(m);
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.32,at+.008);g.gain.exponentialRampToValueAtTime(.01,at+d);o.connect(g).connect(I.bass);o.start(at);o.stop(at+d+.02);tidy(o,g)}
+  else if(k=='chd'){const d=len*e8,g=ac.createGain();g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.028,at+.01);g.gain.exponentialRampToValueAtTime(.002,at+d);g.connect(I.chd);
+   const os=m.map(n=>{const o=ac.createOscillator();o.type='square';o.frequency.value=hz(n+12);o.connect(g);o.start(at);o.stop(at+d+.02);return o});
+   tidy(os[2],os[0],os[1],g)}
+  else if(k=='kick'){const g=ac.createGain(),o=ac.createOscillator();o.frequency.setValueAtTime(130,at);o.frequency.exponentialRampToValueAtTime(48,at+.14);
+   g.gain.setValueAtTime(.38*v,at);g.gain.exponentialRampToValueAtTime(.001,at+.2);o.connect(g).connect(I.thump);o.start(at);o.stop(at+.22);tidy(o,g)}
+  else if(k=='tamb'){const g=ac.createGain(),s=ac.createBufferSource();s.buffer=noiseBuf();
+   g.gain.setValueAtTime(.09*v,at);g.gain.exponentialRampToValueAtTime(.001,at+.07);s.connect(g).connect(I.tamb);s.start(at,Math.random()*.4,.08);tidy(s,g)}};
+
+ /* time of eighth-note n, with a little jig lilt: the first of each three is a touch long */
+ const when=n=>{const g=Math.floor(n/3),r=n-g*3,e8=60/tune.bpm/3,L=tune.lilt;return loopT0+(g*3+[0,1+L,2+L/2][r])*e8};
+ const pump=(horizon)=>{if(!tune)return;const e8=60/tune.bpm/3;
+  for(;;){if(ptr>=ev.e.length){ptr=0;loopT0+=ev.len*e8}
+   const x=ev.e[ptr],at=when(x[0]);if(at>horizon)break;
+   if(at>=ac.currentTime-.01)play(x[1],at,x[2],x[3],x[4],e8);ptr++}};
+ const loop=()=>{pump(ac.currentTime+AHEAD);timer=setTimeout(loop,TICK)};
+
+ const ensure=()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();dest=ac.destination}
+  if(!out){out=ac.createGain();out.gain.value=vol;dip=ac.createGain();out.connect(dip).connect(dest)}
+  if(ac.state=='suspended'&&!(window.OfflineAudioContext&&ac instanceof OfflineAudioContext))ac.resume().catch(()=>{})};
+ const retire=()=>{if(!bus)return;const I=ins,t=ac.currentTime;I.b.gain.cancelScheduledValues(t);I.b.gain.setValueAtTime(I.b.gain.value,t);I.b.gain.linearRampToValueAtTime(0,t+.25);
+  I.lfo.stop(t+.3);I.vib.stop(t+.3);
+  setTimeout(()=>{for(const k of['b','lead','fid','bass','chd','tamb','trem','lg','vg'])I[k].disconnect()},600);bus=ins=null};
+ return{
+  TUNES,
+  get playing(){return tune?TUNES.indexOf(tune):-1},
+  init(ctx,d){ac=ctx;dest=d||ctx.destination;out=null;ensure()},
+  start(i=0,manual){ensure();this.stop();tune=TUNES[i%TUNES.length];ev=compile(tune);ptr=0;loopT0=ac.currentTime+.08;
+   bus=ins=makeBus();const g=ins.b.gain;g.setValueAtTime(0,ac.currentTime);g.linearRampToValueAtTime(1,ac.currentTime+.3);
+   if(!manual)loop()},  /* manual: the caller pumps (offline rendering) */
+  stop(){clearTimeout(timer);timer=0;tune=null;retire()},
+  setVolume(v){vol=Math.max(0,Math.min(1,v));if(out)out.gain.setTargetAtTime(vol,ac.currentTime,.05)},
+  duck(on){if(!dip)return;const p=dip.gain,t=ac.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(on?.3:1,t+(on?.15:.5))},
+  _pump:h=>pump(h)  /* for offline rendering */
+ }})();
+
+/* ---- The test page ---- */
+const btns=[...document.querySelectorAll('button')],st=document.getElementById('status');
+let f=0;const focus=i=>{f=(i+btns.length)%btns.length;btns.forEach((b,j)=>b.classList.toggle('f',j==f))};focus(0);
+const VOLS=[[.25,'quiet'],[.5,'medium'],[.8,'loud']];let vi=1;
+const speak=t=>{try{if(window.AndroidTV)return AndroidTV.speak(t);speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;speechSynthesis.speak(u)}catch{}};
+const act=b=>{const t=b.dataset.t,a=b.dataset.a;
+ if(t!=null){Shanty.start(+t);st.textContent='Playing '+Shanty.TUNES[t].name}
+ else if(a=='stop'){Shanty.stop();st.textContent='Stopped'}
+ else if(a=='duck'){Shanty.duck(true);speak('Ahoy, matey! Find the treasure!');st.textContent='Ducked';setTimeout(()=>{Shanty.duck(false);st.textContent=Shanty.playing<0?'Stopped':'Playing '+Shanty.TUNES[Shanty.playing].name},2000)}
+ else if(a=='vol'){vi=(vi+1)%3;Shanty.setVolume(VOLS[vi][0]);document.getElementById('vol').textContent=VOLS[vi][1]}
+ btns.forEach(x=>x.classList.toggle('on',x.dataset.t!=null&&+x.dataset.t==Shanty.playing))};
+addEventListener('keydown',e=>{const k=e.key;
+ if(k=='ArrowRight')focus(f+1);else if(k=='ArrowLeft')focus(f-1);else if(k=='ArrowDown')focus(f+3);else if(k=='ArrowUp')focus(f-3);
+ else if(k=='Enter'||k==' ')act(btns[f]);else return;e.preventDefault()});
+btns.forEach((b,i)=>b.addEventListener('click',e=>{e.preventDefault();focus(i);act(b)}));
+window.fdBack=()=>{if(Shanty.playing>=0){Shanty.stop();st.textContent='Stopped';act(btns[3]);return true}return false};
+</script>
+</body></html>
