@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record the letter sounds</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f5f5f2,#17191c); --card:light-dark(#fff,#212429);
+  --ink:light-dark(#1d2126,#eceef0); --soft:light-dark(#59616b,#a5adb7);
+  --line:light-dark(#d3d6da,#3c424a); --blue:light-dark(#1d5fae,#8dbdf5);
+  --on-blue:light-dark(#fff,#10243c); --red:light-dark(#b3261e,#ff9a91);
+  --on-red:light-dark(#fff,#3d0905); --green:light-dark(#1c6b3c,#7fd6a0);
+  --green-bg:light-dark(#e2f3e8,#1f3a2a); --amber:light-dark(#7a4b00,#f3c164);
+  --amber-bg:light-dark(#fdf0d5,#3c2f14); --red-bg:light-dark(#fbe6e4,#43201d);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:24px 20px 40px}
+h1{font-size:26px;margin:0} h2{font-size:15px;margin:0 0 8px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+#count{color:var(--soft)}
+#plan{margin:6px 0 20px;max-width:68ch}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+@media(max-width:820px){#layout{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+#now{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 22px;align-items:center;min-height:170px}
+#letter{font:700 170px/1 "Andika","Comic Neue",system-ui,sans-serif;text-align:center;padding-bottom:24px}
+#asin{font-size:26px} #asin b{color:var(--blue);text-decoration:underline;text-underline-offset:5px}
+#sound{font-size:21px;margin:4px 0 0} #tip{color:var(--soft);margin:8px 0 0}
+@media(max-width:520px){#now{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 18px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--blue)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#record{width:100%;margin-top:18px;padding:18px;font-size:21px;font-weight:700;background:var(--blue);color:var(--on-blue);border:0;touch-action:none;user-select:none}
+#record.live{background:var(--red);color:var(--on-red)}
+#how{color:var(--soft);font-size:15px;margin:8px 0 16px}
+#meter{position:relative;height:16px;border-radius:8px;background:light-dark(#e6e8eb,#33383f);overflow:hidden}
+#bar{position:absolute;inset:0;background:light-dark(#2f8f57,#5fc487);transform:scaleX(0);transform-origin:left}
+#bar.hot{background:var(--red)}
+#scale{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:3px}
+#status{min-height:76px;margin:14px 0;padding:12px 14px;border-radius:8px;border:1px solid var(--line)}
+#status.good{background:var(--green-bg);color:var(--green);border-color:currentColor}
+#status.warn{background:var(--amber-bg);color:var(--amber);border-color:currentColor}
+#status.bad{background:var(--red-bg);color:var(--red);border-color:currentColor}
+#status strong{display:block}
+#buttons{display:flex;gap:10px;flex-wrap:wrap} #next{margin-left:auto}
+#next.ready{background:var(--blue);color:var(--on-blue);border-color:transparent;font-weight:700}
+.group+.group{margin-top:20px}
+.group p{margin:-4px 0 8px;color:var(--soft);font-size:15px}
+.cells{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.cell{position:relative;padding:5px 0 7px;font-size:23px;font-weight:600;line-height:1.2}
+.cell.saved{background:var(--green-bg);color:var(--green);border-color:currentColor}
+.cell.unsaved{background:var(--amber-bg);color:var(--amber);border-color:currentColor}
+.cell[aria-current]{box-shadow:0 0 0 3px var(--blue)}
+.cell i{position:absolute;right:4px;top:0;font:700 13px/1.4 system-ui,sans-serif}
+#micnote{color:var(--amber);font-size:15px;margin:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Record the letter sounds</h1><span id="count"></span></header>
+  <p id="plan"></p>
+  <div id="layout">
+    <section aria-label="Record a letter">
+      <div id="now">
+        <div id="letter"></div>
+        <div><div id="asin"></div><p id="sound"></p><p id="tip"></p></div>
+      </div>
+      <button id="record"></button>
+      <p id="how"></p>
+      <div id="meter" aria-hidden="true"><div id="bar"></div></div>
+      <div id="scale" aria-hidden="true"><span>quiet</span><span>good</span><span>too loud</span></div>
+      <p id="micnote" hidden></p>
+      <div id="status" role="status"></div>
+      <div id="buttons">
+        <button id="play">Play</button>
+        <button id="redo">Redo</button>
+        <button id="keep" hidden></button>
+        <button id="next">Next</button>
+      </div>
+    </section>
+    <section id="grid" aria-label="All letters"></section>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------- The letters ---------- */
+const HOLD = 'Hold it for about two seconds, at a steady level.';
+const QUICK = 'Keep it short, with no “uh” on the end.';
+// letter: [example word, the part to highlight, the sound to make, tip]
+const LETTERS = {
+  m: ['mud', 'm', 'a long mmm, not “em”', HOLD],
+  u: ['mud', 'u', 'the short “uh” in the middle, held, not “you”', HOLD],
+  d: ['dog', 'd', 'a quick d, not “dee” or “duh”', QUICK],
+  p: ['pig', 'p', 'a quick puff of air, not “pee” or “puh”', QUICK],
+  i: ['pig', 'i', 'the short i in the middle, held, not “eye”', HOLD],
+  g: ['gum', 'g', 'a quick, hard g, not “gee” or “guh”', QUICK],
+  t: ['tub', 't', 'a quick tap of the tongue, not “tee” or “tuh”', QUICK],
+  b: ['bag', 'b', 'a quick b, not “bee” or “buh”', QUICK],
+  c: ['cat', 'c', 'a quick, hard c, not “see” or “kuh”', QUICK + ' It sounds the same as k.'],
+  a: ['cat', 'a', 'the short a in the middle, held, not “ay”', HOLD],
+  o: ['dog', 'o', 'the short o in the middle, held, not “oh”', HOLD],
+  h: ['hen', 'h', 'a quick breath out, not “aitch” or “huh”', QUICK],
+  e: ['hen', 'e', 'the short e in the middle, held, not “ee”', HOLD],
+  n: ['nut', 'n', 'a long nnn, not “en”', HOLD],
+  x: ['box', 'x', 'a quick “ks”, as at the end of box, not “ex”', 'Keep it short, and don’t say a vowel before it.'],
+  s: ['sun', 's', 'a long sss, not “ess”', HOLD],
+  r: ['red', 'r', 'a long rrr, not “ar”', HOLD],
+  f: ['fan', 'f', 'a long fff, not “ef”', HOLD],
+  l: ['leg', 'l', 'a long lll, not “el”', HOLD],
+  k: ['kid', 'k', 'a quick k, not “kay” or “kuh”', QUICK + ' It sounds the same as c.'],
+  j: ['jam', 'j', 'a quick j, not “jay” or “juh”', QUICK],
+  v: ['van', 'v', 'a long vvv, not “vee”', HOLD],
+  w: ['web', 'w', 'a quick w with round lips, not “double-you” or “wuh”', QUICK],
+  y: ['yes', 'y', 'a quick y, not “why” or “yuh”', QUICK],
+  z: ['zip', 'z', 'a long zzz, not “zed”', HOLD],
+  q: ['quick', 'qu', 'a quick “kw”, not “queue” or “kwuh”', QUICK],
+};
+const FIRST = ['m', 'u', 'd'];
+const GROUPS = [
+  ['Start here', 'Enough for now', FIRST],
+  ['Then these', 'For pig, tub, cup, cat, dog, hen, bag and box', [...'pigtbcaohenx']],
+  ['The rest', 'Whenever you like', [...'srflkjvwyzq']],
+];
+const ORDER = GROUPS.flatMap(g => g[2]);
+
+/* ---------- State ---------- */
+let current = 'm';
+let phase = 'off';            // off, asking, ready, starting, recording, finishing
+let micError = '';
+let loadError = '';
+const saved = {};             // letter -> version, only ever set from the server's answers
+const takes = {};             // letter -> {blob, problems, state: held | saving | failed, error}
+const queue = {};             // letter -> promise, so that two takes can't overtake each other
+const busy = () => ['starting', 'recording', 'finishing'].includes(phase);
+
+/* ---------- Saving ---------- */
+async function loadSaved(){
+  loadError = '';
+  try {
+    const res = await fetch('/clips', {signal: AbortSignal.timeout(10000)});
+    if (!res.ok) throw 0;
+    Object.assign(saved, (await res.json()).clips);
+    current = ORDER.find(l => !saved[l]) || current;
+  } catch { loadError = 'Couldn’t check which letters are saved. Is serve.py running? Start it, then reload this page.'; }
+  render();
+}
+
+function save(letter, take){
+  take.state = 'saving';
+  render();
+  queue[letter] = (queue[letter] || Promise.resolve()).then(async () => {
+    if (takes[letter] !== take) return;      // redone while waiting
+    let error = '';
+    try {
+      const res = await fetch(`/clips/${letter}.wav`, {
+        method: 'PUT', body: take.blob, headers: {'Content-Type': 'audio/wav'},
+        signal: AbortSignal.timeout(15000),
+      });
+      const answer = await res.json().catch(() => ({}));
+      if (!res.ok || answer.saved !== letter || answer.bytes !== take.blob.size)
+        error = answer.error || 'The server gave an answer this page doesn’t understand.';
+    } catch { error = 'serve.py isn’t answering. Check that it’s still running in the terminal.'; }
+    if (!error) { saved[letter] = String(Date.now()); if (takes[letter] !== take) delete heard[letter]; }
+    if (takes[letter] === take) {
+      if (error) { take.state = 'failed'; take.error = error; }
+      else { delete takes[letter]; heard[letter] = take; }
+    }
+    render();
+    if (!error && letter === current && !busy()) $('next').focus({preventScroll: true});
+  });
+}
+// A saved take still plays from memory, so Play works even if the server has stopped.
+const heard = {};
+
+addEventListener('beforeunload', e => { if (Object.values(takes).some(t => t.problems[0] !== 'silent') || busy()) e.preventDefault(); });
+
+/* ---------- Playing ---------- */
+let playing = false, playError = '', playId = 0, speaker = null, sound = null;
+async function play(){
+  const letter = current, id = ++playId;
+  const take = takes[letter] || heard[letter];
+  if (!take && !saved[letter]) return;
+  playError = ''; playing = true; render();
+  try {
+    let blob = take && take.blob;
+    if (!blob) {
+      const res = await fetch(`/clips/${letter}.wav`, {signal: AbortSignal.timeout(10000)});
+      if (!res.ok) throw 0;
+      blob = await res.blob();
+    }
+    speaker = speaker || new AudioContext();
+    await speaker.resume();
+    const buffer = await speaker.decodeAudioData(await blob.arrayBuffer());
+    if (id !== playId) return;                 // stopped, or another clip started, meanwhile
+    sound = speaker.createBufferSource();
+    sound.buffer = buffer;
+    sound.connect(speaker.destination);
+    sound.onended = () => { if (id === playId) { stopPlaying(); render(); } };
+    sound.start();
+  } catch {
+    if (id !== playId) return;
+    playing = false; playError = 'Couldn’t play the clip. Check that serve.py is running, then press Play.'; render();
+  }
+}
+function stopPlaying(){
+  if (!playing) return;
+  playId++; playing = false;
+  if (sound) { sound.stop(); sound = null; }
+  if (mic) mic.playbackEnded();
+}
+
+/* ---------- The microphone ---------- */
+const PAD = 0.3, MAX_TAKE = 6;                // seconds
+const WORKLET = `registerProcessor('tap', class extends AudioWorkletProcessor {
+  constructor(){ super(); this.buf = new Float32Array(1024); this.n = 0; }
+  process(inputs){
+    const chans = inputs[0], len = chans.length ? chans[0].length : 128;
+    for (let i = 0; i < len; i++) {
+      let v = 0; for (const c of chans) v += c[i];
+      this.buf[this.n++] = chans.length ? v / chans.length : 0;
+      if (this.n === 1024) { this.port.postMessage(this.buf.slice()); this.n = 0; }
+    }
+    return true;
+  }
+});`;
+let mic = null;
+
+async function openMic(){
+  phase = 'asking'; micError = ''; render();
+  let stream, ctx;
+  try {
+    if (!navigator.mediaDevices || !window.AudioWorkletNode) throw {name: 'Unsupported'};
+    stream = await navigator.mediaDevices.getUserMedia({audio: {
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
+    ctx = new AudioContext();
+    const url = URL.createObjectURL(new Blob([WORKLET], {type: 'text/javascript'}));
+    await ctx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    await ctx.resume();
+    mic = makeMic(ctx, stream);
+    phase = 'ready';
+    const used = stream.getAudioTracks()[0].getSettings();
+    const on = [['echoCancellation', 'echo cancellation'], ['noiseSuppression', 'noise suppression'],
+      ['autoGainControl', 'automatic volume']].filter(([k]) => used[k]).map(x => x[1]);
+    $('micnote').hidden = !on.length;
+    $('micnote').textContent = on.length ? `The browser left ${on.join(' and ')} on, which can spoil held sounds. Try another browser if they fade or warble.` : '';
+  } catch (e) {
+    stream && stream.getTracks().forEach(t => t.stop());
+    ctx && ctx.close();
+    phase = 'off';
+    micError = {
+      NotAllowedError: 'The browser refused the microphone. Allow it with the icon beside the web address, then try again. If it is allowed there, check the computer’s own microphone settings.',
+      NotFoundError: 'No microphone found. Plug one in, or turn it on in the sound settings, then try again.',
+      NotReadableError: 'The microphone wouldn’t start. Another program may be using it. Close that program, then try again.',
+      Unsupported: 'This page can’t reach a microphone here. Open http://127.0.0.1:8124/ in an up-to-date Chromium, Chrome or Firefox.',
+    }[e.name] || `The microphone wouldn’t start (${e.message || e.name}). Try again.`;
+  }
+  render();
+}
+
+function makeMic(ctx, stream){
+  const rate = ctx.sampleRate, track = stream.getAudioTracks()[0];
+  let chunks = [], first = 0, total = 0;      // sample numbers: chunks hold first..total
+  let quietFrom = 0, take = null, watchdog = 0;
+  const node = new AudioWorkletNode(ctx, 'tap');
+  const source = ctx.createMediaStreamSource(stream);
+  source.connect(node).connect(ctx.destination);   // the node's output is silent
+  let level = 0, clippedAt = -1e9;
+
+  node.port.onmessage = ({data}) => {
+    chunks.push(data); total += data.length;
+    let sum = 0, peak = 0;
+    for (const v of data) { sum += v * v; peak = Math.max(peak, Math.abs(v)); }
+    level = Math.sqrt(sum / data.length);
+    if (peak >= 0.99) clippedAt = performance.now();
+    if (!take) { while (total - first > rate) first += chunks.shift().length; return; }
+    if (phase === 'starting' && total >= take.start) { phase = 'recording'; render(); }
+    if (phase === 'recording' && total - take.start > MAX_TAKE * rate) api.stop();
+    if (take.end && total >= take.end) finish();
+  };
+  function finish(){
+    const {start, end, letter} = take, out = new Float32Array(end - start);
+    let at = first;
+    for (const c of chunks) {
+      const from = Math.max(0, start - at), to = Math.min(c.length, end - at);
+      if (to > from) out.set(c.subarray(from, to), at + from - start);
+      at += c.length;
+    }
+    take = null; clearTimeout(watchdog);
+    phase = 'ready';
+    takeDone(letter, out, rate);
+  }
+  function lost(message){
+    clearTimeout(watchdog);
+    take = null; mic = null; phase = 'off'; micError = message;
+    track.stop(); ctx.close(); render();
+  }
+  track.onended = () => lost('The microphone was disconnected. Any take in progress was lost. Plug it back in, then turn it on again.');
+  const api = {
+    start(letter){
+      // Reach back a little, but never into the end of our own playback.
+      take = {letter, start: Math.max(first, quietFrom, total - Math.round(PAD * rate)), end: 0};
+      phase = total >= take.start ? 'recording' : 'starting';
+      watchdog = setTimeout(() => lost('The microphone stopped sending sound, so that take was lost. Turn it on again.'), (MAX_TAKE + 3) * 1000);
+    },
+    stop(){
+      if (!take || take.end) return;
+      take.end = Math.max(total, take.start) + Math.round(PAD * rate);
+      phase = 'finishing'; render();
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => lost('The microphone stopped sending sound, so that take was lost. Turn it on again.'), 3000);
+    },
+    playbackEnded(){ quietFrom = total + Math.round(0.25 * rate); },
+    level: () => level,
+    clipped: () => performance.now() - clippedAt < 700,
+  };
+  return api;
+}
+
+/* ---------- Checking a take ---------- */
+function inspect(samples, rate){
+  const win = Math.round(rate * 0.03), rms = [];
+  for (let i = 0; i + win <= samples.length; i += win) {
+    let sum = 0; for (let j = i; j < i + win; j++) sum += samples[j] * samples[j];
+    rms.push(Math.sqrt(sum / win));
+  }
+  const loudest = Math.max(...rms), edge = Math.max(0.006, loudest * 0.35);
+  if (loudest < 0.003) return ['silent'];
+  let clipped = 0; for (const v of samples) if (Math.abs(v) >= 0.99) clipped++;
+  const problems = [];
+  if (clipped > 3) problems.push('clipped');
+  if (Math.max(rms[0], rms[1]) > edge) problems.push('start');
+  if (Math.max(rms.at(-1), rms.at(-2)) > edge) problems.push('end');
+  if (loudest < 0.012) problems.push('quiet');
+  return problems;
+}
+const PROBLEMS = {
+  silent: 'Nothing was heard. Check that the right microphone is on and not muted, then redo it.',
+  clipped: 'Too loud, so it may crackle. Move back a little.',
+  start: 'The start may be cut off. Press first, wait a moment, then make the sound.',
+  end: 'The end may be cut off. Finish the sound before you stop recording.',
+  quiet: 'Very quiet. Move closer to the microphone.',
+};
+
+function wav(samples, rate){
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, 'data'); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((v, i) => view.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, v)) * 32767), true));
+  return new Blob([view], {type: 'audio/wav'});
+}
+
+function takeDone(letter, samples, rate){
+  const blob = wav(samples, rate), problems = inspect(samples, rate);
+  const take = {blob, problems, state: 'held', error: ''};
+  takes[letter] = take;
+  if (problems.length) render(); else save(letter, take);
+  if (problems[0] !== 'silent') play();
+}
+
+/* ---------- Pressing record: hold it, or press once to start and once to stop ---------- */
+let pressedAt = 0, holding = false;
+function press(hold = true){
+  if (phase === 'off') { openMic(); return; }
+  if (phase === 'recording' || phase === 'starting') { mic.stop(); return; }
+  if (phase !== 'ready') return;
+  stopPlaying();
+  playError = '';
+  mic.start(current);
+  pressedAt = performance.now(); holding = hold;
+  render();
+}
+function release(){
+  if (!holding) return;
+  holding = false;
+  if (performance.now() - pressedAt > 400) mic && mic.stop(); else render();
+}
+const rec = $('record');
+rec.onpointerdown = e => { if (e.button === 0) { rec.setPointerCapture(e.pointerId); press(); } };
+rec.onpointerup = rec.onpointercancel = release;
+rec.onclick = e => { if (e.detail === 0) press(false); };   // Enter, or a screen reader
+addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) press(); }
+  else if (e.key === 'Enter' && e.repeat) e.preventDefault();
+});
+addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); release(); } });
+addEventListener('blur', () => { if (phase === 'recording' || phase === 'starting') { holding = false; mic.stop(); } });
+
+$('play').onclick = () => { if (playing) { stopPlaying(); render(); } else play(); };
+$('redo').onclick = () => press(false);
+$('keep').onclick = () => { if (takes[current]) save(current, takes[current]); };
+$('next').onclick = () => {
+  const at = ORDER.indexOf(current), after = [...ORDER.slice(at + 1), ...ORDER.slice(0, at)];
+  go(after.find(l => !saved[l]) || after[0]);
+};
+function go(letter){ if (busy()) return; stopPlaying(); playError = ''; current = letter; render(); }
+
+/* ---------- Drawing the page ---------- */
+const cells = {};
+for (const [title, note, letters] of GROUPS) {
+  const box = document.createElement('div'); box.className = 'group';
+  box.innerHTML = `<h2>${title}</h2><p>${note}</p><div class="cells"></div>`;
+  for (const l of letters) {
+    const b = cells[l] = document.createElement('button');
+    b.onclick = () => go(l);
+    box.lastChild.append(b);
+  }
+  $('grid').append(box);
+}
+
+function status(){
+  const take = takes[current], old = saved[current];
+  const kept = old ? ' Your earlier recording is still saved.' : '';
+  if (phase === 'asking') return ['', 'Waiting for the microphone', 'If the browser asks, choose Allow.'];
+  if (phase === 'starting') return ['', 'Get ready…', ''];
+  if (phase === 'recording') return ['', 'Recording', holding ? 'Make the sound, then let go.' : 'Make the sound, then press again to stop.'];
+  if (phase === 'finishing') return ['', 'Finishing…', ''];
+  if (micError) return ['bad', 'The microphone isn’t on', micError];
+  if (take) {
+    if (take.state === 'saving') return ['', 'Saving…', ''];
+    if (take.state === 'failed') return ['bad', 'This take is not saved', `${take.error} Then press Try saving again. Keep this page open until then.${kept}`];
+    return ['warn', take.problems[0] === 'silent' ? 'Nothing to save' : 'Not saved yet: have a listen',
+      take.problems.map(p => PROBLEMS[p]).join(' ') + kept];
+  }
+  if (playError) return ['bad', 'No sound', playError];
+  if (loadError) return ['bad', 'Can’t see your saved letters', loadError];
+  if (old) return ['good', `“${current}” is saved`, FIRST.includes(current) && FIRST.every(l => saved[l])
+    ? 'That’s m, u and d done. You can stop here and come back another day.'
+    : 'Press Play to check it, Redo to replace it, or Next to go on.'];
+  return ['', 'Not recorded yet', phase === 'off' ? 'Turn on the microphone to begin.' : 'Press, wait a moment, then make the sound.'];
+}
+
+function render(){
+  const [word, part, sound, tip] = LETTERS[current], take = takes[current], at = word.indexOf(part);
+  $('letter').textContent = current;
+  $('asin').innerHTML = `${current} as in ${word.slice(0, at)}<b>${part}</b>${word.slice(at + part.length)}`;
+  $('sound').textContent = sound[0].toUpperCase() + sound.slice(1);
+  $('tip').textContent = tip;
+
+  const live = phase === 'recording' || phase === 'starting';
+  rec.classList.toggle('live', live);
+  rec.disabled = phase === 'asking' || phase === 'finishing';
+  rec.textContent = phase === 'off' ? 'Turn on the microphone' : phase === 'asking' ? 'Waiting for the microphone…'
+    : phase === 'starting' ? 'Get ready…' : live ? (holding ? 'Recording: let go to stop' : 'Recording: press to stop')
+    : phase === 'finishing' ? 'Finishing…' : 'Record';
+  $('how').textContent = phase === 'off' || phase === 'asking' ? 'Sound stays on this computer.'
+    : 'Hold the button or the space bar while you make the sound, or press once to start and again to stop.';
+
+  const [kind, title, detail] = status(), box = $('status'), html = `<strong></strong><span></span>`;
+  box.className = kind;
+  if (box.dataset.said !== title + detail) {
+    box.dataset.said = title + detail; box.innerHTML = html;
+    box.firstChild.textContent = title; box.lastChild.textContent = detail;
+  }
+  $('play').textContent = playing ? 'Stop' : 'Play';
+  $('play').disabled = busy() || !(take || saved[current]);
+  $('redo').disabled = phase !== 'ready' || !(take || saved[current]);
+  $('next').disabled = busy();
+  $('next').classList.toggle('ready', !take && !!saved[current]);
+  $('keep').hidden = !take || take.state === 'saving' || take.problems[0] === 'silent' || busy();
+  $('keep').textContent = take && take.state === 'failed' ? 'Try saving again' : 'Save it anyway';
+
+  for (const l of ORDER) {
+    const c = cells[l], mark = takes[l] ? 'unsaved' : saved[l] ? 'saved' : '';
+    c.className = `cell ${mark}`;
+    c.innerHTML = l + (mark ? `<i>${mark === 'saved' ? '✓' : '!'}</i>` : '');
+    c.setAttribute('aria-label', `${l}, ${{saved: 'saved', unsaved: 'latest take not saved', '': 'not recorded'}[mark]}`);
+    c.toggleAttribute('aria-current', l === current);
+    c.disabled = busy();
+  }
+  const n = ORDER.filter(l => saved[l]).length;
+  $('count').textContent = `${n} of 26 saved`;
+  $('plan').textContent = n === 26 ? 'All 26 are saved. Thank you! Click any letter to hear it or record it again.'
+    : FIRST.every(l => saved[l]) ? 'm, u and d are saved, and that’s all the game needs for now. Stop here if you like: your recordings will be waiting when you come back.'
+    : 'Start with m, u and d. They’re all the game needs for now, so you can stop after those three and come back later for the rest.';
+}
+
+(function draw(){
+  const v = mic ? mic.level() : 0, hot = mic ? mic.clipped() : false;
+  const db = 20 * Math.log10(v + 1e-6);         // -60 dB is empty, -6 dB is full
+  $('bar').style.transform = `scaleX(${hot ? 1 : Math.max(0, Math.min(1, (db + 60) / 54))})`;
+  $('bar').classList.toggle('hot', hot);
+  requestAnimationFrame(draw);
+})();
+render();
+loadSaved();
+</script>
+</body>
+</html>
