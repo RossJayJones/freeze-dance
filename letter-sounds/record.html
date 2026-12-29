@@ -162,7 +162,8 @@ const games = new Map();      // game -> {tab, ids}, in the order they come in p
 // "monster-truck-godot" is shown as "Monster truck"
 const gameName = game => (game[0].toUpperCase() + game.slice(1)).replace(/-godot$/, '').replaceAll('-', ' ');
 let groups = [];              // from phrases.json, through the server
-const PHRASES = new Map();    // id -> {id, text, note, group}, and prompt: true if it must start at once
+const PHRASES = new Map();    // id -> {id, text, note, group}, prompt: true if it must start at once,
+                              // and show: what to put on the page if the text would be misread, as "chuh" would
 let phrasesError = null;       // null until we've asked, '' when all is well
 const isLetter = key => key.length === 1;
 const address = key => `/${isLetter(key) ? 'clips' : 'phrases'}/${key}.wav`;
@@ -534,6 +535,7 @@ function showRow(){
   const row = rows.get(current).getBoundingClientRect(), list = $('list').getBoundingClientRect();
   if (row.top < list.top || row.bottom > list.bottom) $('list').scrollTop += row.top - list.top - list.height / 2;
 }
+const shown = p => p.show || p.text;
 const tally = ids => `${ids.filter(id => saved[id]).length} of ${ids.length}`;
 const PHRASE_PROBLEMS = {...PROBLEMS, start: 'The start may be cut off. Press first, wait a moment, then speak.',
   end: 'The end may be cut off. Finish the line before you stop recording.'};
@@ -591,7 +593,7 @@ function render(){
     $('tip').textContent = tip;
   } else {
     const p = PHRASES.get(current);
-    $('line').textContent = p.text;
+    $('line').textContent = shown(p);
     $('line').classList.toggle('long', p.text.length > 60);
     $('asin').textContent = `${p.group.title}${p.group.optional ? ' (optional)' : ''}: ${p.group.phrases.findIndex(x => x.id === current) + 1} of ${p.group.phrases.length}`;
     $('tip').textContent = p.note;
@@ -636,9 +638,9 @@ function render(){
   for (const [id, b] of rows) {
     const mark = takes[id] ? 'unsaved' : saved[id] ? 'saved' : '';
     b.className = `cell row ${mark}`;
-    b.textContent = PHRASES.get(id).text;
+    b.textContent = shown(PHRASES.get(id));
     if (mark) { const i = document.createElement('i'); i.textContent = mark === 'saved' ? '✓' : '!'; b.append(i); }
-    b.setAttribute('aria-label', `${PHRASES.get(id).text} ${{saved: 'Saved', unsaved: 'Latest take not saved', '': 'Not recorded'}[mark]}`);
+    b.setAttribute('aria-label', `${shown(PHRASES.get(id))} ${{saved: 'Saved', unsaved: 'Latest take not saved', '': 'Not recorded'}[mark]}`);
     b.toggleAttribute('aria-current', id === current);
     b.disabled = busy();
   }

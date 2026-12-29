@@ -913,6 +913,223 @@
         {"id": "road-gems-90", "game": "road-builder-godot", "text": "90", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 97."},
         {"id": "road-gems-100", "game": "road-builder-godot", "text": "100", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. Say “one hundred”. It's also the start of bigger numbers, such as 112."}
       ]
+    },
+    {
+      "title": "Most heard",
+      "note": "Warm and excited, like a friendly pirate.",
+      "phrases": [
+        {"id": "pirate-read", "game": "pirate-treasure-godot", "text": "Read the clue!", "note": "Inviting: a new clue has just opened."},
+        {"id": "pirate-good", "game": "pirate-treasure-godot", "text": "Good reading!", "note": "Really pleased. What they found is said straight after, as in “Good reading! A pot!”"},
+        {"id": "pirate-found-pot", "game": "pirate-treasure-godot", "text": "A pot!", "note": "Delighted. “Good reading!” comes just before it, so keep the same voice."},
+        {"id": "pirate-found-cup", "game": "pirate-treasure-godot", "text": "A cup!", "note": "Delighted. “Good reading!” comes just before it, so keep the same voice."},
+        {"id": "pirate-found-bag", "game": "pirate-treasure-godot", "text": "A bag!", "note": "Delighted. “Good reading!” comes just before it, so keep the same voice."},
+        {"id": "pirate-follow", "game": "pirate-treasure-godot", "text": "Follow the clues to find the treasure!", "note": "An adventure is starting."},
+        {"id": "pirate-look", "game": "pirate-treasure-godot", "text": "Look! The treasure island!", "note": "Excited: it has just appeared."},
+        {"id": "pirate-hooray", "game": "pirate-treasure-godot", "text": "You found the treasure! Hooray!", "note": "Really cheer! Move back a little so it isn't too loud for the microphone."},
+        {"id": "pirate-again", "game": "pirate-treasure-godot", "text": "Read the clue again!", "note": "Kind and encouraging. It comes just after a line such as “That is the pig.”, so keep the same voice."},
+        {"id": "pirate-flag", "game": "pirate-treasure-godot", "text": "Hooray! A flag for your island!", "note": "Proud and happy."},
+        {"id": "pirate-next", "game": "pirate-treasure-godot", "text": "Press OK to sail to the next island!"},
+        {"id": "pirate-pick", "game": "pirate-treasure-godot", "text": "Pick an island! Press OK to sail!"},
+        {"id": "pirate-sail", "game": "pirate-treasure-godot", "text": "Press OK to sail!"},
+        {"id": "pirate-shark", "game": "pirate-treasure-godot", "text": "Whoa! Watch out for the shark!", "note": "A playful gasp: exciting, never scary."},
+        {"id": "pirate-crocodile", "game": "pirate-treasure-godot", "text": "Whoa! Watch out for the crocodile!", "note": "A playful gasp: exciting, never scary."},
+        {"id": "pirate-kraken", "game": "pirate-treasure-godot", "text": "Whoa! Watch out for the kraken!", "note": "A playful gasp: exciting, never scary."}
+      ]
+    },
+    {
+      "title": "Single words",
+      "note": "Help for a child who is reading this word. Say it clearly and naturally, as you would in a sentence: not sung, and not stretched.",
+      "phrases": [
+        {"id": "pirate-word-the", "game": "pirate-treasure-godot", "text": "the", "note": "Help for a child who is reading this word. Say it clearly and naturally, as you would in a sentence: not sung, and not stretched. Say “thuh”, as in “the pig”."},
+        {"id": "pirate-word-is", "game": "pirate-treasure-godot", "text": "is"},
+        {"id": "pirate-word-on", "game": "pirate-treasure-godot", "text": "on"},
+        {"id": "pirate-word-bag", "game": "pirate-treasure-godot", "text": "bag"},
+        {"id": "pirate-word-box", "game": "pirate-treasure-godot", "text": "box"},
+        {"id": "pirate-word-cup", "game": "pirate-treasure-godot", "text": "cup"},
+        {"id": "pirate-word-hill", "game": "pirate-treasure-godot", "text": "hill"},
+        {"id": "pirate-word-in", "game": "pirate-treasure-godot", "text": "in"},
+        {"id": "pirate-word-pot", "game": "pirate-treasure-godot", "text": "pot"},
+        {"id": "pirate-word-dog", "game": "pirate-treasure-godot", "text": "dog"},
+        {"id": "pirate-word-big", "game": "pirate-treasure-godot", "text": "big"},
+        {"id": "pirate-word-it", "game": "pirate-treasure-godot", "text": "it"},
+        {"id": "pirate-word-mud", "game": "pirate-treasure-godot", "text": "mud"},
+        {"id": "pirate-word-not", "game": "pirate-treasure-godot", "text": "not"},
+        {"id": "pirate-word-pig", "game": "pirate-treasure-godot", "text": "pig"},
+        {"id": "pirate-word-cat", "game": "pirate-treasure-godot", "text": "cat"},
+        {"id": "pirate-word-hen", "game": "pirate-treasure-godot", "text": "hen"},
+        {"id": "pirate-word-crab", "game": "pirate-treasure-godot", "text": "crab"},
+        {"id": "pirate-word-frog", "game": "pirate-treasure-godot", "text": "frog"},
+        {"id": "pirate-word-hut", "game": "pirate-treasure-godot", "text": "hut"},
+        {"id": "pirate-word-rock", "game": "pirate-treasure-godot", "text": "rock"},
+        {"id": "pirate-word-tub", "game": "pirate-treasure-godot", "text": "tub"},
+        {"id": "pirate-word-sand", "game": "pirate-treasure-godot", "text": "sand"},
+        {"id": "pirate-word-ex", "game": "pirate-treasure-godot", "text": "ex", "note": "Help for a child who is reading this word. Say it clearly and naturally, as you would in a sentence: not sung, and not stretched. This is the letter's name, X, as in “X marks the spot”."},
+        {"id": "pirate-word-was", "game": "pirate-treasure-godot", "text": "was", "note": "Help for a child who is reading this word. Say it clearly and naturally, as you would in a sentence: not sung, and not stretched. Say “woz”, as you normally would."},
+        {"id": "pirate-word-has", "game": "pirate-treasure-godot", "text": "has"},
+        {"id": "pirate-word-and", "game": "pirate-treasure-godot", "text": "and"},
+        {"id": "pirate-word-are", "game": "pirate-treasure-godot", "text": "are"}
+      ]
+    },
+    {
+      "title": "Wrong islands",
+      "note": "Friendly and matter-of-fact: it tells them which island this is. It mustn't sound like a telling-off. “Read the clue again!” comes straight after.",
+      "phrases": [
+        {"id": "pirate-that-is-pig", "game": "pirate-treasure-godot", "text": "That is the pig."},
+        {"id": "pirate-that-is-cat", "game": "pirate-treasure-godot", "text": "That is the cat."},
+        {"id": "pirate-that-is-frog", "game": "pirate-treasure-godot", "text": "That is the frog."},
+        {"id": "pirate-that-is-dog", "game": "pirate-treasure-godot", "text": "That is the dog."},
+        {"id": "pirate-that-is-hen", "game": "pirate-treasure-godot", "text": "That is the hen."},
+        {"id": "pirate-that-is-crab", "game": "pirate-treasure-godot", "text": "That is the crab."},
+        {"id": "pirate-that-is-x-on-the-hill", "game": "pirate-treasure-godot", "text": "That is the X on the hill."},
+        {"id": "pirate-that-is-a-rock", "game": "pirate-treasure-godot", "text": "That is a rock."},
+        {"id": "pirate-that-is-hut", "game": "pirate-treasure-godot", "text": "That is the hut."},
+        {"id": "pirate-that-is-tub", "game": "pirate-treasure-godot", "text": "That is the tub."},
+        {"id": "pirate-that-is-mud", "game": "pirate-treasure-godot", "text": "That is the mud."},
+        {"id": "pirate-that-is-rock", "game": "pirate-treasure-godot", "text": "That is the rock."},
+        {"id": "pirate-that-is-sand", "game": "pirate-treasure-godot", "text": "That is the sand."},
+        {"id": "pirate-that-is-palm-tree", "game": "pirate-treasure-godot", "text": "That is a palm tree."},
+        {"id": "pirate-that-is-big-pig", "game": "pirate-treasure-godot", "text": "That is the big pig."},
+        {"id": "pirate-that-is-big-cat", "game": "pirate-treasure-godot", "text": "That is the big cat."},
+        {"id": "pirate-that-is-big-frog", "game": "pirate-treasure-godot", "text": "That is the big frog."},
+        {"id": "pirate-that-is-big-dog", "game": "pirate-treasure-godot", "text": "That is the big dog."},
+        {"id": "pirate-that-is-big-crab", "game": "pirate-treasure-godot", "text": "That is the big crab."},
+        {"id": "pirate-that-is-big-hen", "game": "pirate-treasure-godot", "text": "That is the big hen."}
+      ]
+    },
+    {
+      "title": "Seas and shop",
+      "note": "Bright and inviting.",
+      "phrases": [
+        {"id": "pirate-sea-pig-bay", "game": "pirate-treasure-godot", "text": "Pig Bay!", "note": "The name of a sea."},
+        {"id": "pirate-sea-mud-sea", "game": "pirate-treasure-godot", "text": "Mud Sea!", "note": "The name of a sea."},
+        {"id": "pirate-my-ship", "game": "pirate-treasure-godot", "text": "My ship!", "note": "The name of a button."},
+        {"id": "pirate-shop", "game": "pirate-treasure-godot", "text": "Your ship! Pick a sail, a flag and paint.", "note": "Welcoming."},
+        {"id": "pirate-sails", "game": "pirate-treasure-godot", "text": "Sails!"},
+        {"id": "pirate-flags", "game": "pirate-treasure-godot", "text": "Flags!"},
+        {"id": "pirate-paint", "game": "pirate-treasure-godot", "text": "Paint!"},
+        {"id": "pirate-looking-good", "game": "pirate-treasure-godot", "text": "Looking good!", "note": "Impressed. It also follows lines such as “You got the sun sail!”"}
+      ]
+    },
+    {
+      "title": "Two-letter sounds",
+      "note": "Say only the sound. Say only the sound, not the letters' names. It's played beside your 26 letter sounds, so match them.",
+      "phrases": [
+        {"id": "pirate-sound-sh", "game": "pirate-treasure-godot", "text": "shh", "show": "sh, as in ship", "note": "The “shhh” that means be quiet. Steady, for about half a second, like your s. Say only the sound, not the letters' names. It's played beside your 26 letter sounds, so match them."},
+        {"id": "pirate-sound-ch", "game": "pirate-treasure-godot", "text": "chuh", "show": "ch, as in chip", "note": "Just the quick, whispery “ch” at the start of chip, like a sneeze. Stop before any “uh”. Say only the sound, not the letters' names. It's played beside your 26 letter sounds, so match them."},
+        {"id": "pirate-sound-th", "game": "pirate-treasure-godot", "text": "thh", "show": "th, as in thin", "note": "Tongue between the teeth and just breath, no voice: the start of thin, not of this. Steady, for about half a second, like your f. Say only the sound, not the letters' names. It's played beside your 26 letter sounds, so match them."},
+        {"id": "pirate-sound-ng", "game": "pirate-treasure-godot", "text": "ng", "show": "ng, as in ring", "note": "Only the hum at the end of ring, through the nose, with no “ih” before it and no hard g after. Steady, for about half a second, like your n. Say only the sound, not the letters' names. It's played beside your 26 letter sounds, so match them."}
+      ]
+    },
+    {
+      "title": "Prices",
+      "note": "Bright, then the price clearly.",
+      "optional": true,
+      "phrases": [
+        {"id": "pirate-price-red-stripes", "game": "pirate-treasure-godot", "text": "Red stripes. 8 coins."},
+        {"id": "pirate-price-sun-sail", "game": "pirate-treasure-godot", "text": "Sun sail. 10 coins."},
+        {"id": "pirate-price-blue-sail", "game": "pirate-treasure-godot", "text": "Blue sail. 12 coins."},
+        {"id": "pirate-price-green-stripes", "game": "pirate-treasure-godot", "text": "Green stripes. 12 coins."},
+        {"id": "pirate-price-rainbow-sail", "game": "pirate-treasure-godot", "text": "Rainbow sail. 20 coins."},
+        {"id": "pirate-price-heart-flag", "game": "pirate-treasure-godot", "text": "Heart flag. 5 coins."},
+        {"id": "pirate-price-star-flag", "game": "pirate-treasure-godot", "text": "Star flag. 6 coins."},
+        {"id": "pirate-price-check-flag", "game": "pirate-treasure-godot", "text": "Check flag. 8 coins."},
+        {"id": "pirate-price-rainbow-flag", "game": "pirate-treasure-godot", "text": "Rainbow flag. 10 coins."},
+        {"id": "pirate-price-blue-paint", "game": "pirate-treasure-godot", "text": "Blue paint. 8 coins."},
+        {"id": "pirate-price-green-paint", "game": "pirate-treasure-godot", "text": "Green paint. 8 coins."},
+        {"id": "pirate-price-purple-paint", "game": "pirate-treasure-godot", "text": "Purple paint. 10 coins."},
+        {"id": "pirate-price-gold-paint", "game": "pirate-treasure-godot", "text": "Gold paint. 15 coins."}
+      ]
+    },
+    {
+      "title": "Things already owned",
+      "note": "Short and bright.",
+      "optional": true,
+      "phrases": [
+        {"id": "pirate-own-star-sail", "game": "pirate-treasure-godot", "text": "Star sail!"},
+        {"id": "pirate-own-red-stripes", "game": "pirate-treasure-godot", "text": "Red stripes!"},
+        {"id": "pirate-own-sun-sail", "game": "pirate-treasure-godot", "text": "Sun sail!"},
+        {"id": "pirate-own-blue-sail", "game": "pirate-treasure-godot", "text": "Blue sail!"},
+        {"id": "pirate-own-green-stripes", "game": "pirate-treasure-godot", "text": "Green stripes!"},
+        {"id": "pirate-own-rainbow-sail", "game": "pirate-treasure-godot", "text": "Rainbow sail!"},
+        {"id": "pirate-own-little-flag", "game": "pirate-treasure-godot", "text": "Little flag!"},
+        {"id": "pirate-own-heart-flag", "game": "pirate-treasure-godot", "text": "Heart flag!"},
+        {"id": "pirate-own-star-flag", "game": "pirate-treasure-godot", "text": "Star flag!"},
+        {"id": "pirate-own-check-flag", "game": "pirate-treasure-godot", "text": "Check flag!"},
+        {"id": "pirate-own-rainbow-flag", "game": "pirate-treasure-godot", "text": "Rainbow flag!"},
+        {"id": "pirate-own-red-paint", "game": "pirate-treasure-godot", "text": "Red paint!"},
+        {"id": "pirate-own-blue-paint", "game": "pirate-treasure-godot", "text": "Blue paint!"},
+        {"id": "pirate-own-green-paint", "game": "pirate-treasure-godot", "text": "Green paint!"},
+        {"id": "pirate-own-purple-paint", "game": "pirate-treasure-godot", "text": "Purple paint!"},
+        {"id": "pirate-own-gold-paint", "game": "pirate-treasure-godot", "text": "Gold paint!"}
+      ]
+    },
+    {
+      "title": "Bought",
+      "note": "Delighted: something new for the ship! “Looking good!” comes straight after.",
+      "optional": true,
+      "phrases": [
+        {"id": "pirate-got-red-stripes", "game": "pirate-treasure-godot", "text": "You got the red stripes!"},
+        {"id": "pirate-got-sun-sail", "game": "pirate-treasure-godot", "text": "You got the sun sail!"},
+        {"id": "pirate-got-blue-sail", "game": "pirate-treasure-godot", "text": "You got the blue sail!"},
+        {"id": "pirate-got-green-stripes", "game": "pirate-treasure-godot", "text": "You got the green stripes!"},
+        {"id": "pirate-got-rainbow-sail", "game": "pirate-treasure-godot", "text": "You got the rainbow sail!"},
+        {"id": "pirate-got-heart-flag", "game": "pirate-treasure-godot", "text": "You got the heart flag!"},
+        {"id": "pirate-got-star-flag", "game": "pirate-treasure-godot", "text": "You got the star flag!"},
+        {"id": "pirate-got-check-flag", "game": "pirate-treasure-godot", "text": "You got the check flag!"},
+        {"id": "pirate-got-rainbow-flag", "game": "pirate-treasure-godot", "text": "You got the rainbow flag!"},
+        {"id": "pirate-got-blue-paint", "game": "pirate-treasure-godot", "text": "You got the blue paint!"},
+        {"id": "pirate-got-green-paint", "game": "pirate-treasure-godot", "text": "You got the green paint!"},
+        {"id": "pirate-got-purple-paint", "game": "pirate-treasure-godot", "text": "You got the purple paint!"},
+        {"id": "pirate-got-gold-paint", "game": "pirate-treasure-godot", "text": "You got the gold paint!"}
+      ]
+    },
+    {
+      "title": "Not enough coins",
+      "note": "Kind and encouraging: something to look forward to. These play one after another, as in “That needs 8 coins. Find more treasure!”",
+      "optional": true,
+      "phrases": [
+        {"id": "pirate-more", "game": "pirate-treasure-godot", "text": "Find more treasure!"},
+        {"id": "pirate-needs-5", "game": "pirate-treasure-godot", "text": "That needs 5 coins."},
+        {"id": "pirate-needs-6", "game": "pirate-treasure-godot", "text": "That needs 6 coins."},
+        {"id": "pirate-needs-8", "game": "pirate-treasure-godot", "text": "That needs 8 coins."},
+        {"id": "pirate-needs-10", "game": "pirate-treasure-godot", "text": "That needs 10 coins."},
+        {"id": "pirate-needs-12", "game": "pirate-treasure-godot", "text": "That needs 12 coins."},
+        {"id": "pirate-needs-15", "game": "pirate-treasure-godot", "text": "That needs 15 coins."},
+        {"id": "pirate-needs-20", "game": "pirate-treasure-godot", "text": "That needs 20 coins."}
+      ]
+    },
+    {
+      "title": "Rare",
+      "note": "Friendly and clear.",
+      "optional": true,
+      "phrases": [
+        {"id": "pirate-has-it-on", "game": "pirate-treasure-godot", "text": "Your ship has it on!"},
+        {"id": "pirate-found-box", "game": "pirate-treasure-godot", "text": "A box!", "note": "Delighted. “Good reading!” comes just before it, so keep the same voice."},
+        {"id": "pirate-found-coins", "game": "pirate-treasure-godot", "text": "Gold coins!", "note": "Delighted. “Good reading!” comes just before it, so keep the same voice."},
+        {"id": "pirate-tap-play", "game": "pirate-treasure-godot", "text": "Tap Play to sail!", "note": "Only for playing by touch."},
+        {"id": "pirate-tap-an-island", "game": "pirate-treasure-godot", "text": "Tap an island to sail!", "note": "Only for playing by touch."},
+        {"id": "pirate-tap-the-island", "game": "pirate-treasure-godot", "text": "Tap the island to sail to it!", "note": "Only for playing by touch."},
+        {"id": "pirate-have-0", "game": "pirate-treasure-godot", "text": "You have 0.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad. Say “zero”."},
+        {"id": "pirate-have-1", "game": "pirate-treasure-godot", "text": "You have 1.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-2", "game": "pirate-treasure-godot", "text": "You have 2.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-3", "game": "pirate-treasure-godot", "text": "You have 3.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-4", "game": "pirate-treasure-godot", "text": "You have 4.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-5", "game": "pirate-treasure-godot", "text": "You have 5.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-6", "game": "pirate-treasure-godot", "text": "You have 6.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-7", "game": "pirate-treasure-godot", "text": "You have 7.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-8", "game": "pirate-treasure-godot", "text": "You have 8.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-9", "game": "pirate-treasure-godot", "text": "You have 9.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-10", "game": "pirate-treasure-godot", "text": "You have 10.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-11", "game": "pirate-treasure-godot", "text": "You have 11.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-12", "game": "pirate-treasure-godot", "text": "You have 12.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-13", "game": "pirate-treasure-godot", "text": "You have 13.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-14", "game": "pirate-treasure-godot", "text": "You have 14.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-15", "game": "pirate-treasure-godot", "text": "You have 15.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-16", "game": "pirate-treasure-godot", "text": "You have 16.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-17", "game": "pirate-treasure-godot", "text": "You have 17.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-18", "game": "pirate-treasure-godot", "text": "You have 18.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
+        {"id": "pirate-have-19", "game": "pirate-treasure-godot", "text": "You have 19.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."}
+      ]
     }
   ]
 }
