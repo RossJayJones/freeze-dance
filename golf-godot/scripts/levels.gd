@@ -1,6 +1,6 @@
 extends RefCounted
-## The rules of a shot, and levels.md: the courses as plain text, checked before use. The same rules, sizes and layouts
-## as golf/web/index.html.
+## The rules of a shot, and levels.md: the courses as plain text, checked before use. test/rules.mjs checks the
+## rules against another copy of them.
 
 const CLUBS := {
 	putter = {k = "putter", n = "Putter", lo = 1, hi = 3, roll = true},

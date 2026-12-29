@@ -18,6 +18,8 @@ How to edit (it's fine on a phone, on github.com):
 - The game checks every hole can be finished. A hole it can't finish is
   left out, and a par lower than the fewest shots possible is raised.
 - Courses go from gentle to tricky, top to bottom.
+- The game looks for the newest copy of this file on GitHub (the main branch)
+  each time it starts, so a change made there reaches the TV by itself.
 - This file is public: never put names, ages, addresses or other personal
   details in it.
 

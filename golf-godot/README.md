@@ -1,10 +1,10 @@
-# Counting golf 3D
+# Counting golf
 
 A counting game made with Godot 4.7, in blocks. Hit a golf ball across a course of
 squares, counting the squares to the flag to choose each shot. Four animal golfers
-walk the course and swing the clubs, and a mole in a golf cap says what to do. It's
-[Counting golf](../golf/README.md), the web game, built again in 3D: the rules, holes,
-clubs and words are the same.
+walk the course and swing the clubs, and a mole in a golf cap says what to do. It
+replaces an earlier version made as a web page, which is in git's history, in `golf/`,
+up to commit 64b680a (it was last changed in 9ff122f).
 
 ## Run it
 
@@ -46,7 +46,9 @@ is the official download, and isn't on the PATH.
   before a tree or the edge, and on reaching sand.
 - In water, a frog brings the ball back, and the next time a duck. The shot counts.
 - After a hole done in 2 to 4 shots, the game adds them up: "4 and 2 makes 6!"
-- After 10 shots the mole helps the ball in.
+- After 10 shots the mole helps the ball in, so a hole never drags on.
+- Two players take turns, skipping anyone whose ball is in. A tie gives two trophies.
+- Shots are shown as little balls, never as bare numbers, and there's praise either way.
 - With one player, finishing within par (the dashed places at the top left) wins a gold
   star. With two, the fewer shots wins the star, and at the end the trophy. The other
   player gets a medal.
@@ -60,10 +62,33 @@ Godot's user folder. Anything broken in it is ignored.
 
 ## Courses
 
-`levels.md` is a copy of `golf/web/levels.md`, and explains itself. While the title
-shows, the game fetches the newest one from GitHub (`golf/web/levels.md` on `main`), for
-4 seconds at most, and keeps the last good copy. So **edits made there reach both
-games**. If that file is moved or removed, change `LIVE` in `scripts/game.gd`.
+The courses are in `levels.md`, a plain text file that anyone can edit, even on a phone on
+github.com. **Edits on the `main` branch reach the TV by themselves**: while the title
+shows, the game fetches the file from GitHub, for 4 seconds at most, and keeps the last
+good copy. If it can't, it uses that copy, or the one inside the app. If the file moves,
+change `LIVE` in `scripts/game.gd`.
+
+```
+## Course: Daisy Meadow
+
+Hole: Hello hole
+Par: 2
+^..........^
+............
+..S.....H...
+............
+^....::....^
+```
+
+- `## Course:` starts a course. Its first 3 holes are a round. Order the courses from
+  gentle to tricky.
+- `Hole:` and a name, then `Par:`, then the map, one line per row: `.` grass, `S` tee,
+  `H` hole, `^` tree, `:` sand, `~` water. Short rows are filled with grass. At most 30
+  across and 20 down.
+- The game checks each hole by trying every shot. One that can't be finished is left out,
+  and a par below the fewest possible shots is raised. It also warns if the tee is more
+  than 10 squares across or down from the hole, since counts should stay at 10 or below.
+  Problems are printed in the log.
 
 After changing `levels.md` here, run `tools/bake.sh`. Holes that weren't baked still
 work: they're made on a spare thread while the menus show. Start with
@@ -105,8 +130,8 @@ android-tv/build.sh      # makes build/counting-golf-3d.apk, a debug build
 adb install -r build/counting-golf-3d.apk
 ```
 
-Ask before touching the family TV. The app is "Counting golf 3D"
-(`com.countinggolf3d.tv`), so it sits beside the web version. Raise `version/code` in
+Ask before touching the family TV. The app is "Counting golf" (`com.countinggolf3d.tv`:
+the old web version was `com.countinggolf.tv`). Raise `version/code` in
 `export_presets.cfg` for each build that goes on the TV. The APK has both 32-bit and
 64-bit code.
 
@@ -120,10 +145,14 @@ The build needs, once:
 files from `android-tv/` over it. Don't edit `android/` itself. The preset is marked not
 runnable on purpose: otherwise Godot runs `adb` by itself, and stops its server.
 
+[The freeze dance README](../freeze-dance/README.md#install-on-the-tv) says how to turn on
+developer options and adb on the TV.
+
 The first start after an install is the slow one, while the TV compiles the shaders. The
 Funny Monkey shows meanwhile, with three hopping dots. The game draws one of everything
 behind that picture. Add new effects and materials to `warm()` in `game.gd`, or their
-first use will freeze the picture.
+first use will freeze the picture. New sizes of writing and new letters go in `LETTERS` in
+`hud.gd`: the tests complain about any that are missing.
 
 ### Picture quality
 
@@ -146,7 +175,8 @@ adb logcat -s godot GOLF3D
 `gpu=1` to time the graphics chip. On a computer: `-- level=low tweak=trim=1 log`.
 
 The log has a line a second: frame rate, then average, middle, 95th-percentile and
-longest frame in ms, how many took over 25 ms, draw calls and triangles.
+longest frame in ms, how many took over 25 ms, draw calls and triangles. A frame over
+150 ms also gets a line of its own, starting `GOLF3D freeze`, with what was going on.
 
 ## How it's made
 
@@ -174,7 +204,7 @@ middle at (x, 0, y).
 After changing how something looks, some pictures need taking again:
 
 - `tools/pics.sh`: the faces, balls, clubs, star and club cards (`art/pics`).
-- `tools/badge.sh`: the TV's banner and icons.
+- `tools/badge.sh`: the TV's banner and icons, from scenes of their own in `bake/badge.gd`.
 - `node tools/icons.mjs`: the flat icons and the ground numbers (`art/flat`).
 - `node tools/art.mjs`: the intro's pictures, from `shared/funny-monkey/`.
 
@@ -184,9 +214,13 @@ After changing how something looks, some pictures need taking again:
 loads it, and it isn't in the APK.
 
 ```
-node test/rules.mjs                                            # the same rules as the web game?
+node test/rules.mjs                                            # is every shot's result right?
 godot --path . res://test/play.tscn -- out=/tmp level=low fast=2    # every hole, to the end
 ```
+
+`rules.mjs` tries every shot from every square, and compares the results with a second copy
+of the rules, in `reference.mjs`. That one came from the web version, and was written apart
+from the game's own. If you change a rule, change both.
 
 Also `events` (everything that can happen to a ball), `hands` (controller, mouse, touch,
 Look, Back, reminders), `odd` (damaged saves, new courses), `voice` (recordings, with beeps

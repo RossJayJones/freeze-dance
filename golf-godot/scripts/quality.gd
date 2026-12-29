@@ -95,6 +95,8 @@ func _process(_dt):
 	var t := Time.get_ticks_usec()
 	if last:
 		times.append((t - last) / 1000.0)
+		if times[-1] > 150.0 and game.scr != "boot":
+			_froze(times[-1])
 	last = t
 	if t - asked < 1000000:
 		return
@@ -104,6 +106,13 @@ func _process(_dt):
 	times.clear()
 	if app:
 		_ask()
+
+
+## A freeze gets a line of its own, to help find out why. If the scripts took far less than the whole, the wait was for
+## drawing or for the rest of the TV.
+func _froze(ms: float):
+	print("GOLF3D freeze %.0f ms, scripts %.0f ms, %.1f s after the engine started, scene=%s for %.1f s, cubes=%d, courses thread=%s, saying \"%s\"" % [ms,
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Time.get_ticks_msec() / 1000.0, game.where(), game.clock - game.scene_at, game.fx.live.size(), game.task >= 0, game.said])
 
 
 ## One line a second for logcat

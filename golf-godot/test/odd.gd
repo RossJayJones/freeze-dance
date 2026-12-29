@@ -1,6 +1,7 @@
 extends "res://test/kit.gd"
 ## Test only: damaged saves, and new courses arriving while the title shows. For the second part, serve a folder that has
 ## a changed levels.md, and give its address: -- from=http://localhost:8467/levels.md
+## gone=<an address with nothing there> checks that the game carries on without.
 
 func _ready():
 	var good := {v = 1.0, title = "Lily Pond", n = 1.0, hi = 1.0, score = [[2.0]], stars = [1.0], who = ["bear"]}
@@ -31,6 +32,21 @@ func _ready():
 			check(game.step == "aim", "carries on in spite of %s" % bad_)
 		else:
 			check(game.items == ["one", "two"], "no carrying on with %s" % bad_)
+	# GitHub has no such file, or there's no network: the last good copy is used, or the one in the app
+	if opt.has("gone"):
+		var old := FileAccess.get_file_as_string("res://levels.md").replace("Hello hole", "Kept hole")
+		for kept in [old, ""]:
+			await close()
+			await open({levels = kept, round = good, who = ["penguin", "fox"]} if kept else {round = good})
+			game.LIVE = opt.gone
+			game.live = true
+			if kept:
+				game._use_levels(game._read(game.save.levels()))
+			game._fetch()
+			await wait(5.0)
+			game.live = false
+			check(game.LV.courses[0].holes[0].title == ("Kept hole" if kept else "Hello hole") and game.save.levels() == kept, "no file at %s: %s courses, %s" % [opt.gone, game.LV.courses.size(), "the kept copy" if kept else "the app's own"])
+			check(game.items[0] == "resume", "and the round left part way is still there")
 	if opt.has("from"):
 		await close()
 		await open()

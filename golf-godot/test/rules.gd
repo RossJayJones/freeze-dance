@@ -1,6 +1,6 @@
 extends SceneTree
 ## Test only: writes down where every possible shot ends, on every hole, and what the level checker says about some
-## awkward levels. test/rules.mjs compares that with the web game's own rules.
+## awkward levels. test/rules.mjs compares that with the other copy of the rules, in reference.mjs.
 
 const Levels := preload("res://scripts/levels.gd")
 

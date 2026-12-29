@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), out = join(here, '../art/flat');
 fs.mkdirSync(out, {recursive: true});
 const INK = '#2b1d16', CREAM = '#fbf0d6', RED = '#cf4a2f', MUST = '#e8b33a', TEAL = '#2f7470', EW = '#fffaf0';
-// The same ink as the web game's icons: a heavier dark copy behind, then the colour
+// The icons' ink: a heavier dark copy behind, then the colour
 const I = (tag, fill, w = 3.4) => `<g transform="translate(${w * .3} ${w * .45})"><${tag} fill="${INK}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/></g><${tag} fill="${fill}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`;
 const IS = (d, c, w = 4) => `<path d="${d}" transform="translate(${w * .2 + .6} ${w * .3 + .9})" fill="none" stroke="${INK}" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const T = (x, y, s, t, c) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" fill="${c}">${t}</text>`;

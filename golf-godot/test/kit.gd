@@ -10,6 +10,7 @@ var opt := {}
 var album := {}
 var held := []
 var bad := 0
+var cold := {}                          # writing that the start-up didn't get ready
 
 
 func open(save = null, skip := true):
@@ -56,6 +57,24 @@ func check(ok: bool, what: String):
 	bad += int(not ok)
 
 
+## Every letter on the screen must be in hud.gd's LETTERS, or the TV stops for a moment to draw it
+func _process(_dt):
+	if not is_instance_valid(game) or game.scr == "boot" or game.hud == null:
+		return
+	for l: Label in game.hud.root.find_children("*", "Label", true, false):
+		if not l.is_visible_in_tree() or l.text.is_empty():
+			continue
+		var size: int = l.get_theme_font_size("font_size")
+		var line: int = l.get_theme_constant("outline_size")
+		var has := ""
+		for s in game.hud.LETTERS:
+			if s[0] == size and (s[1] == line or line == 0):
+				has += s[2]
+		for c in l.text:
+			if c != " " and not c in has:
+				cold["%d/%d %s" % [size, line, c]] = l.text
+
+
 ## Everything that was said must be covered by the list of recordings to make
 func all_listed():
 	var S: GDScript = load("res://scripts/speech.gd")
@@ -70,6 +89,7 @@ func all_listed():
 
 
 func finish():
+	check(cold.is_empty(), "every letter shown was got ready at the start %s" % [cold])
 	if ear.get("heard") and not opt.has("from"):
 		all_listed()
 	for p in album:

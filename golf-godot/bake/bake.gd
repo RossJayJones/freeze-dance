@@ -23,7 +23,10 @@ func _init():
 	for p in L.problems:
 		print("levels.md: ", p)
 	var n := 0
+	var solved: Dictionary = Store.things.solved
 	for c in L.courses:
+		for h in c.holes:
+			solved[Levels.key(h)] = h.least
 		for h in c.holes.slice(0, 3):
 			Course.prepare(h)
 			n += 1

@@ -34,6 +34,7 @@ mkdir -p res/drawable-xhdpi res/drawable res/drawable-nodpi
 cp "$here/android-tv/fm_splash.xml" res/drawable/
 cp "$here/android-tv/"fm_splash_*.png res/drawable-nodpi/
 cp "$here/android-tv/fm_theme.xml" res/values/
+# twice the 320 x 180 that's asked for, so that it's still sharp when the launcher enlarges it
 cp "$here/android-tv/banner.png" res/drawable-xhdpi/tv_banner.png
 echo 'android.builder.sdkDownload=false' >> gradle.properties   # never add to the SDK by itself
 python3 - src/main/AndroidManifest.xml <<'P'

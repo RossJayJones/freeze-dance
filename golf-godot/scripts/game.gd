@@ -19,7 +19,7 @@ const Store := preload("res://scripts/store.gd")
 const Things := preload("res://scripts/things.gd")
 const Pictures := preload("res://scripts/pictures.gd")
 
-static var LIVE := "https://raw.githubusercontent.com/funny-monkey-games/games/main/golf/web/levels.md"
+static var LIVE := "https://raw.githubusercontent.com/funny-monkey-games/games/main/golf-godot/levels.md"
 const TILT := 58.0                       # how steeply the camera looks down on a hole
 const FOV := 18.0
 const FLAT := 0.848                      # sin(TILT): how tall a square looks beside how wide
@@ -113,6 +113,7 @@ var fx: Fx
 var hud: Hud
 var sound: Sound
 var speech: Node
+var said := ""                            # the last thing, for the log
 var quality: Quality
 var view := Vector3(0, 0, 1)             # the camera over a hole: x, z and zoom, and where it's going
 var goal := Vector3(0, 0, 1)
@@ -440,6 +441,7 @@ func later(secs: float, what: Callable):
 
 
 func talk(words: String):
+	said = words
 	speech.say(words)
 
 

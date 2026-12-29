@@ -25,6 +25,9 @@ Current games:
   water and holes.
 - `helicopter-rescue-godot/`: fly a helicopter over a forest, lift animals who
   need help on a rescue line, and carry them to a shelter.
+- `golf-godot/`: counting golf. Count the squares to the flag and pick a club.
+  The courses live in `levels.md`, which the game reads from GitHub's `main`.
+- `monster-truck-godot/`: spell words by driving a monster truck to the letters.
 - `pirate-treasure/`: a reading game. Sail a ship square by square to the
   island each clue describes, collecting treasure on the way to the X. The
   voyages live in `web/levels.md`.

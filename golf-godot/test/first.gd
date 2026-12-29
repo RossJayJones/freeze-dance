@@ -8,7 +8,8 @@ var frames := 0
 var worst := 0.0
 
 
-func _process(_dt):
+func _process(dt):
+	super(dt)
 	var now := Time.get_ticks_usec()
 	var ms := (now - last) / 1000.0
 	last = now

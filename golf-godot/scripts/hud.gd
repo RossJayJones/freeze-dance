@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Everything flat: the score, the mole's speech bubble, the club cards, the menus and the score sheet.
-## Laid out on a 1600 x 900 stage, as the web page is, and always drawn at the screen's own size, so words stay sharp.
+## Laid out on a 1600 x 900 stage, and always drawn at the screen's own size, so words stay sharp.
 
 const Pictures := preload("res://scripts/pictures.gd")
 const Levels := preload("res://scripts/levels.gd")
@@ -119,6 +119,15 @@ func _chevron(into: Control, mid: Vector2, r: float, way: int, colour: Color, w:
 		l.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		l.end_cap_mode = Line2D.LINE_CAP_ROUND
 		into.add_child(l)
+
+
+## Every size of writing, its outline, and the letters it's used for. The TV draws these behind the intro, because a new
+## letter stops the picture for a moment. Each one costs start-up time, so only what's really shown is here: the
+## tests complain if something is missing.
+const LETTERS := [[168, 38, "Counting golf"], [124, 32, "Well played!"], [120, 30, "Splash! Sand! In the hole! Hole in one!"], [84, 24, "Pick a golfer course"],
+	[62, 10, "Next Finish Done"], [32, 12, "OK to play"], [30, 0, "OK"], [52, 0, "Carry on 1 player 2 players"], [62, 0, "Putter Iron Driver Sand wedge"],
+	[90, 0, "Hole 1 2 3"], [112, 0, "0123456789–"], [50, 0, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!,'"],
+	[60, 0, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'"]]
 
 
 func _holder(into: Control) -> Control:
@@ -627,9 +636,8 @@ func warm(on: bool):
 	for k in Pictures.FLAT + Pictures.PICS:
 		warmers.append(image(root, k, Rect2(i * 40, 0, 40, 40)))
 		i += 1
-	var abc := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!,'.–"
-	for s in [[168, 38], [124, 32], [120, 30], [84, 24], [62, 10], [32, 12], [30, 0], [50, 0], [52, 0], [60, 0], [62, 0], [90, 0], [112, 0]]:
-		warmers.append(text(root, abc if s[0] < 100 else "Counting golf!Wellplayed!SandSplashIn the hole!Hole in one!0123456789–", s[0], Rect2(0, 100, 1600, 200), CREAM, s[1]))
+	for s in LETTERS:
+		warmers.append(text(root, s[2], s[0], Rect2(0, 100, 1600, 200), CREAM, s[1]))
 
 
 func _process(dt: float):

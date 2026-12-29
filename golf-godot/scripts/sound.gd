@@ -1,5 +1,5 @@
 extends Node
-## Every sound is worked out here from sums and noise, with the same recipes as golf/web/index.html. That normally
+## Every sound is worked out here from sums and noise, which normally
 ## happens ahead of time (see store.gd); if not, on a spare thread while the title shows.
 
 const Store := preload("res://scripts/store.gd")
