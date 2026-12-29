@@ -134,7 +134,7 @@ android-tv/build.sh      # makes build/monster-truck-3d.apk, a debug build
 adb install -r build/monster-truck-3d.apk
 ```
 
-Ask before touching the family TV. The app is "Monster truck 3D"
+Ask before touching the family TV. The app is "Monster truck"
 (`com.monstertruck3d.tv`). Raise `version/code` in `export_presets.cfg` for each
 build that goes on the TV. The APK has both 32-bit and 64-bit code.
 
