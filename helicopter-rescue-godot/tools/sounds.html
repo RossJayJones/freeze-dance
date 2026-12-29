@@ -1,0 +1,188 @@
+<!DOCTYPE html><meta charset="utf-8"><script>
+/* The first Helicopter Rescue's sounds and songs, all made from sums and noise with Web Audio: its own code, copied here so
+   that this game stands alone. tools/sounds.mjs opens this page out of sight, and each one is worked out into a file.
+   To change a sound, change it here and run  node tools/sounds.mjs  and then  tools/bake.sh . */
+let seed=11;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+let T={plays:0,songs:[]};
+
+let ac,nbuf;
+
+const noiseBuf=()=>nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=R()*2-1;return b})();
+const note=(f,d,len,type='sine',v=.2,slide,out)=>{if(!ac)return;const at=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(out||ac.destination);o.start(at);o.stop(at+len+.02)};
+const noise=(d,len,v,freq,sweep,out)=>{if(!ac)return;const at=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf();s.loop=true;f.type='lowpass';f.frequency.setValueAtTime(freq,at);f.frequency.exponentialRampToValueAtTime(sweep,at+len);
+ g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(f).connect(g).connect(out||ac.destination);s.start(at);s.stop(at+len+.02)};
+/* A held sound: oscillators through a filter, fading in, holding, then letting go */
+const tone=({d=0,len=.3,f=[[0,440]],types=['sawtooth'],mul=[1],det=[],v=.15,filt='lowpass',cut=[[0,2000]],q=1,att=.02,rel=.06,vib=0,vibHz=6,out})=>{
+ if(!ac)return;const at=ac.currentTime+d,end=at+len,g=ac.createGain(),fl=ac.createBiquadFilter();fl.type=filt;fl.Q.value=q;
+ const pts=(p,ps,k=1)=>ps.forEach(([t,x],i)=>i?p.linearRampToValueAtTime(x*k,at+t):p.setValueAtTime(x*k,at));
+ pts(fl.frequency,cut);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+att);g.gain.setValueAtTime(v,Math.max(at+att,end-rel));g.gain.linearRampToValueAtTime(0,end);
+ fl.connect(g).connect(out||ac.destination);
+ let lg;if(vib){const l=ac.createOscillator();lg=ac.createGain();l.frequency.value=vibHz;lg.gain.value=vib;l.connect(lg);l.start(at);l.stop(end+.05)}
+ types.forEach((ty,k)=>{const o=ac.createOscillator();o.type=ty;o.detune.value=det[k]||0;pts(o.frequency,f,mul[k]||1);if(lg)lg.connect(o.frequency);o.connect(fl);o.start(at);o.stop(end+.05)})};
+/* Little cries for help, one per animal */
+const CRIES={
+ squeak:()=>[0,.2].forEach(d=>tone({d,len:.14,f:[[0,1500],[.06,1900],[.14,1400]],types:['sine'],v:.13,cut:[[0,4000]],att:.01,rel:.04})),
+ yip:()=>[0,.24].forEach(d=>tone({d,len:.17,f:[[0,700],[.05,1150],[.17,650]],types:['sawtooth','square'],det:[0,8],v:.12,filt:'bandpass',cut:[[0,1600]],q:2.5,att:.01,rel:.05})),
+ bleat:()=>tone({len:.6,f:[[0,640],[.6,560]],types:['sawtooth','square'],det:[0,10],v:.13,filt:'bandpass',cut:[[0,1500],[.6,1100]],q:3,att:.03,rel:.15,vib:28,vibHz:20}),
+ snuffle:()=>{[0,.13,.26].forEach(d=>noise(d,.09,.16,2600,900));tone({d:.42,len:.12,f:[[0,1200],[.12,1500]],types:['sine'],v:.1,att:.01,rel:.04})},
+ peep:()=>[0,.17,.34].forEach(d=>tone({d,len:.11,f:[[0,2300],[.11,1900]],types:['sine','triangle'],v:.1,cut:[[0,5000]],att:.01,rel:.04})),
+ growl:()=>tone({len:.7,f:[[0,170],[.3,200],[.7,140]],types:['sawtooth','sawtooth'],det:[0,14],v:.16,cut:[[0,350],[.3,900],[.7,300]],q:4,att:.08,rel:.25,vib:4,vibHz:9}),
+ hoot:()=>[[0,.32],[.42,.5]].forEach(([d,len])=>tone({d,len,f:[[0,430],[len,380]],types:['sine','triangle'],v:.16,cut:[[0,1200]],att:.06,rel:.15,vib:5,vibHz:6})),
+ grr:()=>tone({len:.55,f:[[0,230],[.25,270],[.55,200]],types:['sawtooth','triangle'],det:[0,10],v:.13,cut:[[0,450],[.25,1000],[.55,400]],q:3,att:.06,rel:.2,vib:5,vibHz:10}),
+ arf:()=>[0,.26].forEach(d=>tone({d,len:.16,f:[[0,520],[.05,700],[.16,430]],types:['sawtooth','square'],det:[0,9],v:.12,filt:'bandpass',cut:[[0,1100]],q:3,att:.01,rel:.06})),
+ squawk:()=>[0,.15,.3].forEach((d,i)=>tone({d,len:.12,f:[[0,560+i*40],[.12,760]],types:['square','sawtooth'],det:[0,12],v:.08,filt:'bandpass',cut:[[0,1300]],q:4,att:.01,rel:.04,vib:30,vibHz:25})),
+ grunt:()=>tone({len:.45,f:[[0,420],[.45,360]],types:['sawtooth','square'],det:[0,10],v:.12,filt:'bandpass',cut:[[0,1000],[.45,800]],q:3,att:.03,rel:.12,vib:20,vibHz:16}),
+ yap:()=>[0,.18,.36].forEach(d=>tone({d,len:.13,f:[[0,1000],[.04,1500],[.13,900]],types:['sawtooth','square'],det:[0,8],v:.1,filt:'bandpass',cut:[[0,2200]],q:2.5,att:.01,rel:.04})),
+ chirp:()=>[0,.1,.2,.3,.45].forEach(d=>tone({d,len:.07,f:[[0,1700],[.07,2300]],types:['sine','triangle'],v:.08,cut:[[0,5000]],att:.005,rel:.03})),
+ moan:()=>tone({len:.8,f:[[0,260],[.3,330],[.8,220]],types:['sawtooth','square'],det:[0,12],v:.11,filt:'bandpass',cut:[[0,700],[.3,1100],[.8,600]],q:3,att:.06,rel:.25,vib:14,vibHz:7}),
+ hum:()=>[[0,520,660],[.32,560,760]].forEach(([d,a,b])=>tone({d,len:.26,f:[[0,a],[.26,b]],types:['sine','triangle'],v:.1,cut:[[0,1800]],att:.04,rel:.1,vib:6,vibHz:6})),
+ click:()=>{[0,.08,.16].forEach(d=>note(2600,d,.03,'square',.05,1800));tone({d:.3,len:.14,f:[[0,1800],[.14,2600]],types:['sine'],v:.08,cut:[[0,6000]],att:.01,rel:.05})},
+ tweet:()=>[0,.12,.24,.42].forEach((d,i)=>tone({d,len:i==3?.2:.09,f:[[0,3200],[i==3?.2:.09,2400]],types:['sine'],v:.09,cut:[[0,7000]],att:.005,rel:.04}))};
+/* Cartoon effects: a slide whistle, a boing, a zip, a cork pop, a twinkle */
+const slide=(f0,f1,len,v=.1)=>{tone({len,f:[[0,f0],[len,f1]],types:['sine'],v,cut:[[0,5000]],att:.03,rel:.1,vib:Math.min(f0,f1)*.03,vibHz:7});noise(0,len,v*.1,5000,3500)};
+const twinkle=(d=0,v=.12)=>[2093,2637,3136,4186].forEach((f,i)=>{note(f,d+i*.06,.35,'sine',v);note(f*1.5,d+i*.06,.1,'sine',v*.25)});
+const sTick=()=>{note(1250,0,.05,'sine',.24,1000);note(2500,0,.03,'triangle',.05)};       /* woodblock */
+const sPop=()=>{note(1000,0,.07,'sine',.3,240);noise(0,.03,.14,6000,2000)};               /* cork pop */
+const sDrop=()=>slide(1250,480,.62);                                                        /* slide whistle down */
+const sReel=()=>slide(480,1250,.85);                                                        /* and back up */
+const sGrab=()=>{tone({len:.6,f:[[0,90],[.05,280],[.6,250]],types:['triangle','sine'],mul:[1,2.01],v:.15,cut:[[0,2400],[.6,900]],att:.005,rel:.35,vib:40,vibHz:17});twinkle(.28,.06)}; /* boing */
+const sZip=()=>{noise(0,.2,.09,900,8000);tone({len:.16,f:[[0,320],[.16,2200]],types:['sine'],v:.06,cut:[[0,5000]],att:.005,rel:.05})};
+const sMiss=()=>tone({len:.42,f:[[0,520],[.16,760],[.42,640]],types:['sine'],v:.09,cut:[[0,4000]],att:.02,rel:.12,vib:14,vibHz:7}); /* a friendly "hm?" */
+const sSave=()=>{sPop();twinkle(.1,.13);[523,659,784].forEach(f=>tone({d:.1,len:.7,f:[[0,f]],types:['sine','triangle'],mul:[1,2],v:.035,cut:[[0,3000]],att:.04,rel:.4,vib:4,vibHz:5}))};
+const brass=(f,d,len)=>tone({d,len,f:[[0,f*.97],[.04,f]],types:['sawtooth','sawtooth'],det:[0,8],v:.06,cut:[[0,500],[.06,2400],[len,1300]],q:1.2,att:.03,rel:.1,vib:4,vibHz:5.5});
+const sBig=()=>{[[523,0,.16],[523,.2,.1],[523,.33,.1],[659,.46,.3],[784,.8,.16],[659,1,.12],[784,1.14,.4],[1047,1.56,.8]].forEach(([f,d,l])=>{brass(f,d,l);brass(f/2,d,l)});
+ [0,.46,1.14,1.56].forEach(d=>note(98,d,.5,'sine',.3,78));twinkle(2.1)};
+
+/* Hazard sounds: a reedy "uh-oh" warning, a crackle and grumble, a goofy eagle cry, honks, and a bonk-boing when hit */
+const sWarn=()=>{[[0,660,700],[.3,520,430]].forEach(([d,f0,f1])=>tone({d,len:.24,f:[[0,f0],[.24,f1]],types:['square','sawtooth'],det:[0,7],v:.075,filt:'bandpass',cut:[[0,1500]],q:2,att:.02,rel:.08,vib:6,vibHz:6}));sTick()};
+const sCrackle=()=>{noise(0,.7,.07,320,110);for(let i=0;i<5;i++)noise(.05+R()*.4,.025,.12,7000,2500)};
+const sCaw=()=>{tone({len:.42,f:[[0,800],[.12,1250],[.42,700]],types:['sawtooth','square'],det:[0,12],v:.06,filt:'bandpass',cut:[[0,1700]],q:4,att:.02,rel:.15,vib:40,vibHz:16});[.1,.4].forEach(d=>noise(d,.14,.05,1400,300))};
+const sHonk=()=>[[0,340],[.22,300],[.5,360]].forEach(([d,f])=>tone({d,len:.15,f:[[0,f],[.15,f*.9]],types:['sawtooth','square'],det:[0,10],v:.085,filt:'bandpass',cut:[[0,950]],q:5,att:.01,rel:.05}));
+const sBonk=()=>{note(190,0,.14,'sine',.32,85);note(900,0,.05,'triangle',.1,600);
+ tone({d:.06,len:.75,f:[[0,110],[.06,380],[.75,300]],types:['triangle','sine'],mul:[1,2.01],v:.15,cut:[[0,2400],[.75,800]],att:.005,rel:.4,vib:50,vibHz:14});
+ [.5,.75,1].forEach((d,i)=>tone({d,len:.12,f:[[0,2400+i*200],[.06,3000],[.12,2600]],types:['sine'],v:.05,cut:[[0,6000]],att:.01,rel:.04}))};
+/* Helicopter hum: soft noise pulsed by a slow wobble, a little quicker when flying */
+const RV=.045;let rotor=null;
+function rotorOn(){if(!ac||rotor)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),out=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+ s.buffer=noiseBuf();s.loop=true;f.type='lowpass';f.frequency.value=440;g.gain.value=RV;lfo.frequency.value=8;lg.gain.value=RV*.85;lfo.connect(lg).connect(g.gain);
+ out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(1,t+.8);s.connect(f).connect(g).connect(out).connect(ac.destination);s.start(t);lfo.start(t);rotor={s,lfo,out}}
+const rotorSpeed=k=>{if(rotor)rotor.lfo.frequency.setTargetAtTime(8+k*4,ac.currentTime,.25)};
+function rotorOff(){if(!rotor)return;const{s,lfo,out}=rotor,t=ac.currentTime;rotor=null;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);out.gain.linearRampToValueAtTime(0,t+.4);s.stop(t+.5);lfo.stop(t+.5)}
+
+/* ---- Music: a jaunty little orchestra (pizzicato bass and chords, a woodwind or bell tune, a woodblock),
+   scheduled a little ahead from a timer. Each bar has 8 steps; prog gives each bar's root and chord
+   (semitones from the key); tune gives the melody, '-' holding the note before. Each theme has its
+   own song; the forest takes turns between two. ---- */
+const SONGS={
+ 'Woodland stroll':{bpm:120,key:-7,
+  prog:[[0,[0,4,7]],[2,[2,5,9]],[-5,[-1,2,5,7]],[0,[0,4,7]]],
+  tune:'0 - 4 - 7 - 9 8|5 - 9 - 12 - 9 -|11 - 7 - 5 - 2 -|4 - 0 - - - 7 6|7 - 4 - 7 8 9 -|9 - 5 - 9 10 11 -|12 - 11 - 7 - 5 2|0 - 4 - 0 - - -',
+  bass:{0:0,4:7},chords:[2,6],block:[3,7],shake:[1,5]},
+ 'Hop along':{bpm:132,key:-3,
+  prog:[[0,[0,4,7]],[5,[0,5,9]],[0,[0,4,7]],[-5,[-1,2,5,7]]],
+  tune:'0 4 7 - 12 - 7 -|9 - 5 - 9 - 12 -|7 - 4 - 0 - 4 3|2 - 5 - 7 - 11 -|12 - 11 12 7 - 4 -|5 - 9 - 12 - 14 -|12 - 7 - 11 - 7 -|2 - - - 7 - - -',
+  bass:{0:0,4:7,6:5},chords:[2,6],block:[7],shake:[1,3,5]},
+ /* a gliding tune on glockenspiel and flute */
+ 'Snowball skate':{bpm:112,key:0,lead:'glock',
+  prog:[[0,[0,4,7]],[-3,[0,4,9]],[5,[0,5,9]],[-5,[-1,2,7]],[0,[0,4,7]],[-3,[0,4,9]],[-5,[-1,2,5,7]],[0,[0,4,7]]],
+  tune:'7 - 4 - 7 - 12 -|12 - 9 - 7 - 4 -|5 - 9 - 12 - 9 -|7 - - - 2 - 7 -|4 - 7 - 12 - 16 -|16 - 12 - 9 - 7 -|14 - 11 - 7 - 11 -|12 - - - 0 - - -',
+  bass:{0:0,4:7},chords:[2,4,6],block:[],shake:[],bell:[0]},
+ /* a trotting tune with clip-clop hooves and a whistle */
+ 'Cactus trot':{bpm:126,key:-5,lead:'whistle',
+  prog:[[0,[0,4,7]],[0,[0,4,7]],[-2,[-2,2,5]],[0,[0,4,7]],[5,[0,5,9]],[0,[0,4,7]],[-5,[-1,2,7]],[0,[0,4,7]]],
+  tune:'7 - 7 4 7 - 12 -|9 - 7 - 4 - 7 -|10 - 10 5 10 - 14 -|12 - - - 7 - - -|5 - 9 - 12 - 9 5|7 - 4 - 0 - 4 -|2 - 7 - 11 - 14 -|12 - - - 0 - - -',
+  bass:{0:0,4:7},chords:[2,6],block:[],shake:[],clop:[0,1,4,5]},
+ /* Jingle Bells (a traditional tune), oom-pah style with sleigh bells */
+ 'Jingle bells':{bpm:138,key:-5,
+  prog:[[0,[0,4,7]],[0,[0,4,7]],[0,[0,4,7]],[0,[0,4,7]],[5,[0,5,9]],[0,[0,4,7]],[2,[0,2,6,9]],[-5,[-1,2,5,7]],
+   [0,[0,4,7]],[0,[0,4,7]],[0,[0,4,7]],[0,[0,4,7]],[5,[0,5,9]],[0,[0,4,7]],[-5,[-1,2,5,7]],[0,[0,4,7]]],
+  tune:'4 - 4 - 4 - - -|4 - 4 - 4 - - -|4 - 7 - 0 - - 2|4 - - - - - - -|5 - 5 - 5 - - 5|5 - 4 - 4 - 4 4|4 - 2 - 2 - 4 -|2 - - - 7 - - -|4 - 4 - 4 - - -|4 - 4 - 4 - - -|4 - 7 - 0 - - 2|4 - - - - - - -|5 - 5 - 5 - - 5|5 - 4 - 4 - 4 4|7 - 7 - 5 - 2 -|0 - - - - - - -',
+  bass:{0:0,4:7},chords:[2,6],block:[],shake:[],bells:[0,2,4,6]}};
+for(const z of Object.values(SONGS))z.tune=z.tune.split('|').map(b=>b.split(' '));
+/* the instruments */
+const pizz=(f,d,v,out)=>{note(f,d,.26,'triangle',v,f*.985,out);note(f*2,d,.08,'sine',v*.5,0,out)};
+const LEADS={
+ reed:(f,d,len,out)=>tone({d,len,f:[[0,f]],types:['square','sine'],mul:[1,2],v:.045,cut:[[0,f*3.2],[len,f*2]],q:.8,att:.03,rel:Math.min(.08,len*.3),vib:f*.006,vibHz:5.5,out}),
+ glock:(f,d,len,out)=>{note(f*2,d,Math.min(1.1,len+.5),'sine',.06,0,out);note(f*5.52,d,.18,'sine',.012,0,out);tone({d,len,f:[[0,f]],types:['sine','triangle'],v:.03,cut:[[0,3000]],att:.05,rel:.08,vib:f*.008,vibHz:5,out})},
+ whistle:(f,d,len,out)=>{tone({d,len,f:[[0,f*.94],[.05,f]],types:['sine'],v:.06,cut:[[0,5000]],att:.03,rel:Math.min(.1,len*.3),vib:f*.012,vibHz:6,out});noise(d,.06,.012,5000,2500,out)}};
+/* sleigh bells: a shimmer of little high bells over a shaker */
+const sleigh=(d=0,v=1,out)=>{noise(d,.12,.035*v,9500,6500,out);[5274,6272,7040,7902].forEach((f,i)=>note(f*(1+R()*.01),d+i*.014,.16,'sine',.012*v,0,out))};
+let mbus,mloop=0,musicOn=1;
+const MV=.32;
+function startMusic(){if(!ac||!musicOn||mloop)return;const z=SONGS[T.songs[T.plays%T.songs.length]],lead=LEADS[z.lead||'reed'],st=n=>2**((n+z.key)/12),step=60/z.bpm/2,s0=ac.currentTime+.1;let n=0;
+ mbus=ac.createGain();mbus.gain.setValueAtTime(.0001,s0);mbus.gain.linearRampToValueAtTime(MV,s0+1.5);mbus.connect(ac.destination);const out=mbus;
+ const fill=()=>{while(s0+n*step<ac.currentTime+.3){const at=s0+n*step,d=at-ac.currentTime,i=n%8,bar=(n>>3)%z.tune.length,[root,ch]=z.prog[bar%z.prog.length];
+  if(i in z.bass)pizz(131*st(root+z.bass[i]),d,.22,out);
+  if(z.chords.includes(i))ch.forEach(t=>pizz(262*st(t),d,.05,out));
+  if(z.block.includes(i))note(1100,d,.045,'sine',.07,880,out);
+  if(z.shake.includes(i))noise(d,.025,.02,7000,5000,out);
+  if(z.bells?.includes(i))sleigh(d,i%4?.6:1,out);
+  if(z.clop?.includes(i))note(i%4?620:820,d,.05,'sine',.09,i%4?480:640,out);
+  if(z.bell?.includes(i)&&bar%2==0)note(1047*st(ch[0]),d,.9,'sine',.03,0,out);
+  if(i==0&&bar%4==0)note(1047*st(ch[0]),d,.6,'sine',.025,0,out);
+  const m=z.tune[bar][i];if(m!='-'){let j=1;while(i+j<8&&z.tune[bar][i+j]=='-')j++;lead(523*st(+m),d,step*j*.85,out)}
+  n++}};
+ fill();mloop=setInterval(fill,80)}
+function stopMusic(){clearInterval(mloop);mloop=0;if(!mbus)return;const b=mbus,t=ac.currentTime;b.gain.cancelScheduledValues(t);b.gain.setValueAtTime(b.gain.value,t);b.gain.linearRampToValueAtTime(0,t+.3);setTimeout(()=>b.disconnect(),500);mbus=null}
+/* Quieter while the game talks */
+const duck=ms=>{if(!mbus)return;const g=mbus.gain,t=ac.currentTime,s=Math.min(6,ms/1000);g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(MV*.3,t+.15);g.setValueAtTime(MV*.3,t+s);g.linearRampToValueAtTime(MV,t+s+.6)};
+
+/* Theme sounds: birdsong, a soft wind, crunchy snow and shuffling sand on landings, a dove, faraway sleigh bells */
+const swell=(d,len,v,f0,f1,q=1.5)=>{if(!ac)return;const at=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf();s.loop=true;f.type='bandpass';f.Q.value=q;
+ f.frequency.setValueAtTime(f0,at);f.frequency.linearRampToValueAtTime(f1,at+len*.5);f.frequency.linearRampToValueAtTime(f0,at+len);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+len*.4);g.gain.linearRampToValueAtTime(0,at+len);
+ s.connect(f).connect(g).connect(ac.destination);s.start(at);s.stop(at+len+.05)};
+const sBirds=()=>[0,.15,.55,.68].forEach((d,i)=>tone({d,len:.1,f:[[0,2600+i%2*500],[.1,3300]],types:['sine'],v:.03,cut:[[0,6000]],att:.01,rel:.04}));
+const sWind=(v=.05)=>{swell(0,2.6,v,500,1300,1.2);tone({d:.3,len:2,f:[[0,640],[1,900],[2,700]],types:['sine'],v:v*.12,cut:[[0,3000]],att:.7,rel:.7,vib:18,vibHz:.9})};
+const sCrunch=(k=1)=>{for(let i=0;i<6;i++)noise(i*.045+R()*.02,.045,.07*k,2600+R()*1600,800)};
+const sSand=(k=1)=>{noise(0,.26,.05*k,1800,500);noise(.1,.18,.035*k,1300,400)};
+const sCoo=()=>[[0,.32],[.42,.2],[.66,.42]].forEach(([d,len])=>tone({d,len,f:[[0,500],[len,440]],types:['sine','triangle'],v:.04,cut:[[0,1400]],att:.06,rel:.12,vib:6,vibHz:5}));
+const sSleighFar=()=>{for(let i=0;i<10;i++)sleigh(i*.18,.35+.4*Math.sin(i/9*Math.PI))};
+/* A jolly Christmas party: the Jingle Bells chorus on the brass, with sleigh bells and a big finish */
+const sJolly=()=>{[[659,0,.16],[659,.2,.16],[659,.4,.34],[659,.8,.16],[659,1,.16],[659,1.2,.34],[659,1.6,.16],[784,1.8,.16],[523,2,.24],[587,2.3,.1],[659,2.4,.7]].forEach(([f,d,l])=>{brass(f,d,l);brass(f/2,d,l)});
+ [0,.4,.8,1.2,1.6,2,2.4].forEach(d=>note(98,d,.4,'sine',.28,78));for(let i=0;i<16;i++)sleigh(i*.2,.9);twinkle(2.9)};
+/* Hazard sounds for the other themes */
+const sBrr=()=>{noise(0,.6,.06,900,260);tone({len:.6,f:[[0,170],[.6,140]],types:['sawtooth'],v:.05,cut:[[0,600]],att:.04,rel:.2,vib:18,vibHz:28})};
+const sWhoosh=()=>{swell(0,.9,.08,700,2600,2);tone({len:.8,f:[[0,900],[.4,1500],[.8,1000]],types:['sine'],v:.03,cut:[[0,4000]],att:.1,rel:.3,vib:30,vibHz:6});twinkle(.3,.04)};
+const sSwirl=()=>{swell(0,1,.09,300,1100,2.5);for(let i=0;i<4;i++)noise(.1+i*.2,.05,.05,4000,1500)};
+const sSquawk=()=>[[0,620,420],[.3,520,330]].forEach(([d,a,b])=>tone({d,len:.24,f:[[0,a],[.24,b]],types:['sawtooth','square'],det:[0,14],v:.06,filt:'bandpass',cut:[[0,1300]],q:3,att:.02,rel:.08,vib:30,vibHz:12}));
+const sRustle=()=>{for(let i=0;i<7;i++)noise(i*.06+R()*.03,.04,.06,6000,2500);tone({d:.45,len:.35,f:[[0,120],[.05,320],[.35,260]],types:['triangle'],v:.08,cut:[[0,2000]],att:.005,rel:.2,vib:30,vibHz:12})};
+const sSquee=()=>{tone({len:.5,f:[[0,900],[.25,1300],[.5,1100]],types:['sine','triangle'],v:.06,cut:[[0,5000]],att:.02,rel:.12,vib:60,vibHz:15});sleigh(.1,.8)};
+
+
+/* ---- Working them out ---- */
+const RATE=32000;
+const SFX={tick:[.2,sTick],pop:[.2,sPop],drop:[.75,sDrop],reel:[1,sReel],grab:[1.1,sGrab],zip:[.35,sZip],miss:[.5,sMiss],save:[1,sSave],big:[3.2,sBig],jolly:[3.8,sJolly],
+ warn:[.7,sWarn],bonk:[1.3,sBonk],twinkle:[.7,()=>twinkle(0,.1)],
+ cloud:[.8,sCrackle],eagle:[.7,sCaw],geese:[.8,sHonk],snowcloud:[.8,sBrr],flurry:[1.1,sWhoosh],dustdevil:[1.1,sSwirl],buzzard:[.7,sSquawk],tumbleweed:[.95,sRustle],balloons:[.7,sSquee],
+ santa:[1.4,()=>{for(let i=0;i<6;i++)sleigh(i*.15,1.1)}],santawarn:[.7,()=>{sleigh(0,1.2);sleigh(.25,1);sTick()}],sleigh:[.3,()=>sleigh(0,1.4)],
+ birds:[.9,sBirds],wind:[2.8,()=>sWind()],windsoft:[2.8,()=>sWind(.04)],crunch:[.45,()=>sCrunch()],sand:[.4,()=>sSand()],coo:[1.2,sCoo],bells:[2.2,sSleighFar]};
+for(const[k,f]of Object.entries(CRIES))SFX['cry_'+k]=[.95,f];
+async function render(len,rate,f){ac=new OfflineAudioContext(1,Math.round(len*rate),rate);nbuf=null;f();const b=(await ac.startRendering()).getChannelData(0);
+ let p=0;for(const x of b)p=Math.max(p,Math.abs(x));return[b,p]}
+function wav(b,rate,k){const o=new DataView(new ArrayBuffer(44+b.length*2)),s=(a,t)=>[...t].forEach((c,i)=>o.setUint8(a+i,c.charCodeAt(0)));
+ s(0,'RIFF');o.setUint32(4,36+b.length*2,true);s(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,1,true);o.setUint32(24,rate,true);o.setUint32(28,rate*2,true);o.setUint16(32,2,true);o.setUint16(34,16,true);
+ s(36,'data');o.setUint32(40,b.length*2,true);b.forEach((x,i)=>o.setInt16(44+i*2,Math.max(-1,Math.min(1,x*k))*32767,true));return o.buffer}
+/* one song, twice through: the second time round has the first one's last notes still ringing, so it loops cleanly */
+function song(name){const z=SONGS[name],lead=LEADS[z.lead||'reed'],st=n=>2**((n+z.key)/12),step=60/z.bpm/2,total=z.tune.length*8,out=ac.destination;
+ for(let n=0;n<total*2;n++){const d=n*step,i=n%8,bar=(n>>3)%z.tune.length,[root,ch]=z.prog[bar%z.prog.length];
+  if(i in z.bass)pizz(131*st(root+z.bass[i]),d,.22,out);
+  if(z.chords.includes(i))ch.forEach(t=>pizz(262*st(t),d,.05,out));
+  if(z.block.includes(i))note(1100,d,.045,'sine',.07,880,out);
+  if(z.shake.includes(i))noise(d,.025,.02,7000,5000,out);
+  if(z.bells?.includes(i))sleigh(d,i%4?.6:1,out);
+  if(z.clop?.includes(i))note(i%4?620:820,d,.05,'sine',.09,i%4?480:640,out);
+  if(z.bell?.includes(i)&&bar%2==0)note(1047*st(ch[0]),d,.9,'sine',.03,0,out);
+  if(i==0&&bar%4==0)note(1047*st(ch[0]),d,.6,'sine',.025,0,out);
+  const m=z.tune[bar][i];if(m!='-'){let j=1;while(i+j<8&&z.tune[bar][i+j]=='-')j++;lead(523*st(+m),d,step*j*.85,out)}}}
+const send=(name,buf)=>fetch('/'+name,{method:'POST',body:buf});
+(async()=>{const loud={};
+ for(const[k,[len,f]]of Object.entries(SFX)){const[b,p]=await render(len,RATE,f);loud[k]=+p.toFixed(4);let n=b.length;while(n>RATE*.1&&Math.abs(b[n-1])<p*.002)n--;await send(k+'.wav',wav(b.slice(0,n),RATE,.9/p))}
+ /* the rotor: 2 s, sixteen beats; the game plays it faster as it flies faster */
+ {const[b,p]=await render(4,RATE,()=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+   const n=ac.createBuffer(1,RATE*2,RATE),x=n.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=R()*2-1;
+   s.buffer=n;s.loop=true;f.type='lowpass';f.frequency.value=440;g.gain.value=RV;l.frequency.value=8;lg.gain.value=RV*.85;l.connect(lg).connect(g.gain);s.connect(f).connect(g).connect(ac.destination);s.start();l.start()});
+  loud.rotor=+p.toFixed(4);await send('rotor.wav',wav(b.slice(RATE*2),RATE,.9/p))}
+ for(const name of Object.keys(SONGS)){const z=SONGS[name],len=z.tune.length*8*60/z.bpm/2,[b,p]=await render(len*2,44100,()=>song(name)),n=Math.round(len*44100);
+  loud[name]=+p.toFixed(4);await send('song_'+name.toLowerCase().replaceAll(' ','_')+'.wav',wav(b.slice(n,n*2),44100,.9/p))}
+ await send('loud.json',JSON.stringify(loud,null,1));await send('done','')})().catch(e=>send('done',String(e.stack)));
+</script>

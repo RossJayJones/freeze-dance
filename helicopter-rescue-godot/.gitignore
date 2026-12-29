@@ -1,0 +1,11 @@
+# Godot's cache, rebuilt by itself
+.godot/
+.import/
+/android/
+/build/
+/baked/
+# The family's own voice, which tools/voice.sh copies into baked/. This repo is public, so it never goes in. The game's own
+# sounds are made by tools/sounds.mjs and do belong here.
+voice.res
+*.sample
+/clips/
