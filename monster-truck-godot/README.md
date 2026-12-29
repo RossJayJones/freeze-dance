@@ -1,0 +1,208 @@
+# Monster truck
+
+A spelling game, made with Godot 4.7. Drive a monster truck round a 3D arena,
+jump the ramps, crush the old cars, and collect the letters of a word in order.
+Three words make a show, and a show wins the trophy. There's no timer, score or
+way to lose.
+
+It began as a web page. That version is in git history, in `monster-truck/`, up to
+commit 8cf9870.
+
+## Run it
+
+```
+cd ~/Work/freeze-dance/monster-truck-godot
+tools/bake.sh            # once, and after changing a shape or a sound
+~/.local/opt/godot/Godot_v4.7.2-stable_linux.x86_64 --path .
+```
+
+It opens full screen. Add `--windowed --resolution 1280x720` for a window. That
+Godot is the official download, checked against its published SHA-512 sum. It
+isn't on the PATH.
+
+## Controls
+
+| | Remote or keyboard | Controller | Mouse or finger |
+| --- | --- | --- | --- |
+| Drive, choose | Arrows | Stick or D-pad | Press or hold where to go |
+| OK: play, buy, the big jump; while driving, the horn and the word again | OK, Enter | ✕, Start | Tap; while driving, tap the truck or the scoreboard |
+| Back; on the title it quits | Back, Escape | □ | The arrow |
+| Donut | C or D | ○, L1, L2 | |
+| Wheelie: tap for a second, hold for up to three | T | △ | |
+| Backflip off a ramp | T | △ | |
+| Backflip, from the ground too | F | R1, R2 | |
+
+- The arrows drive while held, in the direction pressed. Two together go
+  diagonally, but one at a time is enough.
+- For a flip off a ramp, press △ from just before the truck leaves the ramp until
+  about halfway through the jump. Holding it over a ramp doesn't flip.
+- Outside driving, ○ and △ are OK too. Small pictures at the top right show the
+  buttons while a controller is used.
+- The tricks are extras. The remote and touch don't have them, and no letter
+  needs them.
+
+## How a round goes
+
+- The game says the word. The scoreboard shows its picture and three empty slots,
+  but never the spelling.
+- Every letter is in plain view from the start: one on the ground, one floating
+  over a ramp (jump to catch it), and one on top of an old car. The other cars are
+  just for crushing.
+- The next letter of the word flies to its slot and says its sound. Any other
+  letter hops, says its sound and stays put.
+- Crushing the car with a letter on it collects the letter if it's the next one.
+  If not, the letter stays on the flattened car, and driving over it again later
+  collects it.
+- About one ramp jump in three, never two running, the truck does a backflip.
+- A letter never hides the truck: it shrinks, hops up or moves back out of the way.
+- If nobody drives for a while, the game repeats the word, then says its sounds
+  slowly, and only then points to the next letter.
+- At the end the letters line up on the ground. OK, an arrow or a tap starts one
+  big jump over them (it goes by itself after a while). Each letter says its sound
+  as the truck passes, then the game says the word.
+- The next word follows by itself after about five seconds, or on OK. A star
+  lights up under the scoreboard for each word.
+- After the third word there's a trophy, with the three pictures and words.
+- There are three layouts, and the letters can go in any order, so a letter's
+  place says nothing about its turn.
+- The first show starts with "mud". After that the words are shuffled, and none
+  comes back until all have been used. Back, or closing the app, carries on later
+  from the same word.
+
+## Coins and the garage
+
+Each finished word earns 5 coins, and the trophy 5 more. Only buying takes them
+away. The garage is the second button on the title and the trophy screen.
+
+- There are three rows: pattern, paint and wheels. Up and down change the row,
+  left and right the item, and OK buys it or puts it on. With touch, tap once to
+  try and again to buy.
+- The truck on the turntable wears whatever is in focus, so you can try before
+  buying. Owned things have a tick and are free to swap.
+- If there aren't enough coins, it says "Spell more words to get this one!" and
+  shows how many more it takes.
+- Colours and wheels cost 5, stripes and stars 10, flames and lightning 15.
+- With flames or lightning on, the exhausts flick a little during tricks and jumps.
+
+Items, prices and colours are in `scripts/looks.gd`. The patterns are shapes on
+the truck's body, in `_paintwork` in `scripts/models.gd`.
+
+The show, coins and garage are saved in `monster-truck.json` in Godot's user
+folder. On the TV that's the app's own storage. Missing or broken data falls back
+to a plain red truck, keeping whatever still makes sense.
+
+## Adding a word
+
+Use a word of three different letters. Add it to `WORDS` in `scripts/pictures.gd`,
+and its picture as `art/words/<word>.svg`: 150 by 118, with no writing in it. Then
+run `tools/bake.sh`. The files in `art/words` and `art/icons` are the originals, so
+edit them directly.
+
+The letter sounds are in `SOUNDS` in `scripts/speech.gd`, all spoken by `letter()`.
+That's the one place to change if recordings replace the voice.
+
+## Speech
+
+The game speaks through Godot's text-to-speech. On Linux that needs
+`speech-dispatcher` and a voice such as `espeak-ng`. Without them the game is
+silent apart from its own sounds.
+
+On the TV it uses Android's speech directly, through `android-tv/GodotApp.java`.
+Godot's own version fetches the whole voice list again before every line, on the
+thread that draws, and that list takes about a second on our TV.
+
+Letter sounds are spoken by the same voice. The family's own recordings aren't
+used or copied here.
+
+## On the TV
+
+```
+android-tv/build.sh      # makes build/monster-truck-3d.apk, a debug build
+adb install -r build/monster-truck-3d.apk
+```
+
+Ask before touching the family TV. The app is "Monster truck 3D"
+(`com.monstertruck3d.tv`). Raise `version/code` in `export_presets.cfg` for each
+build that goes on the TV. The APK has both 32-bit and 64-bit code.
+
+The build needs, once:
+
+- Godot 4.7.2's export templates in `~/.local/share/godot/export_templates/4.7.2.stable/`.
+  They're `android_source.zip`, `android_debug.apk` and `version.txt` from the
+  official `Godot_v4.7.2-stable_export_templates.tpz`. Check it with `SHA512-SUMS.txt`.
+- `platforms;android-36` and `build-tools;36.1.0` in the Android SDK. No NDK.
+- The Java 17 and SDK paths in Godot's editor settings
+  (`~/.config/godot/editor_settings-4.7.tres`, under `export/android/`).
+
+`build.sh` unpacks Godot's Android project into `android/` afresh each time and
+puts the files from `android-tv/` over it. Don't edit `android/` itself. The
+preset is marked not runnable on purpose: otherwise Godot calls `adb` by itself.
+
+### Starting up
+
+The first start after an install is the slow one: the TV has to compile the
+shaders, and Godot keeps the result for later starts. The Funny Monkey's picture
+shows meanwhile, with three hopping dots that Android draws itself, so they move
+even while the game can't. The game builds everything and draws it once behind
+that picture, then the intro plays. Add new effects, materials and sounds to
+`warm()` in `game.gd`, or their first use will freeze the picture.
+
+### Picture quality
+
+The TV starts on medium, a computer on full. Words and buttons are always sharp.
+
+| | full | medium | low |
+| --- | --- | --- | --- |
+| 3D picture | 1920×1080, smoothed edges | 1280×720 | 960×540 |
+| Shadows | real, 2048 | real, 1024, hard edges | soft blobs |
+| Crowd | all | half | a third |
+| Outlines | all | all | truck and letters |
+
+```
+C=com.monstertruck3d.tv/com.godot.game.GodotAppLauncher
+adb shell am start -n $C --es level low                       # also while it's running
+adb shell am start -n $C --es level medium --es tweak shadow=0,msaa=2
+adb logcat -s godot MT3D
+```
+
+`tweak` changes one part of a level: any name in `LEVELS` in `scripts/quality.gd`,
+or `gpu=1` to time the graphics chip. Leave it out to clear it. On a computer:
+`-- level=low tweak=crowd=1 log`.
+
+The log has a line a second: frame rate, then average, middle, 95th-percentile and
+longest frame in ms, and how many took over 25 ms. `MT3D start-up ms` and `cover
+off` say where a start went. The app always writes it.
+
+## How it's made
+
+No models, textures or sound files are downloaded. The word pictures, buttons,
+fonts and Funny Monkey come from this repo.
+
+- `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
+- `scripts/game.gd`: the rules, the driving, the cameras. `VMAX` is the top speed:
+  at 700 the truck crosses the arena in 4 seconds. Cars, ramps and letter places are
+  `CARS`, `RAMPS` and `PLANS`. Don't put a ground letter straight behind a ramp: the
+  truck jumps over it.
+- `scripts/truck.gd`: the suspension and body lean. It only affects looks.
+- `scripts/models.gd`, `kit.gd`: every shape, in code. `looks.gd`: what the garage sells.
+- `scripts/store.gd`: hands out the shapes and sounds that `tools/bake.sh` saved in
+  `baked/`, which git ignores. If the code has changed since, it makes them afresh.
+- `scripts/hud.gd`, `shelf.gd`, `pictures.gd`: the scoreboard, menus, garage shelf.
+- `scripts/ground.gd`: the dirt, and the tyre tracks printed into it.
+- `scripts/fx.gd`, `sound.gd`, `speech.gd`, `save.gd`, `quality.gd`.
+- `tools/art.mjs`: copies the intro's pictures from `shared/funny-monkey/` into
+  `art/intro/`. Run it with `node` after changing them there, then `tools/bake.sh`.
+- `bake/dirt.tscn`: draws the dirt picture. Run it by hand after changing its shader.
+- `android-tv/`: the Android side, the icon and banner, and the build script.
+
+`test/` has scripts that play the game with real key presses, each with a save of
+its own. The game never loads them, and they aren't in the APK.
+
+```
+godot --path . res://test/show.tscn -- level=low out=/tmp       # a whole show, to the trophy
+godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=/tmp    # every word, layout and order
+```
+
+Also `garage`, `intro`, `look` (pictures of screens), `start` (start-up times),
+`first` (does anything freeze on a first run) and
+`levels` (frame times).

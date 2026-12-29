@@ -1,0 +1,6 @@
+# Godot's cache, rebuilt by itself
+.godot/
+.import/
+/android/
+/build/
+/baked/

@@ -1,0 +1,57 @@
+#!/bin/bash
+# Builds build/monster-truck-3d.apk, a debug build for the TV. See "On the TV" in README.md for what it needs.
+set -euo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+godot=${GODOT:-$HOME/.local/opt/godot/Godot_v4.7.2-stable_linux.x86_64}
+version=4.7.2.stable
+# The preset is marked not runnable on purpose: with a runnable one, Godot itself calls adb, and stops the adb server
+# as it closes, which drops the connection to the TV.
+source=$HOME/.local/share/godot/export_templates/$version/android_source.zip
+[ -f "$source" ] || { echo "Godot's Android template is missing: $source"; exit 1; }
+
+# Godot's Android project, fresh each time, with our changes on top
+rm -rf "$here/android"
+mkdir -p "$here/android/build" "$here/build"
+touch "$here/android/.gdignore" "$here/build/.gdignore"
+echo "$version" > "$here/android/.build_version"
+unzip -q "$source" -d "$here/android/build"
+cd "$here/android/build"
+chmod +x gradlew
+cp "$here/android-tv/GodotApp.java" src/main/java/com/godot/game/GodotApp.java
+mkdir -p res/drawable-xhdpi res/drawable res/drawable-nodpi
+cp "$here/android-tv/fm_splash.xml" res/drawable/
+cp "$here/android-tv/"fm_splash_*.png res/drawable-nodpi/
+cp "$here/android-tv/fm_theme.xml" res/values/
+cp "$here/android-tv/banner.png" res/drawable-xhdpi/tv_banner.png
+echo 'android.builder.sdkDownload=false' >> gradle.properties   # never add to the SDK by itself
+python3 - src/main/AndroidManifest.xml <<'P'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+def put(old, new):
+    global s
+    assert s.count(old) == 1, old
+    s = s.replace(old, new)
+# no touchscreen needed, and let it find the TV's speech engine (Android 11 on)
+put('    <application\n', '''    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
+
+    <application
+        android:banner="@drawable/tv_banner"
+''')
+# so that starting it again with another level reaches the game that's running
+put('android:launchMode="singleInstancePerTask"', 'android:launchMode="singleTask"')
+put('android:theme="@style/GodotAppSplashTheme"', 'android:theme="@style/FunnyMonkeyTheme"')
+put('android:supportsPictureInPicture="true"', 'android:supportsPictureInPicture="false"')
+open(p, 'w').write(s)
+P
+
+"$godot" --headless --path "$here" --import
+"$here/tools/bake.sh"
+"$godot" --headless --path "$here" --import   # so that the export takes in what was just baked
+"$godot" --headless --path "$here" --export-debug "Android TV" "$here/build/monster-truck-3d.apk"
+ls -l "$here/build/monster-truck-3d.apk"
