@@ -356,6 +356,222 @@
         {"id": "heli-fly-to-little-lizard", "game": "helicopter-rescue-godot", "text": "Use the arrows to fly to the little lizard. Then press OK!"},
         {"id": "heli-fly-to-robin", "game": "helicopter-rescue-godot", "text": "Use the arrows to fly to the robin. Then press OK!"}
       ]
+    },
+    {
+      "title": "Counting",
+      "note": "Short, bright and even in pitch: under about 0.4 seconds. The count follows the ball, so say them all at the same steady pace.",
+      "phrases": [
+        {"id": "golf-1", "game": "golf-godot", "text": "1", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-2", "game": "golf-godot", "text": "2", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-3", "game": "golf-godot", "text": "3", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-4", "game": "golf-godot", "text": "4", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-5", "game": "golf-godot", "text": "5", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-6", "game": "golf-godot", "text": "6", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-7", "game": "golf-godot", "text": "7", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-8", "game": "golf-godot", "text": "8", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-9", "game": "golf-godot", "text": "9", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."},
+        {"id": "golf-10", "game": "golf-godot", "text": "10", "note": "Really short and bright, about a third of a second, and the same pitch as the others. The count follows the ball."}
+      ]
+    },
+    {
+      "title": "Bigger numbers",
+      "note": "Short, bright and even in pitch, like the first ten.",
+      "phrases": [
+        {"id": "golf-11", "game": "golf-godot", "text": "11"},
+        {"id": "golf-12", "game": "golf-godot", "text": "12"},
+        {"id": "golf-13", "game": "golf-godot", "text": "13"},
+        {"id": "golf-14", "game": "golf-godot", "text": "14"},
+        {"id": "golf-15", "game": "golf-godot", "text": "15"},
+        {"id": "golf-16", "game": "golf-godot", "text": "16"},
+        {"id": "golf-17", "game": "golf-godot", "text": "17"},
+        {"id": "golf-18", "game": "golf-godot", "text": "18"},
+        {"id": "golf-19", "game": "golf-godot", "text": "19"},
+        {"id": "golf-20", "game": "golf-godot", "text": "20"}
+      ]
+    },
+    {
+      "title": "Before a number",
+      "note": "Carry on, without dropping at the end.",
+      "phrases": [
+        {"id": "golf-and", "game": "golf-godot", "text": "and", "note": "A number comes before and after, as in “3 and 2”. Quick and level, as if the sentence carries on, without dropping at the end."},
+        {"id": "golf-makes", "game": "golf-godot", "text": "makes", "note": "A number comes straight after, as in “3 and 2 makes 5”. Say it as if the sentence carries on, without dropping at the end."},
+        {"id": "golf-got-it-in-fox", "game": "golf-godot", "text": "Fox got it in", "note": "A number comes straight after, as in “Fox got it in 4”. Say it as if the sentence carries on, without dropping at the end."},
+        {"id": "golf-got-it-in-bear", "game": "golf-godot", "text": "Bear got it in", "note": "A number comes straight after, as in “Bear got it in 4”. Say it as if the sentence carries on, without dropping at the end."},
+        {"id": "golf-got-it-in-rabbit", "game": "golf-godot", "text": "Rabbit got it in", "note": "A number comes straight after, as in “Rabbit got it in 4”. Say it as if the sentence carries on, without dropping at the end."},
+        {"id": "golf-got-it-in-penguin", "game": "golf-godot", "text": "Penguin got it in", "note": "A number comes straight after, as in “Penguin got it in 4”. Say it as if the sentence carries on, without dropping at the end."}
+      ]
+    },
+    {
+      "title": "Aiming",
+      "note": "Clear and friendly.",
+      "phrases": [
+        {"id": "golf-up", "game": "golf-godot", "text": "Up.", "note": "Short and clear."},
+        {"id": "golf-down", "game": "golf-godot", "text": "Down.", "note": "Short and clear."},
+        {"id": "golf-left", "game": "golf-godot", "text": "Left.", "note": "Short and clear."},
+        {"id": "golf-right", "game": "golf-godot", "text": "Right.", "note": "Short and clear."},
+        {"id": "golf-point", "game": "golf-godot", "text": "Point the arrow. Then press OK."},
+        {"id": "golf-point-flag", "game": "golf-godot", "text": "Point the arrow at the flag. Then press OK."},
+        {"id": "golf-edge-turn", "game": "golf-godot", "text": "That's the edge! Turn the arrow.", "note": "Light and helpful: nothing's gone wrong."}
+      ]
+    },
+    {
+      "title": "Clubs",
+      "note": "Clear and friendly.",
+      "phrases": [
+        {"id": "golf-pick-club", "game": "golf-godot", "text": "Pick a club!"},
+        {"id": "golf-putter-squares", "game": "golf-godot", "text": "Putter. 1 to 3 squares.", "note": "Clear and unhurried, so the numbers stand out."},
+        {"id": "golf-iron-squares", "game": "golf-godot", "text": "Iron. 3 to 6 squares.", "note": "Clear and unhurried, so the numbers stand out."},
+        {"id": "golf-driver-squares", "game": "golf-godot", "text": "Driver. 6 to 10 squares.", "note": "Clear and unhurried, so the numbers stand out."},
+        {"id": "golf-putter", "game": "golf-godot", "text": "Putter!", "note": "Short and bright."},
+        {"id": "golf-iron", "game": "golf-godot", "text": "Iron!", "note": "Short and bright."},
+        {"id": "golf-driver", "game": "golf-godot", "text": "Driver!", "note": "Short and bright."},
+        {"id": "golf-count-squares", "game": "golf-godot", "text": "Count the squares to the flag!", "note": "Inviting: this is the fun part."}
+      ]
+    },
+    {
+      "title": "Good shots",
+      "note": "Pleased and warm.",
+      "phrases": [
+        {"id": "golf-good-shot", "game": "golf-godot", "text": "Good shot!"},
+        {"id": "golf-lovely", "game": "golf-godot", "text": "Lovely!"},
+        {"id": "golf-great-hit", "game": "golf-godot", "text": "Great hit!"},
+        {"id": "golf-nice-one", "game": "golf-godot", "text": "Nice one!"},
+        {"id": "golf-well-done", "game": "golf-godot", "text": "Well done!"}
+      ]
+    },
+    {
+      "title": "Whose turn",
+      "note": "Bright and inviting.",
+      "phrases": [
+        {"id": "golf-turn-fox", "game": "golf-godot", "text": "Fox's turn!"},
+        {"id": "golf-turn-bear", "game": "golf-godot", "text": "Bear's turn!"},
+        {"id": "golf-turn-rabbit", "game": "golf-godot", "text": "Rabbit's turn!"},
+        {"id": "golf-turn-penguin", "game": "golf-godot", "text": "Penguin's turn!"}
+      ]
+    },
+    {
+      "title": "The golfers",
+      "note": "Bright, like calling a friend's name. The same clip starts “Fox, in the hole!”",
+      "phrases": [
+        {"id": "golf-name-fox", "game": "golf-godot", "text": "Fox!"},
+        {"id": "golf-name-bear", "game": "golf-godot", "text": "Bear!"},
+        {"id": "golf-name-rabbit", "game": "golf-godot", "text": "Rabbit!"},
+        {"id": "golf-name-penguin", "game": "golf-godot", "text": "Penguin!"}
+      ]
+    },
+    {
+      "title": "In the hole",
+      "note": "Really cheer! Move back a little so it isn't too loud for the microphone.",
+      "phrases": [
+        {"id": "golf-the-hole", "game": "golf-godot", "text": "Here's the hole!", "note": "Bright: a new hole is starting."},
+        {"id": "golf-in-the-hole", "game": "golf-godot", "text": "In the hole! Brilliant!"},
+        {"id": "golf-hole-in-one", "game": "golf-godot", "text": "Hole in one! Amazing!", "note": "The biggest cheer of all. Move back a little."},
+        {"id": "golf-gold-star", "game": "golf-godot", "text": "You got a gold star!"},
+        {"id": "golf-super-golfing", "game": "golf-godot", "text": "Super golfing!"},
+        {"id": "golf-brilliant", "game": "golf-godot", "text": "Brilliant!"}
+      ]
+    },
+    {
+      "title": "Water, sand and trees",
+      "note": "Playful: it's funny, not a mistake.",
+      "phrases": [
+        {"id": "golf-splash", "game": "golf-godot", "text": "Splash!"},
+        {"id": "golf-froggy", "game": "golf-godot", "text": "Froggy found your ball!", "note": "Delighted: a helpful frog has turned up."},
+        {"id": "golf-ducky", "game": "golf-godot", "text": "Ducky found your ball!", "note": "Delighted: a helpful duck has turned up."},
+        {"id": "golf-here-you-go", "game": "golf-godot", "text": "Here you go! Have another go.", "note": "Kind and encouraging."},
+        {"id": "golf-sand-ok", "game": "golf-godot", "text": "In the sand! That's OK.", "note": "Light and reassuring."},
+        {"id": "golf-sand-turn", "game": "golf-godot", "text": "You're in the sand!", "note": "Light and playful."},
+        {"id": "golf-sand-wedge", "game": "golf-godot", "text": "In the sand! Here's the sand wedge.", "note": "Light and helpful."},
+        {"id": "golf-tree-stopped", "game": "golf-godot", "text": "The tree stopped it!"},
+        {"id": "golf-tree-bounced", "game": "golf-godot", "text": "Bonk! The tree bounced it back."},
+        {"id": "golf-tree-in-way", "game": "golf-godot", "text": "Bonk! A tree is in the way. Try another way.", "note": "Playful, then helpful."}
+      ]
+    },
+    {
+      "title": "Menus",
+      "note": "Clear and friendly.",
+      "phrases": [
+        {"id": "golf-title", "game": "golf-godot", "text": "Counting golf! Press OK to play.", "note": "Big and welcoming: this is the first thing they hear."},
+        {"id": "golf-one-player", "game": "golf-godot", "text": "One player."},
+        {"id": "golf-two-players", "game": "golf-godot", "text": "Two players."},
+        {"id": "golf-carry-on", "game": "golf-godot", "text": "Carry on.", "note": "The name of a button: carry on with the last game."},
+        {"id": "golf-pick-golfer", "game": "golf-godot", "text": "Pick a golfer!"},
+        {"id": "golf-pick-golfer-1", "game": "golf-godot", "text": "Player one, pick a golfer!"},
+        {"id": "golf-pick-golfer-2", "game": "golf-godot", "text": "Player two, pick a golfer!"},
+        {"id": "golf-pick-course", "game": "golf-godot", "text": "Pick a course!"},
+        {"id": "golf-daisy-meadow", "game": "golf-godot", "text": "Daisy Meadow.", "note": "The name of a course."},
+        {"id": "golf-lily-pond", "game": "golf-godot", "text": "Lily Pond.", "note": "The name of a course."},
+        {"id": "golf-pine-woods", "game": "golf-godot", "text": "Pine Woods.", "note": "The name of a course."},
+        {"id": "golf-lets-carry-on", "game": "golf-godot", "text": "Let's carry on!", "note": "Bright: back to the game."}
+      ]
+    },
+    {
+      "title": "End of a hole, two players",
+      "note": "Warm to both of them: nobody has lost.",
+      "phrases": [
+        {"id": "golf-the-same", "game": "golf-godot", "text": "The same!", "note": "Delighted: they both did as well."},
+        {"id": "golf-wins-hole-fox", "game": "golf-godot", "text": "Fox wins this hole!"},
+        {"id": "golf-wins-hole-bear", "game": "golf-godot", "text": "Bear wins this hole!"},
+        {"id": "golf-wins-hole-rabbit", "game": "golf-godot", "text": "Rabbit wins this hole!"},
+        {"id": "golf-wins-hole-penguin", "game": "golf-godot", "text": "Penguin wins this hole!"},
+        {"id": "golf-great-both", "game": "golf-godot", "text": "Great golfing, both of you!"}
+      ]
+    },
+    {
+      "title": "End of the round",
+      "note": "Proud and happy: a proper prize-giving.",
+      "phrases": [
+        {"id": "golf-well-done-fox", "game": "golf-godot", "text": "Well done, Fox!"},
+        {"id": "golf-well-done-bear", "game": "golf-godot", "text": "Well done, Bear!"},
+        {"id": "golf-well-done-rabbit", "game": "golf-godot", "text": "Well done, Rabbit!"},
+        {"id": "golf-well-done-penguin", "game": "golf-godot", "text": "Well done, Penguin!"},
+        {"id": "golf-trophy", "game": "golf-godot", "text": "You finished the round! Here's your trophy!", "note": "Really cheer. Move back a little."},
+        {"id": "golf-stars-1", "game": "golf-godot", "text": "And 1 gold star!"},
+        {"id": "golf-stars-2", "game": "golf-godot", "text": "And 2 gold stars!"},
+        {"id": "golf-stars-3", "game": "golf-godot", "text": "And 3 gold stars!"}
+      ]
+    },
+    {
+      "title": "Prizes for two players",
+      "note": "Proud and happy, and just as warm for the medal as for the trophy.",
+      "optional": true,
+      "phrases": [
+        {"id": "golf-wins-trophy-fox", "game": "golf-godot", "text": "Fox wins the trophy!"},
+        {"id": "golf-wins-trophy-bear", "game": "golf-godot", "text": "Bear wins the trophy!"},
+        {"id": "golf-wins-trophy-rabbit", "game": "golf-godot", "text": "Rabbit wins the trophy!"},
+        {"id": "golf-wins-trophy-penguin", "game": "golf-godot", "text": "Penguin wins the trophy!"},
+        {"id": "golf-medal-fox", "game": "golf-godot", "text": "Fox gets a medal!"},
+        {"id": "golf-medal-bear", "game": "golf-godot", "text": "Bear gets a medal!"},
+        {"id": "golf-medal-rabbit", "game": "golf-godot", "text": "Rabbit gets a medal!"},
+        {"id": "golf-medal-penguin", "game": "golf-godot", "text": "Penguin gets a medal!"},
+        {"id": "golf-brilliant-both", "game": "golf-godot", "text": "Brilliant golfing, both of you!"},
+        {"id": "golf-tie", "game": "golf-godot", "text": "It's a tie! Trophies for both of you! Brilliant golfing!", "note": "Really cheer. Move back a little."}
+      ]
+    },
+    {
+      "title": "Close to the edge",
+      "note": "Clear and helpful, so the number stands out.",
+      "optional": true,
+      "phrases": [
+        {"id": "golf-edge-1", "game": "golf-godot", "text": "The edge is 1 square away."},
+        {"id": "golf-edge-2", "game": "golf-godot", "text": "The edge is 2 squares away."},
+        {"id": "golf-edge-3", "game": "golf-godot", "text": "The edge is 3 squares away."},
+        {"id": "golf-edge-4", "game": "golf-godot", "text": "The edge is 4 squares away."},
+        {"id": "golf-edge-5", "game": "golf-godot", "text": "The edge is 5 squares away."}
+      ]
+    },
+    {
+      "title": "Hints",
+      "note": "Gentle and unhurried: they've stopped for a while, and that's fine.",
+      "optional": true,
+      "phrases": [
+        {"id": "golf-hint-aim", "game": "golf-godot", "text": "Use the arrows to point at the flag. Then press OK."},
+        {"id": "golf-hint-look", "game": "golf-godot", "text": "To see the whole hole, hold OK down."},
+        {"id": "golf-hint-club", "game": "golf-godot", "text": "Use left and right to choose a club. Then press OK."},
+        {"id": "golf-hint-count", "game": "golf-godot", "text": "Use the arrows to add a square or take one away. Then press OK."},
+        {"id": "golf-whole-hole", "game": "golf-godot", "text": "Here's the whole hole! There's the flag.", "note": "Like showing them a view."},
+        {"id": "golf-help", "game": "golf-godot", "text": "Let me help!", "note": "Kind and cheerful."}
+      ]
     }
   ]
 }

@@ -186,7 +186,12 @@ async function loadSaved(){
   } catch { loadError = 'Couldn’t check which letters are saved. Is serve.py running? Start it, then reload this page.'; }
   await loadPhrases();
   if (phrasesError === '' && ORDER.every(l => saved[l]))
-    setMode([...games.keys()].find(g => games.get(g).ids.some(id => !saved[id])) || games.keys().next().value);
+  {
+    // The first game with a main line still to do, or failing that an optional one
+    const left = (g, extras) => games.get(g).ids.some(id => !saved[id] && (extras || !PHRASES.get(id).group.optional));
+    const all = [...games.keys()];
+    setMode(all.find(g => left(g, false)) || all.find(g => left(g, true)) || all[0]);
+  }
   render();
 }
 
