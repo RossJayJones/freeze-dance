@@ -715,6 +715,204 @@
         {"id": "freeze-our-music", "game": "freeze-dance-godot", "text": "Our music!", "note": "Proud: it's the family's own."},
         {"id": "freeze-add-music", "game": "freeze-dance-godot", "text": "Grown-ups: press OK to add music.", "note": "This one is for the grown-ups."}
       ]
+    },
+    {
+      "title": "Every road",
+      "note": "Bright and steady. The lines that open a map play one after another, so keep the same voice for all of them. If one is missing, the machine says the whole opening, so please do all of the first three groups.",
+      "phrases": [
+        {"id": "road-next-builder", "game": "road-builder-godot", "text": "Next builder!", "note": "Bright: it's somebody else's go. The opening of the map follows straight on, in the same voice."},
+        {"id": "road-drive", "game": "road-builder-godot", "text": "Drive the bulldozer to the house!", "note": "Bright and inviting: this opens every map, and other lines follow straight on. Keep the same voice for all of them."},
+        {"id": "road-win", "game": "road-builder-godot", "text": "Hooray! You did it!", "note": "Really cheer! Move back a little so it isn't too loud for the microphone."},
+        {"id": "road-new-road", "game": "road-builder-godot", "text": "Press OK for a new road.", "note": "Friendly: it comes just after the cheer."}
+      ]
+    },
+    {
+      "title": "Map openings",
+      "note": "Bright and steady. The lines that open a map play one after another, so keep the same voice for all of them. If one is missing, the machine says the whole opening, so please do all of the first three groups.",
+      "phrases": [
+        {"id": "road-rocks", "game": "road-builder-godot", "text": "Go around the rocks."},
+        {"id": "road-water", "game": "road-builder-godot", "text": "Don't fall in the water!"},
+        {"id": "road-holes", "game": "road-builder-godot", "text": "Don't fall in the holes!"},
+        {"id": "road-water-holes", "game": "road-builder-godot", "text": "Don't fall in the water or the holes!"},
+        {"id": "road-dragon", "game": "road-builder-godot", "text": "Don't wake the sleeping dragon!"},
+        {"id": "road-lion", "game": "road-builder-godot", "text": "Don't wake the sleeping lion!"},
+        {"id": "road-dragon-lion", "game": "road-builder-godot", "text": "Don't wake the sleeping dragon or lion!"},
+        {"id": "road-boulders", "game": "road-builder-godot", "text": "Push the round boulders!"},
+        {"id": "road-sheep", "game": "road-builder-godot", "text": "Honk the horn to shoo the sheep!"},
+        {"id": "road-rabbit-holes", "game": "road-builder-godot", "text": "Try the rabbit holes!"},
+        {"id": "road-bubbles", "game": "road-builder-godot", "text": "Grab the golden bubbles to help you!"}
+      ]
+    },
+    {
+      "title": "Hard walls",
+      "note": "Bright and steady. The lines that open a map play one after another, so keep the same voice for all of them. If one is missing, the machine says the whole opening, so please do all of the first three groups.",
+      "phrases": [
+        {"id": "road-find-bridge", "game": "road-builder-godot", "text": "Find the bridge to cross the river."},
+        {"id": "road-find-hammer", "game": "road-builder-godot", "text": "Find the hammer to smash the rock wall."},
+        {"id": "road-find-dirt", "game": "road-builder-godot", "text": "Find the dirt to fill the ditch."},
+        {"id": "road-find-key", "game": "road-builder-godot", "text": "Find the key to open the gate."},
+        {"id": "road-then-bridge", "game": "road-builder-godot", "text": "Then find the bridge to cross the river."},
+        {"id": "road-then-hammer", "game": "road-builder-godot", "text": "Then find the hammer to smash the rock wall."},
+        {"id": "road-then-dirt", "game": "road-builder-godot", "text": "Then find the dirt to fill the ditch."},
+        {"id": "road-then-key", "game": "road-builder-godot", "text": "Then find the key to open the gate."}
+      ]
+    },
+    {
+      "title": "Power-ups",
+      "note": "Delighted: look what you found!",
+      "phrases": [
+        {"id": "road-got-bridge", "game": "road-builder-godot", "text": "A bridge! Now you can cross the water."},
+        {"id": "road-got-dirt", "game": "road-builder-godot", "text": "A pile of dirt! Now you can fill a hole."},
+        {"id": "road-got-hammer", "game": "road-builder-godot", "text": "A big hammer! Now you can smash a rock."},
+        {"id": "road-got-key", "game": "road-builder-godot", "text": "A key! Now you can open the gate."},
+        {"id": "road-got-hat", "game": "road-builder-godot", "text": "An extra hard hat!"}
+      ]
+    },
+    {
+      "title": "Turns",
+      "note": "Kind and cheerful. The first three play one after another, so keep the same voice.",
+      "phrases": [
+        {"id": "road-great-try", "game": "road-builder-godot", "text": "Great try, builder!", "note": "Warm and proud: they did well. The next two lines follow straight on."},
+        {"id": "road-your-turn", "game": "road-builder-godot", "text": "That's your turn.", "note": "Light and kind, not sad."},
+        {"id": "road-next-press", "game": "road-builder-godot", "text": "Next builder, press OK.", "note": "Bright and inviting."},
+        {"id": "road-nag", "game": "road-builder-godot", "text": "Use the arrows to drive the bulldozer to the house.", "note": "Gentle: nobody has driven for a while."}
+      ]
+    },
+    {
+      "title": "Menus",
+      "note": "Clear and friendly: these are the names of buttons.",
+      "phrases": [
+        {"id": "road-little", "game": "road-builder-godot", "text": "Little road"},
+        {"id": "road-big", "game": "road-builder-godot", "text": "Big road"},
+        {"id": "road-easy", "game": "road-builder-godot", "text": "Easy"},
+        {"id": "road-hard", "game": "road-builder-godot", "text": "Hard. You need the power-ups!", "note": "A playful challenge."},
+        {"id": "road-garage", "game": "road-builder-godot", "text": "Garage"},
+        {"id": "road-garage-welcome", "game": "road-builder-godot", "text": "The garage! Choose how your bulldozer looks.", "note": "Welcoming."},
+        {"id": "road-music-on", "game": "road-builder-godot", "text": "Music on"},
+        {"id": "road-music-off", "game": "road-builder-godot", "text": "Music off"}
+      ]
+    },
+    {
+      "title": "Gifts",
+      "note": "A big, happy surprise!",
+      "phrases": [
+        {"id": "road-gift-red-paint", "game": "road-builder-godot", "text": "10 gems! You got red paint!"},
+        {"id": "road-gift-crown", "game": "road-builder-godot", "text": "20 gems! You got a crown!"},
+        {"id": "road-gift-quack-horn", "game": "road-builder-godot", "text": "30 gems! You got a quack horn!"},
+        {"id": "road-gift-rainbow-road", "game": "road-builder-godot", "text": "40 gems! You got a rainbow road!"},
+        {"id": "road-gift-blue-paint", "game": "road-builder-godot", "text": "50 gems! You got blue paint!"},
+        {"id": "road-gift-cowboy-hat", "game": "road-builder-godot", "text": "60 gems! You got a cowboy hat!"},
+        {"id": "road-gift-moo-horn", "game": "road-builder-godot", "text": "70 gems! You got a moo horn!"},
+        {"id": "road-gift-brick-road", "game": "road-builder-godot", "text": "80 gems! You got a brick road!"},
+        {"id": "road-gift-pink-paint", "game": "road-builder-godot", "text": "90 gems! You got pink paint!"},
+        {"id": "road-gift-party-hat", "game": "road-builder-godot", "text": "100 gems! You got a party hat!"},
+        {"id": "road-gift-trumpet-horn", "game": "road-builder-godot", "text": "110 gems! You got a trumpet horn!"},
+        {"id": "road-gift-candy-road", "game": "road-builder-godot", "text": "120 gems! You got a candy road!"},
+        {"id": "road-gift-green-paint", "game": "road-builder-godot", "text": "130 gems! You got green paint!"},
+        {"id": "road-gift-pirate-hat", "game": "road-builder-godot", "text": "140 gems! You got a pirate hat!"},
+        {"id": "road-gift-siren", "game": "road-builder-godot", "text": "150 gems! You got a siren!"},
+        {"id": "road-gift-purple-paint", "game": "road-builder-godot", "text": "160 gems! You got purple paint!"},
+        {"id": "road-gift-rainbow-paint", "game": "road-builder-godot", "text": "170 gems! You got rainbow paint!"}
+      ]
+    },
+    {
+      "title": "Garage names",
+      "note": "Short and bright. In the garage a row's name is followed by what's chosen, as in “Paint. Red.”",
+      "phrases": [
+        {"id": "road-row-paint", "game": "road-builder-godot", "text": "Paint.", "note": "The name of a row. What's chosen follows it, as in “Paint. Red.”."},
+        {"id": "road-row-hat", "game": "road-builder-godot", "text": "Hat.", "note": "The name of a row. What's chosen follows it, as in “Hat. Crown.”."},
+        {"id": "road-row-horn", "game": "road-builder-godot", "text": "Horn.", "note": "The name of a row. What's chosen follows it, as in “Horn. Beep beep.”."},
+        {"id": "road-row-road", "game": "road-builder-godot", "text": "Road.", "note": "The name of a row. What's chosen follows it, as in “Road. Brick road.”."},
+        {"id": "road-name-yellow", "game": "road-builder-godot", "text": "Yellow"},
+        {"id": "road-name-red", "game": "road-builder-godot", "text": "Red"},
+        {"id": "road-name-blue", "game": "road-builder-godot", "text": "Blue"},
+        {"id": "road-name-pink", "game": "road-builder-godot", "text": "Pink"},
+        {"id": "road-name-green", "game": "road-builder-godot", "text": "Green"},
+        {"id": "road-name-purple", "game": "road-builder-godot", "text": "Purple"},
+        {"id": "road-name-rainbow", "game": "road-builder-godot", "text": "Rainbow"},
+        {"id": "road-name-hard-hat", "game": "road-builder-godot", "text": "Hard hat"},
+        {"id": "road-name-crown", "game": "road-builder-godot", "text": "Crown"},
+        {"id": "road-name-cowboy-hat", "game": "road-builder-godot", "text": "Cowboy hat"},
+        {"id": "road-name-party-hat", "game": "road-builder-godot", "text": "Party hat"},
+        {"id": "road-name-pirate-hat", "game": "road-builder-godot", "text": "Pirate hat"},
+        {"id": "road-name-beep-beep", "game": "road-builder-godot", "text": "Beep beep", "note": "Like the horn itself."},
+        {"id": "road-name-quack", "game": "road-builder-godot", "text": "Quack", "note": "Like a duck."},
+        {"id": "road-name-moo", "game": "road-builder-godot", "text": "Moo", "note": "Like a cow."},
+        {"id": "road-name-trumpet", "game": "road-builder-godot", "text": "Trumpet"},
+        {"id": "road-name-siren", "game": "road-builder-godot", "text": "Siren"},
+        {"id": "road-name-rainbow-road", "game": "road-builder-godot", "text": "Rainbow road"},
+        {"id": "road-name-brick-road", "game": "road-builder-godot", "text": "Brick road"},
+        {"id": "road-name-candy-road", "game": "road-builder-godot", "text": "Candy road"}
+      ]
+    },
+    {
+      "title": "Locked gifts",
+      "note": "Encouraging: something to look forward to, not a telling-off.",
+      "phrases": [
+        {"id": "road-need-red-paint", "game": "road-builder-godot", "text": "Collect 10 gems for red paint."},
+        {"id": "road-need-crown", "game": "road-builder-godot", "text": "Collect 20 gems for a crown."},
+        {"id": "road-need-quack-horn", "game": "road-builder-godot", "text": "Collect 30 gems for a quack horn."},
+        {"id": "road-need-rainbow-road", "game": "road-builder-godot", "text": "Collect 40 gems for a rainbow road."},
+        {"id": "road-need-blue-paint", "game": "road-builder-godot", "text": "Collect 50 gems for blue paint."},
+        {"id": "road-need-cowboy-hat", "game": "road-builder-godot", "text": "Collect 60 gems for a cowboy hat."},
+        {"id": "road-need-moo-horn", "game": "road-builder-godot", "text": "Collect 70 gems for a moo horn."},
+        {"id": "road-need-brick-road", "game": "road-builder-godot", "text": "Collect 80 gems for a brick road."},
+        {"id": "road-need-pink-paint", "game": "road-builder-godot", "text": "Collect 90 gems for pink paint."},
+        {"id": "road-need-party-hat", "game": "road-builder-godot", "text": "Collect 100 gems for a party hat."},
+        {"id": "road-need-trumpet-horn", "game": "road-builder-godot", "text": "Collect 110 gems for a trumpet horn."},
+        {"id": "road-need-candy-road", "game": "road-builder-godot", "text": "Collect 120 gems for a candy road."},
+        {"id": "road-need-green-paint", "game": "road-builder-godot", "text": "Collect 130 gems for green paint."},
+        {"id": "road-need-pirate-hat", "game": "road-builder-godot", "text": "Collect 140 gems for a pirate hat."},
+        {"id": "road-need-siren", "game": "road-builder-godot", "text": "Collect 150 gems for a siren."},
+        {"id": "road-need-purple-paint", "game": "road-builder-godot", "text": "Collect 160 gems for purple paint."},
+        {"id": "road-need-rainbow-paint", "game": "road-builder-godot", "text": "Collect 170 gems for rainbow paint."}
+      ]
+    },
+    {
+      "title": "Gem counting",
+      "note": "The game joins these into “You have 12 gems”. Even and level.",
+      "optional": true,
+      "phrases": [
+        {"id": "road-so-many", "game": "road-builder-godot", "text": "Wow! So many gems!", "note": "Amazed. This one plays by itself."},
+        {"id": "road-you-have", "game": "road-builder-godot", "text": "You have", "note": "A number follows, as in “You have 12 gems”. Level, as if the sentence carries on, without dropping at the end."},
+        {"id": "road-gems", "game": "road-builder-godot", "text": "gems", "note": "It ends the sentence, as in “You have 12 gems”. Even and unhurried."},
+        {"id": "road-gem", "game": "road-builder-godot", "text": "gem", "note": "It ends the sentence, as in “You have 1 gem”. Even and unhurried."}
+      ]
+    },
+    {
+      "title": "Gem numbers",
+      "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end.",
+      "optional": true,
+      "phrases": [
+        {"id": "road-gems-1", "game": "road-builder-godot", "text": "1", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-2", "game": "road-builder-godot", "text": "2", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-3", "game": "road-builder-godot", "text": "3", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-4", "game": "road-builder-godot", "text": "4", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-5", "game": "road-builder-godot", "text": "5", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-6", "game": "road-builder-godot", "text": "6", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-7", "game": "road-builder-godot", "text": "7", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-8", "game": "road-builder-godot", "text": "8", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-9", "game": "road-builder-godot", "text": "9", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-10", "game": "road-builder-godot", "text": "10", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-11", "game": "road-builder-godot", "text": "11", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-12", "game": "road-builder-godot", "text": "12", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-13", "game": "road-builder-godot", "text": "13", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-14", "game": "road-builder-godot", "text": "14", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-15", "game": "road-builder-godot", "text": "15", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-16", "game": "road-builder-godot", "text": "16", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-17", "game": "road-builder-godot", "text": "17", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-18", "game": "road-builder-godot", "text": "18", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-19", "game": "road-builder-godot", "text": "19", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end."},
+        {"id": "road-gems-20", "game": "road-builder-godot", "text": "20", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 27."},
+        {"id": "road-gems-30", "game": "road-builder-godot", "text": "30", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 37."},
+        {"id": "road-gems-40", "game": "road-builder-godot", "text": "40", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 47."},
+        {"id": "road-gems-50", "game": "road-builder-godot", "text": "50", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 57."},
+        {"id": "road-gems-60", "game": "road-builder-godot", "text": "60", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 67."},
+        {"id": "road-gems-70", "game": "road-builder-godot", "text": "70", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 77."},
+        {"id": "road-gems-80", "game": "road-builder-godot", "text": "80", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 87."},
+        {"id": "road-gems-90", "game": "road-builder-godot", "text": "90", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. It's also the start of bigger numbers, such as 97."},
+        {"id": "road-gems-100", "game": "road-builder-godot", "text": "100", "note": "It goes in the middle of a sentence, as in “You have 12 gems”. Even and level, at the same pitch as the other numbers, without dropping at the end. Say “one hundred”. It's also the start of bigger numbers, such as 112."}
+      ]
     }
   ]
 }
