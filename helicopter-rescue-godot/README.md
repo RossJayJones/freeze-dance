@@ -144,7 +144,8 @@ files from `android-tv/` over it, so don't edit `android/` itself. The preset is
 not runnable on purpose: otherwise Godot calls `adb` by itself, and stops its server.
 
 `android-tv/art.tscn` draws the banner, in three sizes, and the icons. They're posed and lit
-specially, with the game's own shapes.
+specially, with the game's own shapes. The TV's home row shows the icon as a circle, cut from
+the middle two thirds of `icon_front.png` over `icon_back.png`, so keep what matters inside it.
 
 ### Starting up
 
