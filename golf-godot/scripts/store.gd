@@ -27,7 +27,8 @@ static func open():
 	if not ResourceLoader.exists(PATH):
 		return
 	var r: Resource = load(PATH)
-	if OS.has_feature("editor") and r.get_meta("stamp", "") != stamp():
+	# an exported game doesn't have the code as text, so there's nothing to compare
+	if FileAccess.file_exists(FROM[0]) and r.get_meta("stamp", "") != stamp():
 		print("baked/things.res is out of date: run tools/bake.sh. Making everything now instead.")
 		return
 	things = r.get_meta("things")

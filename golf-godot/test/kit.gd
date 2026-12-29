@@ -89,6 +89,11 @@ func all_listed():
 
 
 func finish():
+	if opt.has("pack"):
+		var S: GDScript = load("res://scripts/store.gd")
+		var there: Dictionary = load("res://baked/things.res").get_meta("things")
+		check(not FileAccess.file_exists("res://scripts/game.gd") and S.from_file, "this is the exported game, with what was baked")
+		check(S.things.keys().all(func(k): return there.has(k)), "and nothing was missing from it %s" % [S.things.keys().filter(func(k): return not there.has(k))])
 	check(cold.is_empty(), "every letter shown was got ready at the start %s" % [cold])
 	if ear.get("heard") and not opt.has("from"):
 		all_listed()

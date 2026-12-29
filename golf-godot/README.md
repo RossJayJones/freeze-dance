@@ -162,6 +162,11 @@ during the start-up, which makes the graphics driver stop to rebuild a shader:
 XDG_DATA_HOME=$(mktemp -d) MESA_SHADER_CACHE_DISABLE=true godot --path . res://test/first.tscn -- level=medium
 ```
 
+`test/net.tscn` checks that no server, however badly it behaves, can hold up the picture.
+
+`test/pack.sh first` runs a test on what's really in the APK, away from this folder, which
+finds anything the export left out. Use it after changing what the game loads.
+
 The save file is written on a spare thread (`save.gd`), because the TV's storage can be slow.
 
 ### Picture quality

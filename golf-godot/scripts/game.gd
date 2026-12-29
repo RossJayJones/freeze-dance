@@ -238,7 +238,7 @@ func _fetch():
 		return
 	var h := HTTPRequest.new()
 	h.timeout = 4.0
-	h.use_threads = true
+	h.use_threads = false                # with a thread, giving up waits for it, and a silent server freezes the game
 	h.body_size_limit = 200000
 	add_child(h)
 	h.request_completed.connect(func(result, code, _headers, body):
