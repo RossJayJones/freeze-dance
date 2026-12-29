@@ -1,0 +1,208 @@
+# Freeze dance 3D
+
+Musical statues. Pick a dancer and copy the moves; when the music stops, everybody
+freezes. Or be the DJ and stop the music yourself, or do ten exercises with the dancer
+counting. There's no score and no way to lose. For young children who can't read yet:
+everything is spoken as well as shown.
+
+It's the web game in [`freeze-dance/`](../freeze-dance/) made again in 3D with Godot 4.7,
+with new music and without the YouTube videos. It never uses the internet.
+
+![Dancing](screenshots/dance.png)
+
+## Run it
+
+```
+cd ~/Work/freeze-dance/freeze-dance-godot
+tools/bake.sh            # once, and after changing a shape, a sound or a tune
+tools/voice.sh           # once, and after recording something
+~/.local/opt/godot/Godot_v4.7.2-stable_linux.x86_64 --path .
+```
+
+It opens full screen. Add `--windowed --resolution 1280x720` for a window. That Godot
+is the official download and isn't on the PATH.
+
+Options go after `--`, for example `--path . -- level=low`:
+
+| | |
+| --- | --- |
+| `level=full`, `medium` or `low` | picture quality |
+| `sync=40` | dance 40 ms later, or with `-40` sooner, if the picture and the sound don't agree |
+| `log` | write a line about speed every second |
+
+## Controls
+
+| | Remote or keyboard | Controller | Mouse or finger |
+| --- | --- | --- | --- |
+| Choose | Arrows | Stick or D-pad | Tap |
+| Play; stop and start the music; "somebody wobbled" | OK, Enter | ✕, ○, △, Start | Tap anywhere |
+| Back to the dancers; from there it quits | Back, Escape | □ | The arrow |
+
+## How to play
+
+First choose who dances: Biscuit the puppy, Stomper the dinosaur, Beep the robot or Pip
+the penguin. Each has a tune. Down goes to the music: the party tunes, or your own.
+Then choose what to play.
+
+- **Freeze dance.** The dancer calls the moves, and after 5 to 12 seconds the music
+  stops by itself: "Freeze like a flamingo!" It starts again after 5 or 6 seconds. If a
+  grown-up saw somebody move, OK makes the dancer wobble and fall over as well. From
+  the third round the music sometimes nearly stops, and doesn't. Seven stars.
+- **I am the DJ.** The same, but OK stops the music and OK starts it.
+- **Exercise.** Ten of them, from marching to a big breath, counted aloud on the beat,
+  with a little rest after each.
+
+At the end everybody bows, and the dancer goes to sleep. The game remembers the dancer
+and the choice of music, and nothing else.
+
+The eight dances, seven statues and ten exercises are listed at the top of
+`scripts/moves.gd`.
+
+### Our music
+
+OK on "Our music" opens the device's own file picker. The songs chosen are copied into
+the game's own folder, in place of any before, and never leave it. They play in turn,
+starting with any one of them, and carry on after a freeze from where they stopped.
+Nobody knows their tempo, so the dancer keeps to the tempo of its own tune.
+
+- On a TV any kind of file it can play will do. Many TVs have no file picker, and then
+  the choice isn't there.
+- On a computer it's mp3, ogg and wav.
+- A song that won't play is left out.
+
+## Music and the beat
+
+The tunes are in [`music/`](music/README.md). `tunes.json` there gives the tempo, the
+length in beats and good beats to start from, and `tools/bake.sh` takes them in. While a
+dancer has no tune there, the old one from the web version is used, from `art/standin/`.
+`bake.sh` says which it took.
+
+The dancing has no clock of its own: `beat()` in `scripts/sound.gd` works out which beat is
+coming out of the loudspeaker, from where the sound card has got to and how late it says
+it is. After a freeze the tune starts again at the next good place, so all of it is
+heard.
+
+## Speech
+
+A parent's own recordings say the lines. They come from
+[`letter-sounds/`](../letter-sounds/README.md), where this game's belong in
+`phrases.json` under the game `freeze-dance-godot`. After recording some:
+
+```
+python3 ../letter-sounds/prepare.py      # makes the clips
+tools/voice.sh                           # puts them into baked/voice.res
+```
+
+- Every line is in `scripts/lines.gd`, as a whole sentence. A recording is found by its
+  words, so they must match `phrases.json`. `tools/voice.sh` says if any don't.
+- Silence at the start of a clip is cut off, so that "Freeze!" lands at once.
+- The machine's voice says whatever isn't recorded. The TV's takes a moment to start, so
+  the app has it say the dances, the statues and the counting into files beforehand.
+- **An app with the recordings in it mustn't be published.** They're private and this
+  repo is public: git ignores `baked/` and `build/`. To leave them out, use
+  `tools/voice.sh none`, or `android-tv/build.sh no-voice` for the app.
+- On Linux the machine's voice needs `speech-dispatcher` and a voice such as
+  `espeak-ng`.
+
+## On the TV
+
+```
+android-tv/build.sh      # makes build/freeze-dance-3d.apk, a debug build
+adb install -r build/freeze-dance-3d.apk
+```
+
+Ask before touching the family TV. The app is "Freeze dance 3D" (`com.freezedance3d.tv`),
+so it sits beside the web version (`com.freezedance.tv`). It asks for no permissions.
+Raise `version/code` in `export_presets.cfg` for each build that goes on the TV. The APK
+has both 32-bit and 64-bit code.
+
+The build needs, once:
+
+- Godot 4.7.2's export templates in `~/.local/share/godot/export_templates/4.7.2.stable/`:
+  `android_source.zip`, `android_debug.apk` and `version.txt` from the official
+  `Godot_v4.7.2-stable_export_templates.tpz`.
+- `platforms;android-36` and `build-tools;36.1.0` in the Android SDK. No NDK.
+- The Java 17 and SDK paths in Godot's editor settings
+  (`~/.config/godot/editor_settings-4.7.tres`, under `export/android/`).
+
+`build.sh` builds from a copy in `build/stage/`, with Godot's Android project unpacked
+afresh and the files from `android-tv/` put over it. The preset is marked not runnable
+on purpose: otherwise Godot calls `adb` by itself, and stops its server.
+
+`android-tv/art.tscn` draws the banner and the icons from the game.
+
+### Starting up
+
+The Funny Monkey's picture shows at once. The game builds everything and draws it once
+behind that picture, then the intro plays. Add new effects, materials and sounds to
+`warm()` in `game.gd`, or their first use will freeze the picture. The first start after
+an install is the slow one, as the TV compiles the shaders and keeps the result.
+
+### Picture quality
+
+The TV starts on medium, a computer on full. Words and buttons are always sharp.
+
+| | full | medium | low |
+| --- | --- | --- | --- |
+| 3D picture | 1920×1080, smoothed edges | 1280×720 | 960×540 |
+| Shadows | crisp | crisp | soft ovals |
+| Reflections in the floor | everybody | the dancer | none |
+| Beams of light | 5 | 3 | none |
+| Confetti | all | most | half |
+
+```
+C=com.freezedance3d.tv/com.godot.game.GodotAppLauncher
+adb shell am start -n $C --es level low                       # also while it's running
+adb shell am start -n $C --es level medium --es tweak shadow=0,cap=30
+adb shell am start -n $C --es sync 40                         # only when it starts
+adb logcat -s godot FD3D
+```
+
+`tweak` changes one part of a level: any name in `LEVELS` in `scripts/quality.gd`, or
+`gpu=1` to time the graphics chip. The log has a line a second: frame rate, then
+average, middle, 95th-percentile and longest frame in ms, how many took over 25 ms, draw
+calls, triangles, and how late the sound is taken to be. The app always writes it.
+
+### Lights
+
+Nothing flashes, and it must stay that way. Lamps take seconds to swell and fade, beams
+swing slowly, and the change to ice and back takes a fifth to a third of a second, never
+more than once in 0.7 seconds.
+
+## How it's made
+
+No models, textures or sounds are downloaded for this folder; `music/` has its own
+credits. The font, icons, sounds and Funny Monkey come from this repo.
+
+- `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
+- `scripts/game.gd`: the rules, the screens, the controls and the camera.
+- `scripts/moves.gd`: every dance, statue and exercise, each a function that sets a pose
+  for a moment in the music. `dancer.gd` turns the pose into bones: feet stay planted and
+  knees follow, and ears, tails and scarves swing behind.
+- `scripts/dancers.gd`: the four dancers' shapes, in code, made with `form.gd`. Each is a
+  single mesh with its outline in it, moved by 32 bones, so it's one draw call, one for
+  its shadow and one for its reflection.
+- `scripts/stage.gd`, `props.gd`: the stage, and what stands on it.
+- `scripts/store.gd`: hands out the shapes and sounds that `tools/bake.sh` saved in
+  `baked/`, which git ignores. If the code has changed since, it makes them afresh.
+- `scripts/hud.gd`, `pictures.gd`, `fx.gd`, `sound.gd`, `songs.gd`, `speech.gd`,
+  `lines.gd`, `save.gd`, `quality.gd`.
+- `shaders/`: there are no Godot lights. `toon` works out two flat steps of light, and
+  `shade` flattens the same mesh onto the floor for its shadow. The reflection is the
+  dancer upside down under a floor that's a little see-through.
+- `tools/sounds.mjs`: records the web version's sounds and old tunes into `art/`. Run it
+  with `node` (it needs Chromium), then `tools/bake.sh`.
+- `tools/art.mjs`: copies the intro's pictures from `shared/funny-monkey/`.
+
+`test/` has scripts that play the game with real key presses, with a save of their own.
+The game never loads them, and they aren't in the app.
+
+```
+godot --path . res://test/rounds.tscn -- level=low speed=5     # every mode with every dancer, to the end
+godot --path . res://test/controls.tscn
+```
+
+Also `timing` (how close the dancing is to the beat, and how fast the music stops), `songs`
+("Our music"), `tv` (with a stand-in for the Android app), `voice` (with recordings;
+`clips.gd` makes beeps to stand in for them), `look` (pictures of every screen), `levels`
+(frame times), and `zoo` (the dancers and their moves on show).

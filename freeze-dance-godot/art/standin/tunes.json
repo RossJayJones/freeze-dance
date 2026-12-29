@@ -1,0 +1,38 @@
+{
+ "biscuit": {
+  "file": "biscuit.ogg",
+  "bpm": 124,
+  "beats": 40,
+  "loop_seconds": 19.354829931972787,
+  "restart_beats": [
+   0
+  ]
+ },
+ "stomper": {
+  "file": "stomper.ogg",
+  "bpm": 120,
+  "beats": 40,
+  "loop_seconds": 20,
+  "restart_beats": [
+   0
+  ]
+ },
+ "beep": {
+  "file": "beep.ogg",
+  "bpm": 128,
+  "beats": 40,
+  "loop_seconds": 18.75,
+  "restart_beats": [
+   0
+  ]
+ },
+ "pip": {
+  "file": "pip.ogg",
+  "bpm": 122,
+  "beats": 40,
+  "loop_seconds": 19.672131519274377,
+  "restart_beats": [
+   0
+  ]
+ }
+}

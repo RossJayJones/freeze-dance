@@ -1,0 +1,258 @@
+{
+ "biscuit": {
+  "name": "Biscuit",
+  "file": "biscuit.ogg",
+  "bpm": 124,
+  "beats": 160,
+  "beats_per_bar": 4,
+  "loop_seconds": 77.41935483870968,
+  "samples": 3716129,
+  "sample_rate": 48000,
+  "sections": [
+   {
+    "name": "groove, whistled hook",
+    "bar": 0,
+    "beat": 0
+   },
+   {
+    "name": "horns take the hook",
+    "bar": 8,
+    "beat": 32
+   },
+   {
+    "name": "B section, sax",
+    "bar": 16,
+    "beat": 64
+   },
+   {
+    "name": "clap-along break",
+    "bar": 24,
+    "beat": 96
+   },
+   {
+    "name": "big finish",
+    "bar": 28,
+    "beat": 112
+   },
+   {
+    "name": "tag and turnaround",
+    "bar": 36,
+    "beat": 144
+   }
+  ],
+  "restart_bars": [
+   0,
+   4,
+   8,
+   12,
+   16,
+   20,
+   28,
+   32,
+   36
+  ],
+  "restart_beats": [
+   0,
+   16,
+   32,
+   48,
+   64,
+   80,
+   112,
+   128,
+   144
+  ]
+ },
+ "stomper": {
+  "name": "Stomper",
+  "file": "stomper.ogg",
+  "bpm": 120,
+  "beats": 160,
+  "beats_per_bar": 4,
+  "loop_seconds": 80.0,
+  "samples": 3840000,
+  "sample_rate": 48000,
+  "sections": [
+   {
+    "name": "big stomp, low brass hook",
+    "bar": 0,
+    "beat": 0
+   },
+   {
+    "name": "whole band joins the hook",
+    "bar": 8,
+    "beat": 32
+   },
+   {
+    "name": "B section, marching tune",
+    "bar": 16,
+    "beat": 64
+   },
+   {
+    "name": "tom-toms and bones break",
+    "bar": 24,
+    "beat": 96
+   },
+   {
+    "name": "big finish",
+    "bar": 28,
+    "beat": 112
+   },
+   {
+    "name": "tag and turnaround",
+    "bar": 36,
+    "beat": 144
+   }
+  ],
+  "restart_bars": [
+   0,
+   4,
+   8,
+   12,
+   16,
+   20,
+   28,
+   32,
+   36
+  ],
+  "restart_beats": [
+   0,
+   16,
+   32,
+   48,
+   64,
+   80,
+   112,
+   128,
+   144
+  ]
+ },
+ "beep": {
+  "name": "Beep",
+  "file": "beep.ogg",
+  "bpm": 128,
+  "beats": 160,
+  "beats_per_bar": 4,
+  "loop_seconds": 75.0,
+  "samples": 3600000,
+  "sample_rate": 48000,
+  "sections": [
+   {
+    "name": "ripple hook and robot",
+    "bar": 0,
+    "beat": 0
+   },
+   {
+    "name": "sliding lead joins",
+    "bar": 8,
+    "beat": 32
+   },
+   {
+    "name": "B section, wide chords",
+    "bar": 16,
+    "beat": 64
+   },
+   {
+    "name": "robot conversation break",
+    "bar": 24,
+    "beat": 96
+   },
+   {
+    "name": "big finish",
+    "bar": 28,
+    "beat": 112
+   },
+   {
+    "name": "tag and turnaround",
+    "bar": 36,
+    "beat": 144
+   }
+  ],
+  "restart_bars": [
+   0,
+   4,
+   8,
+   12,
+   16,
+   20,
+   28,
+   32,
+   36
+  ],
+  "restart_beats": [
+   0,
+   16,
+   32,
+   48,
+   64,
+   80,
+   112,
+   128,
+   144
+  ]
+ },
+ "pip": {
+  "name": "Pip",
+  "file": "pip.ogg",
+  "bpm": 122,
+  "beats": 160,
+  "beats_per_bar": 4,
+  "loop_seconds": 78.68852459016394,
+  "samples": 3777049,
+  "sample_rate": 48000,
+  "sections": [
+   {
+    "name": "disco groove, marimba and flute hook",
+    "bar": 0,
+    "beat": 0
+   },
+   {
+    "name": "strings take the hook",
+    "bar": 8,
+    "beat": 32
+   },
+   {
+    "name": "B section, sweeping strings",
+    "bar": 16,
+    "beat": 64
+   },
+   {
+    "name": "bubble and conga break",
+    "bar": 24,
+    "beat": 96
+   },
+   {
+    "name": "big finish",
+    "bar": 28,
+    "beat": 112
+   },
+   {
+    "name": "tag and turnaround",
+    "bar": 36,
+    "beat": 144
+   }
+  ],
+  "restart_bars": [
+   0,
+   4,
+   8,
+   12,
+   16,
+   20,
+   28,
+   32,
+   36
+  ],
+  "restart_beats": [
+   0,
+   16,
+   32,
+   48,
+   64,
+   80,
+   112,
+   128,
+   144
+  ]
+ }
+}
