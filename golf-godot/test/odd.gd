@@ -32,6 +32,20 @@ func _ready():
 			check(game.step == "aim", "carries on in spite of %s" % bad_)
 		else:
 			check(game.items == ["one", "two"], "no carrying on with %s" % bad_)
+	# saving happens on a spare thread: the last thing said must be what's kept, however fast they come
+	await close()
+	await open()
+	var worst := 0
+	for i in 300:
+		game.save.d.course = i % 3
+		game.save.d.count = i
+		var from := Time.get_ticks_usec()
+		game.save.write()
+		worst = maxi(worst, Time.get_ticks_usec() - from)
+		if i % 50 == 0:
+			await get_tree().process_frame
+	game.save.finish()
+	check(Save.new().d.get("count") == 299.0, "300 saves at once end with the last one kept, and hold up the picture for %.1f ms at most" % (worst / 1000.0))
 	# GitHub has no such file, or there's no network: the last good copy is used, or the one in the app
 	if opt.has("gone"):
 		var old := FileAccess.get_file_as_string("res://levels.md").replace("Hello hole", "Kept hole")

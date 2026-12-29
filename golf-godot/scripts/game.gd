@@ -214,6 +214,7 @@ func _prepare(L: Dictionary):
 
 
 func _exit_tree():
+	save.finish()
 	if not flag_num.get_parent():
 		flag_num.free()
 	if task >= 0:
@@ -401,6 +402,9 @@ func warm():
 	hud.picker.visible = true
 	marks.lay([[Vector3(5, 0, 2), 0.0], [Vector3(6, 0, 2), 0.0]], 1)
 	marks.badge(Vector3(4, 0, 2), 0.0, 3)
+	# the number on the flag: a print by itself is drawn in another way than the many on the ground
+	park.cloth.add_child(flag_num)
+	flag_num.position = Vector3(0.36, 1.37, 0.045)
 	fx.sparkle(Vector3(5, 0, 2), 3)
 	for k in ["pine", "willow", "blossom", "oak", "fir", "bush", "lily"]:
 		var o := Things.many(Things.mesh(k), [[Transform3D(Basis.IDENTITY, Vector3(6, 0, 3)), Color.WHITE]])
@@ -409,6 +413,7 @@ func warm():
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	get_tree().call_group("warm", "queue_free")
+	park.cloth.remove_child(flag_num)
 	marks.clear()
 	fx.clear()
 	hud.warm(false)
@@ -420,6 +425,7 @@ func warm():
 
 ## The intro has finished
 func start():
+	quality.playing = true
 	scr = "title"
 	scene_at = clock
 	talk("Counting golf! Press OK to play.")
@@ -1949,6 +1955,12 @@ func release(what: String):
 func _input(e: InputEvent):
 	if scr == "boot":
 		return
+	var from := Time.get_ticks_usec()
+	_take(e)
+	quality.input += (Time.get_ticks_usec() - from) / 1000.0
+
+
+func _take(e: InputEvent):
 	if e is InputEventKey:
 		var what: String = KEYS.get(e.keycode, "")
 		match e.keycode:
@@ -2105,6 +2117,8 @@ func _notification(what):
 		if what != NOTIFICATION_WM_WINDOW_FOCUS_OUT and sound:
 			sound.hush()
 			speech.hush()
+		if what == NOTIFICATION_APPLICATION_PAUSED and save:
+			save.finish()
 
 
 # ---------------------------------------------------------------- every frame

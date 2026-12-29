@@ -23,6 +23,9 @@ var gpu := false                        # tweak gpu=1: also time the graphics ch
 var last := 0
 var asked := 0
 var times := PackedFloat32Array()
+var playing := false                    # the intro is over
+var at := PackedInt64Array([0, 0, 0])    # when this frame's scripts began, its drawing began, and its drawing ended, in us
+var input := 0.0                        # ms spent on presses
 
 
 func _ready():
@@ -32,6 +35,9 @@ func _ready():
 		opt[a.left(cut) if cut > 0 else a] = a.substr(cut + 1) if cut > 0 else "1"
 	logging = opt.has("log") or app != null
 	if logging:
+		get_tree().process_frame.connect(_begin)
+		RenderingServer.frame_pre_draw.connect(_mark.bind(1))
+		RenderingServer.frame_post_draw.connect(_mark.bind(2))
 		print("GOLF3D start %s %s, %s, %s, window %s" % [OS.get_model_name(), Engine.get_architecture_name(), RenderingServer.get_video_adapter_name(),
 			RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size()])
 	level = opt.get("level", "full" if app == null else "medium")
@@ -95,8 +101,6 @@ func _process(_dt):
 	var t := Time.get_ticks_usec()
 	if last:
 		times.append((t - last) / 1000.0)
-		if times[-1] > 150.0 and game.scr != "boot":
-			_froze(times[-1])
 	last = t
 	if t - asked < 1000000:
 		return
@@ -108,11 +112,22 @@ func _process(_dt):
 		_ask()
 
 
-## A freeze gets a line of its own, to help find out why. If the scripts took far less than the whole, the wait was for
-## drawing or for the rest of the TV.
-func _froze(ms: float):
-	print("GOLF3D freeze %.0f ms, scripts %.0f ms, %.1f s after the engine started, scene=%s for %.1f s, cubes=%d, courses thread=%s, saying \"%s\"" % [ms,
-		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Time.get_ticks_msec() / 1000.0, game.where(), game.clock - game.scene_at, game.fx.live.size(), game.task >= 0, game.said])
+func _mark(i: int):
+	at[i] = Time.get_ticks_usec()
+
+
+## A freeze gets a line of its own, that says which part of the frame took the time: what a press set off, the scripts,
+## drawing, or the rest, which is showing the picture and anything else the TV was busy with.
+func _begin():
+	var t := Time.get_ticks_usec()
+	var ms := (t - at[0]) / 1000.0
+	if playing and at[0] and ms > 150.0:
+		var scripts: float = (at[1] - at[0]) / 1000.0
+		var draw: float = (at[2] - at[1]) / 1000.0
+		print("GOLF3D freeze %.0f ms: press %.0f, scripts %.0f, drawing %.0f, the rest %.0f. %.1f s after the engine started, scene=%s for %.1f s, cubes=%d, saving=%s, in front=%s, saying \"%s\"" % [ms,
+			input, scripts, draw, ms - input - scripts - draw, t / 1000000.0, game.where(), game.clock - game.scene_at, game.fx.live.size(), game.save.busy, DisplayServer.window_is_focused(), game.said])
+	at = PackedInt64Array([t, t, t])
+	input = 0.0
 
 
 ## One line a second for logcat

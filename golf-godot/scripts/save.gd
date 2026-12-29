@@ -8,6 +8,11 @@ const Levels := preload("res://scripts/levels.gd")
 static var path := "user://counting-golf.json"    # tests point this somewhere else before they start the game
 
 var d := {}
+var lock := Mutex.new()
+var next := ""                   # what's still to be written, and whether somebody is writing
+var busy := false
+var task := -1
+var last := ""
 
 
 func _init():
@@ -15,14 +20,50 @@ func _init():
 		var j := JSON.new()               # quieter than parse_string if the file is damaged
 		if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary:
 			d = j.data
+			last = JSON.stringify(d)
 
 
+## Written on a spare thread: the TV's storage can take half a second, and the picture would stop meanwhile
 func write():
+	var text := JSON.stringify(d)
+	if text == last:
+		return
+	last = text
+	lock.lock()
+	next = text
+	var start := not busy
+	busy = true
+	lock.unlock()
+	if start:
+		finish()
+		task = WorkerThreadPool.add_task(_work)
+
+
+## Wait until everything is written
+func finish():
+	if task >= 0:
+		WorkerThreadPool.wait_for_task_completion(task)
+		task = -1
+
+
+func _work():
+	while true:
+		lock.lock()
+		var text := next
+		next = ""
+		busy = text != ""
+		lock.unlock()
+		if text == "":
+			return
+		_put(text)
+
+
+static func _put(text: String):
 	var t := path + ".new"
 	var f := FileAccess.open(t, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify(d))
+	f.store_string(text)
 	f.close()
 	DirAccess.rename_absolute(t, path)    # so a power cut never leaves half a file
 

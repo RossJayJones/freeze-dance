@@ -154,6 +154,16 @@ behind that picture. Add new effects and materials to `warm()` in `game.gd`, or 
 first use will freeze the picture. New sizes of writing and new letters go in `LETTERS` in
 `hud.gd`: the tests complain about any that are missing.
 
+`test/first.tscn` checks this. Run it with empty caches, as after an install. It fails if a
+shader is compiled after the intro, or if anything is drawn in a way that nothing was
+during the start-up, which makes the graphics driver stop to rebuild a shader:
+
+```
+XDG_DATA_HOME=$(mktemp -d) MESA_SHADER_CACHE_DISABLE=true godot --path . res://test/first.tscn -- level=medium
+```
+
+The save file is written on a spare thread (`save.gd`), because the TV's storage can be slow.
+
 ### Picture quality
 
 The TV starts on medium, a computer on full. Words and buttons are always sharp.
@@ -176,7 +186,8 @@ adb logcat -s godot GOLF3D
 
 The log has a line a second: frame rate, then average, middle, 95th-percentile and
 longest frame in ms, how many took over 25 ms, draw calls and triangles. A frame over
-150 ms also gets a line of its own, starting `GOLF3D freeze`, with what was going on.
+150 ms also gets a line of its own, starting `GOLF3D freeze`. It says whether a press, the
+scripts, drawing, or the rest of the TV took the time, and what was going on.
 
 ## How it's made
 
