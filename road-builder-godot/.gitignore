@@ -1,0 +1,10 @@
+# Godot's cache, rebuilt by itself
+.godot/
+.import/
+/android/
+/build/
+# Made by tools/bake.sh and tools/voice.sh. voice.res is the family's own voice. This repo is public, so it never goes in.
+/baked/
+voice.res
+*.sample
+/clips/

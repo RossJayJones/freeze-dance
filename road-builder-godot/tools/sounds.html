@@ -1,0 +1,87 @@
+<!DOCTYPE html><meta charset="utf-8"><script>
+/* Road Builder's sounds, made from sums and noise with Web Audio: the web version's own code, with a few more at the
+   end. tools/sounds.mjs opens this page out of sight, and each one is worked out into a file.
+   To change a sound, change it here and run  node tools/sounds.mjs  and then  tools/bake.sh . */
+let seed=11;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+let ac,nbuf;
+const note=(f,d,len,type='sine',v=.2,slide,out)=>{if(!ac)return;const at=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(out||ac.destination);o.start(at);o.stop(at+len+.02)};
+const noise=(d,len,v,freq,sweep,out)=>{if(!ac)return;nbuf??=(()=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=R()*2-1;return b})();
+ const at=ac.currentTime+d,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;s.loop=true;f.type='lowpass';f.frequency.setValueAtTime(freq,at);f.frequency.exponentialRampToValueAtTime(sweep,at+len);
+ g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);s.connect(f).connect(g).connect(out||ac.destination);s.start(at);s.stop(at+len+.02)};
+const sMove=()=>{note(75,0,.1,'square',.07,55);note(85,.11,.1,'square',.07,60);noise(0,.22,.08,900,300)};
+const sBump=()=>{note(150,0,.2,'sine',.55,50);note(900,0,.05,'triangle',.12)};
+const sSplash=()=>{noise(0,.8,.45,4000,250);note(520,.05,.35,'sine',.28,140)};
+const sHole=()=>note(1100,0,1,'triangle',.25,130);
+const sHonk=()=>HORNS[0]();
+const sPop=()=>note(500,0,.14,'triangle',.28,800);
+const sGot=()=>[784,988,1175,1568].forEach((f,i)=>note(f,i*.07,.16,'triangle',.25));
+const sSmash=()=>{noise(0,.5,.6,2500,200);note(110,0,.3,'square',.15,45)};
+const sBuild=()=>[0,.12,.24].forEach((d,i)=>{note(300+i*120,d,.1,'square',.08);noise(d,.08,.25,3000,800)});
+/* Filling a hole: three shovelfuls of dirt, then a soft thump */
+const sDirt=()=>{[0,.16,.32].forEach(d=>{noise(d,.13,.32,1800,350);note(110,d+.05,.12,'sine',.25,70)});note(80,.5,.3,'sine',.4,45);noise(.5,.25,.2,600,150)};
+const sGem=()=>[1319,1760,2093].forEach((f,i)=>note(f,i*.05,.25,'sine',.18));
+const sRoar=()=>{note(240,0,.8,'sawtooth',.11,95);note(120,0,.8,'square',.05,60);noise(0,.8,.3,1400,250)};
+const sAchoo=()=>{note(300,0,.35,'triangle',.25,520);note(150,0,.4,'sawtooth',.06,110);noise(.38,.45,.55,5000,600)};
+/* A held sound for horns and animals: oscillators through a filter, fading in, holding, then letting go.
+   f and cut are [time, value] points; mul sets each oscillator's pitch against f, for horn chords. */
+const tone=({d=0,len=.3,f=[[0,440]],types=['sawtooth'],mul=[1],det=[],v=.15,filt='lowpass',cut=[[0,2000]],q=1,att=.02,rel=.06,vib=0,vibHz=6})=>{
+ if(!ac)return;const at=ac.currentTime+d,end=at+len,g=ac.createGain(),fl=ac.createBiquadFilter();fl.type=filt;fl.Q.value=q;
+ const pts=(p,ps,k=1)=>ps.forEach(([t,x],i)=>i?p.linearRampToValueAtTime(x*k,at+t):p.setValueAtTime(x*k,at));
+ pts(fl.frequency,cut);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+att);g.gain.setValueAtTime(v,Math.max(at+att,end-rel));g.gain.linearRampToValueAtTime(0,end);
+ fl.connect(g).connect(ac.destination);
+ let lg;if(vib){const l=ac.createOscillator();lg=ac.createGain();l.frequency.value=vibHz;lg.gain.value=vib;l.connect(lg);l.start(at);l.stop(end+.05)}
+ types.forEach((ty,k)=>{const o=ac.createOscillator();o.type=ty;o.detune.value=det[k]||0;pts(o.frequency,f,mul[k]||1);if(lg)lg.connect(o.frequency);o.connect(fl);o.start(at);o.stop(end+.05)})};
+const HORNS=[
+ /* car horn: two notes together, beep-beeep */
+ ()=>[[0,.15],[.24,.34]].forEach(([d,len])=>tone({d,len,f:[[0,415]],types:['sawtooth','sawtooth'],mul:[1,1.26],v:.1,cut:[[0,1700]],q:2,att:.01,rel:.04})),
+ /* duck: a nasal quack, quack that drops in pitch */
+ ()=>[0,.3].forEach(d=>tone({d,len:.2,f:[[0,640],[.2,450]],types:['sawtooth','square'],det:[0,12],v:.32,filt:'bandpass',cut:[[0,1400],[.2,900]],q:3.5,att:.01,rel:.07})),
+ /* cow: a low mmm-ooo that opens up then closes */
+ ()=>tone({len:1.15,f:[[0,118],[.3,148],[.8,138],[1.15,100]],types:['sawtooth','sawtooth'],det:[0,10],v:.2,cut:[[0,260],[.35,950],[.85,650],[1.15,280]],q:4,att:.14,rel:.3,vib:2.5,vibHz:5}),
+ /* trumpet: ta-ta-ta-taaa, brassy as the sound opens */
+ ()=>[[392,0,.12],[523,.15,.12],[659,.3,.12],[784,.45,.55]].forEach(([fr,d,len],i)=>tone({d,len,f:[[0,fr*.97],[.03,fr]],types:['sawtooth','square'],v:.09,cut:[[0,500],[.05,3200],[len,1800]],q:1.5,att:.02,rel:.05,vib:i==3?7:0,vibHz:5.5})),
+ /* fire engine: nee-naw, nee-naw */
+ ()=>[0,.9].forEach(d=>[[960,0],[770,.45]].forEach(([fr,t])=>tone({d:d+t,len:.43,f:[[0,fr]],types:['triangle','square'],v:.07,cut:[[0,2400]],att:.02,rel:.03})))];
+/* Cartoon spring for bumping a rock, and a friendly uh-oh for the last hard hat */
+const sBoing=()=>tone({len:.4,f:[[0,170],[.04,480],[.4,240]],types:['triangle','sine'],mul:[1,2],v:.18,cut:[[0,3000]],att:.005,rel:.15,vib:35,vibHz:16});
+const sUhOh=()=>{tone({len:.2,f:[[0,520],[.2,500]],types:['triangle','sine'],v:.16,cut:[[0,2500]],rel:.05});tone({d:.24,len:.38,f:[[0,400],[.38,370]],types:['triangle','sine'],v:.16,cut:[[0,2500]],rel:.12,vib:8,vibHz:6})};
+/* Sheep, boulders, rabbit holes and gates */
+const sBaa=()=>tone({len:.55,f:[[0,430],[.1,410],[.55,330]],types:['sawtooth','square'],det:[0,10],v:.26,filt:'bandpass',cut:[[0,1300],[.55,900]],q:3,att:.03,rel:.15,vib:30,vibHz:22});
+const sRoll=()=>{noise(0,.3,.3,500,180);note(62,0,.3,'sine',.3,45)};
+const sPlop=()=>{noise(0,.5,.35,3200,300);note(95,0,.3,'sine',.4,50)};
+const sThud=()=>{note(80,0,.3,'sine',.5,40);noise(0,.2,.25,700,150)};
+const sTunnel=()=>{tone({len:.35,f:[[0,950],[.35,200]],types:['sine','triangle'],v:.2,cut:[[0,3000]],att:.01,rel:.05});tone({d:.5,len:.3,f:[[0,250],[.3,1050]],types:['sine','triangle'],v:.2,cut:[[0,3000]],att:.01,rel:.05})};
+const sGate=()=>{tone({len:.5,f:[[0,280],[.5,560]],types:['sawtooth'],v:.1,filt:'bandpass',cut:[[0,1500],[.5,2400]],q:8,att:.02,rel:.1});[1320,1760].forEach((f,i)=>note(f,.5+i*.08,.25,'triangle',.15))};
+const sGateShut=()=>{note(1100,0,.08,'square',.06);note(900,.09,.1,'square',.06)};
+const sTick=()=>note(660,0,.08,'triangle',.22);
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>note(f,i*.14,i==3?.7:.2,'triangle',.32));
+const sTry=()=>[659,784,880,784,1047].forEach((f,i)=>note(f,i*.16,i==4?.6:.18,'triangle',.28));
+
+
+/* ---- New here ---- */
+/* the engine: a slow, round chug, 2 s and sixteen beats. The game plays it faster while driving. */
+const sEngine=()=>{for(let i=0;i<32;i++){note(58,i*.125,.11,'triangle',i%2?.22:.3,44);noise(i*.125,.06,.05,500,200)}};
+const sTar=()=>{noise(0,.22,.10,900,320);note(240,.08,.05,'sine',.05,180);note(300,.14,.05,'sine',.05,220);note(380,.19,.06,'sine',.05,260)};
+const sCheer=()=>{for(let i=0;i<9;i++){const b=420+R()*420,d=R()*.18;tone({d,len:.9+R()*.5,f:[[0,b*.8],[.18,b*1.25],[.7,b*1.12],[1.2,b*.8]],types:['sawtooth'],v:.028,filt:'bandpass',cut:[[0,900],[.2,1500],[1,1000]],q:1.6,att:.06,rel:.4,vib:14,vibHz:5+R()*3})}
+ for(let i=0;i<26;i++)noise(.15+R()*1.3,.03,.10,3800,1500)};
+const sCar=()=>[[0,.09],[.13,.16]].forEach(([d,len])=>tone({d,len,f:[[0,560]],types:['square','triangle'],mul:[1,1.25],v:.06,cut:[[0,2200]],att:.008,rel:.04}));
+const sDoor=()=>{note(190,0,.12,'triangle',.25,110);noise(0,.06,.18,1500,500)};
+const sHatFly=()=>note(420,0,.35,'triangle',.14,900);
+
+/* ---- Working them out ---- */
+const RATE=32000;
+const SFX={move:[.4,sMove],bump:[.35,sBump],splash:[1,sSplash],hole:[1.2,sHole],pop:[.25,sPop],got:[.5,sGot],smash:[.7,sSmash],build:[.5,sBuild],dirt:[.95,sDirt],gem:[.5,sGem],roar:[1,sRoar],achoo:[1,sAchoo],
+ horn0:[.75,HORNS[0]],horn1:[.7,HORNS[1]],horn2:[1.4,HORNS[2]],horn3:[1.2,HORNS[3]],horn4:[2,HORNS[4]],boing:[.55,sBoing],uhoh:[.8,sUhOh],baa:[.7,sBaa],roll:[.45,sRoll],plop:[.65,sPlop],thud:[.45,sThud],
+ tunnel:[1,sTunnel],gate:[1.1,sGate],gateshut:[.35,sGateShut],tick:[.2,sTick],win:[1.4,sWin],try:[1.5,sTry],tar:[.35,sTar],cheer:[1.9,sCheer],car:[.4,sCar],door:[.25,sDoor],hatfly:[.45,sHatFly]};
+async function render(len,rate,f){ac=new OfflineAudioContext(1,Math.round(len*rate),rate);nbuf=null;f();const b=(await ac.startRendering()).getChannelData(0);
+ let p=0;for(const x of b)p=Math.max(p,Math.abs(x));return[b,p]}
+function wav(b,rate,k){const o=new DataView(new ArrayBuffer(44+b.length*2)),s=(a,t)=>[...t].forEach((c,i)=>o.setUint8(a+i,c.charCodeAt(0)));
+ s(0,'RIFF');o.setUint32(4,36+b.length*2,true);s(8,'WAVEfmt ');o.setUint32(16,16,true);o.setUint16(20,1,true);o.setUint16(22,1,true);o.setUint32(24,rate,true);o.setUint32(28,rate*2,true);o.setUint16(32,2,true);o.setUint16(34,16,true);
+ s(36,'data');o.setUint32(40,b.length*2,true);b.forEach((x,i)=>o.setInt16(44+i*2,Math.max(-1,Math.min(1,x*k))*32767,true));return o.buffer}
+
+const send=(name,buf)=>fetch('/'+name,{method:'POST',body:buf});
+(async()=>{const loud={};
+ for(const[k,[len,f]]of Object.entries(SFX)){const[b,p]=await render(len,RATE,f);loud[k]=+p.toFixed(4);let n=b.length;while(n>RATE*.1&&Math.abs(b[n-1])<p*.002)n--;await send(k+'.wav',wav(b.slice(0,n),RATE,.9/p))}
+ {const[b,p]=await render(4,RATE,sEngine);loud.engine=+p.toFixed(4);await send('engine.wav',wav(b.slice(RATE*2),RATE,.9/p))}
+ await send('loud.json',JSON.stringify(loud,null,1));await send('done','')})().catch(e=>send('done',String(e.stack)));
+</script>

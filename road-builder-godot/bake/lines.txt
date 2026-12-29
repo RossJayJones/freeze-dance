@@ -1,0 +1,130 @@
+Drive the bulldozer to the house!
+Hooray! You did it!
+Press OK for a new road.
+Honk the horn to shoo the sheep!
+Grab the golden bubbles to help you!
+Push the round boulders!
+Go around the rocks.
+Try the rabbit holes!
+Don't fall in the water!
+Don't fall in the holes!
+Don't fall in the water or the holes!
+Don't wake the sleeping dragon!
+Don't wake the sleeping lion!
+Don't wake the sleeping dragon or lion!
+A bridge! Now you can cross the water.
+A pile of dirt! Now you can fill a hole.
+A big hammer! Now you can smash a rock.
+An extra hard hat!
+A key! Now you can open the gate.
+Great try, builder!
+That's your turn.
+Next builder, press OK.
+Next builder!
+Use the arrows to drive the bulldozer to the house.
+Find the bridge to cross the river.
+Find the hammer to smash the rock wall.
+Find the dirt to fill the ditch.
+Find the key to open the gate.
+Then find the bridge to cross the river.
+Then find the hammer to smash the rock wall.
+Then find the dirt to fill the ditch.
+Then find the key to open the gate.
+Little road
+Big road
+Easy
+Hard. You need the power-ups!
+Garage
+Music on
+Music off
+The garage! Choose how your bulldozer looks.
+10 gems! You got red paint!
+20 gems! You got a crown!
+30 gems! You got a quack horn!
+40 gems! You got a rainbow road!
+50 gems! You got blue paint!
+60 gems! You got a cowboy hat!
+70 gems! You got a moo horn!
+80 gems! You got a brick road!
+90 gems! You got pink paint!
+100 gems! You got a party hat!
+110 gems! You got a trumpet horn!
+120 gems! You got a candy road!
+130 gems! You got green paint!
+140 gems! You got a pirate hat!
+150 gems! You got a siren!
+160 gems! You got purple paint!
+170 gems! You got rainbow paint!
+Paint.
+Hat.
+Horn.
+Road.
+Yellow
+Red
+Blue
+Pink
+Green
+Purple
+Rainbow
+Hard hat
+Crown
+Cowboy hat
+Party hat
+Pirate hat
+Beep beep
+Quack
+Moo
+Trumpet
+Siren
+Rainbow road
+Brick road
+Candy road
+Collect 10 gems for red paint.
+Collect 20 gems for a crown.
+Collect 30 gems for a quack horn.
+Collect 40 gems for a rainbow road.
+Collect 50 gems for blue paint.
+Collect 60 gems for a cowboy hat.
+Collect 70 gems for a moo horn.
+Collect 80 gems for a brick road.
+Collect 90 gems for pink paint.
+Collect 100 gems for a party hat.
+Collect 110 gems for a trumpet horn.
+Collect 120 gems for a candy road.
+Collect 130 gems for green paint.
+Collect 140 gems for a pirate hat.
+Collect 150 gems for a siren.
+Collect 160 gems for purple paint.
+Collect 170 gems for rainbow paint.
+Wow! So many gems!
+You have
+gems
+gem
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+30
+40
+50
+60
+70
+80
+90
+100
