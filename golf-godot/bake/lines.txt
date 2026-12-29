@@ -1,0 +1,117 @@
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+Up.
+Down.
+Left.
+Right.
+Point the arrow. Then press OK.
+Point the arrow at the flag. Then press OK.
+Pick a club!
+Putter. 1 to 3 squares.
+Iron. 3 to 6 squares.
+Driver. 6 to 10 squares.
+Putter!
+Iron!
+Driver!
+Count the squares to the flag!
+Good shot!
+Lovely!
+Great hit!
+Nice one!
+Well done!
+Fox's turn!
+Bear's turn!
+Rabbit's turn!
+Penguin's turn!
+Here's the hole!
+In the hole! Brilliant!
+Hole in one! Amazing!
+and
+makes
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+Fox got it in
+Bear got it in
+Rabbit got it in
+Penguin got it in
+You got a gold star!
+Super golfing!
+Brilliant!
+Fox!
+Bear!
+Rabbit!
+Penguin!
+Splash!
+Froggy found your ball!
+Ducky found your ball!
+Here you go! Have another go.
+In the sand! That's OK.
+You're in the sand!
+In the sand! Here's the sand wedge.
+Counting golf! Press OK to play.
+One player.
+Two players.
+Carry on.
+Pick a golfer!
+Player one, pick a golfer!
+Player two, pick a golfer!
+Pick a course!
+Daisy Meadow.
+Lily Pond.
+Pine Woods.
+Let's carry on!
+The same!
+Fox wins this hole!
+Bear wins this hole!
+Rabbit wins this hole!
+Penguin wins this hole!
+Great golfing, both of you!
+The edge is 1 square away.
+The edge is 2 squares away.
+The edge is 3 squares away.
+The edge is 4 squares away.
+The edge is 5 squares away.
+The tree stopped it!
+Bonk! The tree bounced it back.
+Bonk! A tree is in the way. Try another way.
+That's the edge! Turn the arrow.
+Use the arrows to point at the flag. Then press OK.
+To see the whole hole, hold OK down.
+Use left and right to choose a club. Then press OK.
+Use the arrows to add a square or take one away. Then press OK.
+Here's the whole hole! There's the flag.
+Well done, Fox!
+Well done, Bear!
+Well done, Rabbit!
+Well done, Penguin!
+You finished the round! Here's your trophy!
+And 1 gold star!
+And 2 gold stars!
+And 3 gold stars!
+Fox wins the trophy!
+Bear wins the trophy!
+Rabbit wins the trophy!
+Penguin wins the trophy!
+Fox gets a medal!
+Bear gets a medal!
+Rabbit gets a medal!
+Penguin gets a medal!
+Brilliant golfing, both of you!
+It's a tie! Trophies for both of you! Brilliant golfing!
+Let me help!

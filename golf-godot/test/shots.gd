@@ -1,0 +1,52 @@
+extends "res://test/kit.gd"
+## Test only: takes the pictures in screenshots/.   -- out=<folder>
+
+func later(name_: String, what: Callable):
+	await until(what, 30)
+	await snap(name_)
+
+
+func _ready():
+	await open()
+	await wait(1.0)
+	await snap("1-title")
+	game.players = 2
+	game.to_golfers(0)
+	await wait(1.4)
+	await snap("2-golfers")
+	game.who = ["rabbit", "bear"]
+	game.to_courses()
+	await wait(1.6)
+	await snap("3-courses")
+	await begin_at(1, 1, [Vector2i(3, 9), Vector2i(3, 9)], {who = ["fox", "penguin"]})
+	await tap(KEY_ENTER)
+	await wait(1.2)
+	await snap("4-clubs")
+	await tap(KEY_RIGHT)
+	await tap(KEY_ENTER)
+	await wait(0.3)
+	await tap(KEY_UP)
+	await tap(KEY_UP)
+	await wait(1.4)
+	await snap("5-counting")
+	await begin_at(1, 0, [Vector2i(1, 2)], {who = ["bear"]})
+	await shoot("right", "iron", 5)
+	await until(func(): return game.critter != null and game.critter.visible and game.critter.rotation.y < -1.0, 30)
+	await wait(0.6)
+	await snap("6-frog")
+	await turn()
+	await begin_at(2, 2, [Vector2i(13, 6)], {who = ["penguin"]})
+	await shoot("down", "iron", 3)
+	await until(func(): return game.holed[0], 30)
+	await wait(1.45)
+	await snap("7-in-the-hole")
+	await begin_at(2, 2, [Vector2i(13, 6), Vector2i(12, 9)], {who = ["fox", "bear"], score = [[2, 3, 1], [2, 3, 0]]})
+	await shoot("down", "iron", 3)
+	await turn()
+	await shoot("right", "putter", 1)
+	await until(func(): return game.step == "holeEnd", 30)
+	await wait(1)
+	await tap(KEY_ENTER)
+	await wait(1.9)
+	await snap("8-trophy")
+	finish()

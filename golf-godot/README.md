@@ -1,0 +1,195 @@
+# Counting golf 3D
+
+A counting game made with Godot 4.7, in blocks. Hit a golf ball across a course of
+squares, counting the squares to the flag to choose each shot. Four animal golfers
+walk the course and swing the clubs, and a mole in a golf cap says what to do. It's
+[Counting golf](../golf/README.md), the web game, built again in 3D: the rules, holes,
+clubs and words are the same.
+
+## Run it
+
+```
+cd ~/Work/freeze-dance/golf-godot
+tools/bake.sh            # once, and after changing a shape, a sound or levels.md
+~/.local/opt/godot/Godot_v4.7.2-stable_linux.x86_64 --path .
+```
+
+It opens full screen. Add `--windowed --resolution 1280x720` for a window. That Godot
+is the official download, and isn't on the PATH.
+
+## Controls
+
+| | Remote or keyboard | Controller | Mouse or finger |
+| --- | --- | --- | --- |
+| Choose, aim, count | Arrows | Stick or D-pad | Tap it |
+| OK, hit | OK, Enter, Space | ✕, ○, Start | Tap it again |
+| Look at the whole hole, while aiming | Hold OK, or L | △, or hold ✕ or ○ | The eye |
+| Back; on the title it quits | Back, Escape | □ | The arrow, top left |
+| Hear it again | | | The mole or his bubble |
+
+## How to play
+
+- Pick **1 player** or **2 players** (or **Carry on**), a golfer each, and a course.
+  A round is 3 holes.
+- The hole pops up block by block, and the camera flies to the flag and back. OK
+  skips that.
+- A shot has three steps, and Back goes back through them:
+  1. **Aim** up, down, left or right.
+  2. **Pick a club**: Putter 1–3 (rolls), Iron 3–6 and Driver 6–10 (both fly). It
+     starts on the Iron. In sand, it's always the Sand wedge, 1–3 (flies), and this
+     step is skipped.
+  3. **Count the squares.** The arrow along the aim adds a square, and the opposite one
+     takes one away. When aiming sideways, up and down work too. OK hits.
+- Each square is counted aloud as the ball crosses it, and keeps its number.
+- The ball has to stop on the hole. A flying ball goes over water, trees and sand, and
+  only its landing matters. On a tree, it drops back to the square before. A putt stops
+  before a tree or the edge, and on reaching sand.
+- In water, a frog brings the ball back, and the next time a duck. The shot counts.
+- After a hole done in 2 to 4 shots, the game adds them up: "4 and 2 makes 6!"
+- After 10 shots the mole helps the ball in.
+- With one player, finishing within par (the dashed places at the top left) wins a gold
+  star. With two, the fewer shots wins the star, and at the end the trophy. The other
+  player gets a medal.
+- After 20 seconds without a press, the mole repeats what to do, twice at most.
+
+Trees sink into the grass when they'd hide a ball, a golfer or a square being counted.
+The trail still never says that a tree or sand is in the way: that's left as a surprise.
+
+The golfers, the course and a round in progress are saved in `counting-golf.json` in
+Godot's user folder. Anything broken in it is ignored.
+
+## Courses
+
+`levels.md` is a copy of `golf/web/levels.md`, and explains itself. While the title
+shows, the game fetches the newest one from GitHub (`golf/web/levels.md` on `main`), for
+4 seconds at most, and keeps the last good copy. So **edits made there reach both
+games**. If that file is moved or removed, change `LIVE` in `scripts/game.gd`.
+
+After changing `levels.md` here, run `tools/bake.sh`. Holes that weren't baked still
+work: they're made on a spare thread while the menus show. Start with
+`-- levels=local` to leave GitHub alone.
+
+## Speech
+
+A parent's own recordings say the lines. They're made with
+[`letter-sounds/`](../letter-sounds/README.md), under the game name `golf-godot` in its
+`phrases.json`. After recording something, run:
+
+```
+tools/voice.sh           # and "tools/voice.sh none" leaves them all out
+```
+
+It puts whatever is recorded into `baked/voice.res`, and lists what's still missing. The
+lines to record are in `bake/lines.txt`, most heard first. Longer ones are joined up from
+them: "Fox's turn! Point the arrow. Then press OK." is two recordings, and "4 and 2 makes
+6!" is five. If a part is missing, the machine's voice says the whole line, so the two
+are never mixed in one.
+
+- Lines are looked up by their words, so the text in `phrases.json` must match.
+- Keep the numbers short, under 0.4 s: the ball crosses a square about every half second.
+- After changing what the game says, change `bake/lines.txt` too. The tests complain if
+  something said isn't covered.
+- A sum over 20 isn't in the list, because it's rare: the machine says it.
+- A new course's name needs a recording of its own. Until then the machine says it.
+- On Linux the machine's voice needs `speech-dispatcher` and a voice such as `espeak-ng`.
+  On the TV it's Android's own, through `android-tv/GodotApp.java`.
+
+**An APK with the recordings in it mustn't be published.** They're private, and this repo
+is public: git ignores `baked/`, `build/` and every `.wav`. For an app without them, use
+`android-tv/build.sh no-voice`.
+
+## On the TV
+
+```
+android-tv/build.sh      # makes build/counting-golf-3d.apk, a debug build
+adb install -r build/counting-golf-3d.apk
+```
+
+Ask before touching the family TV. The app is "Counting golf 3D"
+(`com.countinggolf3d.tv`), so it sits beside the web version. Raise `version/code` in
+`export_presets.cfg` for each build that goes on the TV. The APK has both 32-bit and
+64-bit code.
+
+The build needs, once:
+
+- Godot 4.7.2's export templates in `~/.local/share/godot/export_templates/4.7.2.stable/`.
+- `platforms;android-36` and `build-tools;36.1.0` in the Android SDK. No NDK.
+- The Java 17 and SDK paths in Godot's editor settings (`export/android/`).
+
+`build.sh` unpacks Godot's Android project into `android/` afresh each time and puts the
+files from `android-tv/` over it. Don't edit `android/` itself. The preset is marked not
+runnable on purpose: otherwise Godot runs `adb` by itself, and stops its server.
+
+The first start after an install is the slow one, while the TV compiles the shaders. The
+Funny Monkey shows meanwhile, with three hopping dots. The game draws one of everything
+behind that picture. Add new effects and materials to `warm()` in `game.gd`, or their
+first use will freeze the picture.
+
+### Picture quality
+
+The TV starts on medium, a computer on full. Words and buttons are always sharp.
+
+| | full | medium | low |
+| --- | --- | --- | --- |
+| 3D picture | 1920×1080, smoothed edges | 1280×720 | 960×540 |
+| Golfers' shadows | their own shape | their own shape | soft blobs |
+| Clouds, flowers, tufts | yes | yes | no |
+
+```
+C=com.countinggolf3d.tv/com.godot.game.GodotAppLauncher
+adb shell am start -n $C --es level low                       # also while it's running
+adb shell am start -n $C --es level medium --es tweak shape=0,msaa=2
+adb logcat -s godot GOLF3D
+```
+
+`tweak` changes one part of a level: any name in `LEVELS` in `scripts/quality.gd`, or
+`gpu=1` to time the graphics chip. On a computer: `-- level=low tweak=trim=1 log`.
+
+The log has a line a second: frame rate, then average, middle, 95th-percentile and
+longest frame in ms, how many took over 25 ms, draw calls and triangles.
+
+## How it's made
+
+No models, textures or sound files are downloaded. The fonts and the Funny Monkey come
+from this repo. One square of the course is 1 unit, and square (x, y) of a map has its
+middle at (x, 0, y).
+
+- `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
+- `scripts/game.gd`: the screens, a turn, the shot, the camera and the controls.
+- `scripts/levels.gd`: the rules of a shot, and reading `levels.md`.
+- `scripts/vox.gd`: a grid of voxels, turned into one mesh. Hidden faces are left out,
+  equal ones joined, and corners shaded.
+- `scripts/animals.gd`: the golfers, mole, frog and duck. `rig.gd` moves a golfer: each
+  is one mesh, whose parts are moved in the shader.
+- `scripts/things.gd`: trees, flag, clubs, prizes. `course.gd`: one hole, its trees and
+  its shadows, which are worked out once into a small picture.
+- `scripts/marks.gd`: the trail, numbers and soft shadows. `fx.gd`: every flying cube.
+- `scripts/hud.gd`: everything flat, on a 1600×900 stage.
+- `scripts/sound.gd`, `speech.gd`, `save.gd`, `quality.gd`, `pictures.gd`.
+- `scripts/store.gd`: hands out what `tools/bake.sh` saved in `baked/`, which git ignores.
+  If the code has changed since, it makes everything afresh, and starts slowly.
+- There are no lights: the shaders work out the daylight from each face's direction. The
+  sun's direction is in both `shaders/day.gdshaderinc` and `course.gd`.
+
+After changing how something looks, some pictures need taking again:
+
+- `tools/pics.sh`: the faces, balls, clubs, star and club cards (`art/pics`).
+- `tools/badge.sh`: the TV's banner and icons.
+- `node tools/icons.mjs`: the flat icons and the ground numbers (`art/flat`).
+- `node tools/art.mjs`: the intro's pictures, from `shared/funny-monkey/`.
+
+## Tests
+
+`test/` plays the game with real key presses, with a save file of its own. The game never
+loads it, and it isn't in the APK.
+
+```
+node test/rules.mjs                                            # the same rules as the web game?
+godot --path . res://test/play.tscn -- out=/tmp level=low fast=2    # every hole, to the end
+```
+
+Also `events` (everything that can happen to a ball), `hands` (controller, mouse, touch,
+Look, Back, reminders), `odd` (damaged saves, new courses), `voice` (recordings, with beeps
+for a voice), `look` and `shots` (pictures of the screens), `levels` (frame times), `first`
+(does anything freeze on a first run), and `zoo` and `hole` (golfers and holes by
+themselves).
