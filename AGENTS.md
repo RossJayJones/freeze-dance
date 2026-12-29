@@ -19,8 +19,8 @@ game starts with. See "The Funny Monkey splash" below.
 
 Current games:
 
-- `freeze-dance/`: freeze dance (musical statues) with built-in music,
-  curated YouTube videos, the family's own songs, and an exercise mode.
+- `freeze-dance-godot/`: freeze dance (musical statues) with its own music,
+  the family's own songs, and an exercise mode.
 - `road-builder/`: drive a bulldozer to a house, laying road round rocks,
   water and holes.
 - `helicopter-rescue-godot/`: fly a helicopter over a forest, lift animals who
@@ -32,7 +32,7 @@ Current games:
   island each clue describes, collecting treasure on the way to the X. The
   voyages live in `web/levels.md`.
 
-To start a new game, copy `freeze-dance/android/` into the new folder, then:
+To start a new web game, copy `road-builder/android/` into the new folder, then:
 
 - change `namespace` and `applicationId` in `app/build.gradle.kts`;
 - move the package directory under `app/src/main/java/` to match;
@@ -71,7 +71,7 @@ For a new game:
   WebView via `postVisualStateCallback`, and swaps the window background for
   `@color/stage`. If `ready()` never comes, it shows the page after 5 s anyway.
 
-Copying `freeze-dance/android/` brings the last three with it. Only the page
+Copying `road-builder/android/` brings the last three with it. Only the page
 markers need adding by hand.
 
 While the intro shows, it keeps the keys and the Back hook (`fdBack`) to

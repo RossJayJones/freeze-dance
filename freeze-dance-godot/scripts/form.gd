@@ -431,9 +431,3 @@ func meshes() -> Array:
 
 func triangles() -> int:
 	return (ix.size() + ink_ix.size()) / 3
-
-
-static func face(path: String) -> FontFile:
-	var f := FontFile.new()
-	f.data = FileAccess.get_file_as_bytes(path)
-	return f

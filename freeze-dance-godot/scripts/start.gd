@@ -29,6 +29,8 @@ func _ready():
 		game.app.ready()
 		await get_tree().create_timer(0.25).timeout
 	if intro.showing:
+		game.show_behind(false)          # no need to draw it while the intro hides it
+		intro.fading.connect(func(): game.show_behind(true))
 		intro.begin()
 		await intro.done
 	game.start()

@@ -169,6 +169,8 @@ func _process(_dt):
 	var t := Time.get_ticks_usec()
 	if last:
 		times.append((t - last) / 1000.0)
+		if t - last > 150000:            # anybody would see that
+			print("%s late frame: %d ms, scene=%s for %.1f s, %.1f s after the start" % [TAG, (t - last) / 1000, game.scene, game.clock - game.scene_at, t / 1000000.0])
 	last = t
 	if t - asked < 1000000:
 		return

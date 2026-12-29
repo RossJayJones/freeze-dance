@@ -2,13 +2,13 @@ extends CanvasLayer
 ## Everything flat: titles, name plates, the music tiles, the row of stars, the words and the counting. Always drawn at the
 ## screen's own size, so it stays sharp however small the 3D is. Laid out on 1920 x 1080.
 
-const Form := preload("res://scripts/form.gd")
 const Pictures := preload("res://scripts/pictures.gd")
-const Dancers := preload("res://scripts/dancers.gd")
+const Dancers := preload("res://scripts/who.gd")
 const INK := Color("2b1d16")
 const CREAM := Color("fbf0d6")
 const GOLD := Color("eeb73c")
 const RED := Color("cf4a2f")
+const SAY := 150
 
 var font: Font
 var root := Control.new()
@@ -22,6 +22,8 @@ var plates := []
 var mode_tip: Label
 var play := Control.new()
 var say_ := Label.new()
+var say_at := Control.new()              # how big they are. Always written the same size and then scaled, as every new size of
+                                         # letter has to be drawn afresh, which a slow TV can't do in the middle of a dance
 var hint: Label
 var count_ := Label.new()
 var stars := []
@@ -100,7 +102,7 @@ func _panel(into: Control, at: Rect2) -> Panel:
 
 
 func _init():
-	font = Form.face("res://fonts/LilitaOne-Regular.woff2")
+	font = Pictures.face("res://fonts/LilitaOne-Regular.woff2")
 
 
 func _ready():
@@ -139,11 +141,13 @@ func _ready():
 	# playing
 	star_row.position = Vector2(0, 22)
 	play.add_child(star_row)
-	_dress(say_, 128, CREAM, 36)
-	say_.position = Vector2(60, 92)
-	say_.size = Vector2(1800, 160)
-	say_.pivot_offset = Vector2(900, 80)
-	play.add_child(say_)
+	_dress(say_, SAY, CREAM, 40)
+	say_.position = Vector2(-1200, -100)
+	say_.size = Vector2(2400, 200)
+	say_.pivot_offset = Vector2(1200, 100)
+	say_at.position = Vector2(960, 172)
+	say_at.add_child(say_)
+	play.add_child(say_at)
 	_dress(count_, 330, GOLD, 60)
 	count_.position = Vector2(1330, 380)
 	count_.size = Vector2(500, 380)
@@ -281,15 +285,12 @@ func light_stars(n: int):
 			tw.tween_property(stars[i], "scale", Vector2.ONE, 0.3)
 
 
-## Big words. Everything fits on one line: the longest are made a little smaller
+## Big words, on one line: the longest are made a little smaller
 func say(words: String, ice := false):
 	cold = ice
 	say_.text = words
-	var size := 150 if ice else 128
-	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	if wide > 1720:
-		size = int(size * 1720 / wide)
-	say_.add_theme_font_size_override("font_size", size)
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, SAY).x
+	say_at.scale = Vector2.ONE * minf(1.0 if ice else 128.0 / SAY, 1720.0 / wide)
 	say_.add_theme_color_override("font_color", Color("effaff") if ice else CREAM)
 	if say_.has_meta("tw"):
 		say_.get_meta("tw").kill()
@@ -332,8 +333,9 @@ func _process(dt):
 	clock += dt
 
 
-## Draw every letter and picture once, out of sight behind the intro
-func warm(on: bool):
+## Draw every picture, and every letter that will be wanted at its size, once, out of sight behind the intro. big: all that
+## goes in the big words; small: in the hints
+func warm(on: bool, big := "", small := ""):
 	if not on:
 		for n in root.get_children():
 			if n.has_meta("warm"):
@@ -343,6 +345,11 @@ func warm(on: bool):
 	for k in Pictures.ICONS:
 		image(root, Pictures.icon(k), Rect2(i * 60, 0, 60, 60)).set_meta("warm", 1)
 		i += 1
-	var letters := "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz ,.:!?()0123456789"
-	for s in [[150, 36], [128, 36], [330, 60], [44, 13]]:
-		text(root, letters if s[0] < 300 else "0123456789", s[0], Rect2(0, 100 + s[0], 1920, 200), CREAM, s[1]).set_meta("warm", 1)
+	for s in [[big, SAY, 40], ["0123456789", 330, 60], [small, 44, 13]]:
+		var once := ""
+		for c in s[0]:
+			if not c in once:
+				once += c
+		text(root, once, s[1], Rect2(0, 100 + s[1], 1920, 200), CREAM, s[2]).set_meta("warm", 1)
+	for z in zs:
+		text(root, "Z", z.get_theme_font_size("font_size"), Rect2(0, 700, 200, 200), CREAM, 24).set_meta("warm", 1)

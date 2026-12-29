@@ -4,7 +4,7 @@ extends Node3D
 ## once it has settled, nothing is worked out at all.
 
 const Moves := preload("res://scripts/moves.gd")
-const Dancers := preload("res://scripts/dancers.gd")
+const Dancers := preload("res://scripts/who.gd")
 const Store := preload("res://scripts/store.gd")
 const NONE := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
@@ -71,7 +71,7 @@ func _init(who_ := ""):
 	if toon == null:
 		toon = load("res://shaders/toon.gdshader")
 		shade = load("res://shaders/shade.gdshader")
-	var m: Array = Store.thing(id, func(): return Dancers.make(id).meshes())
+	var m: Array = Store.thing(id, Store.maker("dancers", "make", [id], true))
 	pivot = Dancers.pivots(id)
 	rows.resize(96)
 	for i in 32:

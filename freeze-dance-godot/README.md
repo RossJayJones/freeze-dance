@@ -1,12 +1,12 @@
-# Freeze dance 3D
+# Freeze dance
 
 Musical statues. Pick a dancer and copy the moves; when the music stops, everybody
 freezes. Or be the DJ and stop the music yourself, or do ten exercises with the dancer
 counting. There's no score and no way to lose. For young children who can't read yet:
 everything is spoken as well as shown.
 
-It's the web game in [`freeze-dance/`](../freeze-dance/) made again in 3D with Godot 4.7,
-with new music and without the YouTube videos. It never uses the internet.
+It's made with Godot 4.7, in 3D, all in code, and never uses the internet. It began as a
+web page. That version is in git history, in `freeze-dance/`.
 
 ![Dancing](screenshots/dance.png)
 
@@ -74,7 +74,7 @@ Nobody knows their tempo, so the dancer keeps to the tempo of its own tune.
 
 The tunes are in [`music/`](music/README.md). `tunes.json` there gives the tempo, the
 length in beats and good beats to start from, and `tools/bake.sh` takes them in. While a
-dancer has no tune there, the old one from the web version is used, from `art/standin/`.
+dancer has no tune there, a plain one from `art/standin/` is used.
 `bake.sh` says which it took.
 
 The dancing has no clock of its own: `beat()` in `scripts/sound.gd` works out which beat is
@@ -108,11 +108,9 @@ tools/voice.sh                           # puts them into baked/voice.res
 
 ```
 android-tv/build.sh      # makes build/freeze-dance-3d.apk, a debug build
-adb install -r build/freeze-dance-3d.apk
 ```
 
-Ask before touching the family TV. The app is "Freeze dance 3D" (`com.freezedance3d.tv`),
-so it sits beside the web version (`com.freezedance.tv`). It asks for no permissions.
+The app is "Freeze dance" (`com.freezedance3d.tv`). It asks for no permissions.
 Raise `version/code` in `export_presets.cfg` for each build that goes on the TV. The APK
 has both 32-bit and 64-bit code.
 
@@ -130,6 +128,23 @@ afresh and the files from `android-tv/` put over it. The preset is marked not ru
 on purpose: otherwise Godot calls `adb` by itself, and stops its server.
 
 `android-tv/art.tscn` draws the banner and the icons from the game.
+
+### Install on the TV
+
+Ask before touching the family TV: somebody may be using it.
+
+1. On the TV: Settings → System → About, then press OK on **Android TV OS build** seven
+   times to turn on developer options.
+2. Settings → System → Developer options: turn on **USB debugging** (and **Wireless
+   debugging** on newer Google TVs).
+3. Find the TV's IP address (Settings → Network & Internet), then:
+
+```
+adb connect <tv-ip>:5555      # accept the prompt on the TV
+adb install -r build/freeze-dance-3d.apk
+```
+
+The app shows up in the TV's Apps row as **Freeze dance**.
 
 ### Starting up
 
@@ -161,7 +176,8 @@ adb logcat -s godot FD3D
 `tweak` changes one part of a level: any name in `LEVELS` in `scripts/quality.gd`, or
 `gpu=1` to time the graphics chip. The log has a line a second: frame rate, then
 average, middle, 95th-percentile and longest frame in ms, how many took over 25 ms, draw
-calls, triangles, and how late the sound is taken to be. The app always writes it.
+calls, triangles, and how late the sound is taken to be. The app always writes it, and
+also says `late frame` for any that took over 150 ms, with the screen and the time.
 
 ### Lights
 
@@ -179,10 +195,12 @@ credits. The font, icons, sounds and Funny Monkey come from this repo.
 - `scripts/moves.gd`: every dance, statue and exercise, each a function that sets a pose
   for a moment in the music. `dancer.gd` turns the pose into bones: feet stay planted and
   knees follow, and ears, tails and scarves swing behind.
+- `scripts/who.gd`: who the dancers are and where they bend.
 - `scripts/dancers.gd`: the four dancers' shapes, in code, made with `form.gd`. Each is a
   single mesh with its outline in it, moved by 32 bones, so it's one draw call, one for
   its shadow and one for its reflection.
-- `scripts/stage.gd`, `props.gd`: the stage, and what stands on it.
+- `scripts/stage.gd`: the stage. `scenery.gd`, `props.gd` and `bits.gd` draw it, what stands
+  on it and what flies about. A baked game never loads any of the drawing scripts.
 - `scripts/store.gd`: hands out the shapes and sounds that `tools/bake.sh` saved in
   `baked/`, which git ignores. If the code has changed since, it makes them afresh.
 - `scripts/hud.gd`, `pictures.gd`, `fx.gd`, `sound.gd`, `songs.gd`, `speech.gd`,
@@ -190,7 +208,7 @@ credits. The font, icons, sounds and Funny Monkey come from this repo.
 - `shaders/`: there are no Godot lights. `toon` works out two flat steps of light, and
   `shade` flattens the same mesh onto the floor for its shadow. The reflection is the
   dancer upside down under a floor that's a little see-through.
-- `tools/sounds.mjs`: records the web version's sounds and old tunes into `art/`. Run it
+- `tools/sounds.mjs`: works out the sounds and stand-in tunes into `art/`. Run it
   with `node` (it needs Chromium), then `tools/bake.sh`.
 - `tools/art.mjs`: copies the intro's pictures from `shared/funny-monkey/`.
 
@@ -200,6 +218,14 @@ The game never loads them, and they aren't in the app.
 ```
 godot --path . res://test/rounds.tscn -- level=low speed=5     # every mode with every dancer, to the end
 godot --path . res://test/controls.tscn
+```
+
+`first` checks that nothing is got ready in the middle of a game, where a new shader stops
+the picture for a second on the TV. Anything new that's drawn has to be in `warm()` in
+`game.gd`. Run it with empty caches, as after an install:
+
+```
+XDG_DATA_HOME=$(mktemp -d) MESA_SHADER_CACHE_DISABLE=true godot --path . res://test/first.tscn
 ```
 
 Also `timing` (how close the dancing is to the beat, and how fast the music stops), `songs`

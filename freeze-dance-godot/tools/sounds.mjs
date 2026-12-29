@@ -1,4 +1,4 @@
-// Works out the sound effects into art/sounds/, and the old tunes into art/standin/, with the synthesiser in
+// Works out the sound effects into art/sounds/, and the stand-in tunes into art/standin/, with the synthesiser in
 // tools/sounds.html and a hidden Chromium. Needs chromium and ffmpeg. Run it again only when a sound changes, then tools/bake.sh.
 import {createServer} from 'node:http';import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {spawn,execFileSync} from 'node:child_process';import {homedir} from 'node:os';import {join} from 'node:path';

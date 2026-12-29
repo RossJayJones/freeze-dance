@@ -113,5 +113,5 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The app shows up in the TV's Apps row as **Road builder**. See
-[the freeze dance README](../freeze-dance/README.md#install-on-the-tv) for
+[the freeze dance README](../freeze-dance-godot/README.md#install-on-the-tv) for
 turning on developer options and adb on the TV.

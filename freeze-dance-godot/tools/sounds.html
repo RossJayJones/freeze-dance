@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset="utf-8"><script>
-// The first Freeze Dance's own sounds and tunes, worked out once instead of while it plays. The synthesiser and the notes
-// are the ones in freeze-dance/web/index.html. The tunes are only stand-ins, for until music/ has its new ones.
+// The game's sounds, worked out once instead of while it plays, and a plain tune for each dancer: stand-ins, for when music/
+// has none.
 let ac,nbuf;const R=Math.random,RATE=44100;
 const note=(f,at,len,type,v,out,slide)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+len);g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(out);o.start(at);o.stop(at+len+.02)};
 const noise=(at,len,v,type,freq,out,q=1,sweep,up)=>{const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
@@ -27,7 +27,7 @@ function tune(h){const prog=h.chords.split(' ').map(k=>CHORD[k]),step=15/h.bpm,l
   const c=h.hook[(n%(SONG*16))%32];if(c!='.'&&!(bar==9&&i>=12)){const tones=[...ch,...ch.map(t=>t+12)];let j=1;while(j<4&&h.hook[(n+j)%32]=='.')j++;note(h.key*st(tones[c]),at,step*j*.95,h.wave,loud,lf)}}}
 const fx=(list,type='sine',v=.22)=>list.forEach(([f,d,l=.18,s])=>note(f,d,l,type,v,ac.destination,s));
 const crack=(at,v)=>{noise(at,.05,v,'highpass',3200,ac.destination);noise(at+.02,.16,v*.5,'bandpass',5200,ac.destination,3)};
-const FX={ // name: [seconds, what]. The first six are the old game's.
+const FX={ // name: [seconds, what]. 
  ice:[1,()=>fx([[2100,0,.5],[1580,.07,.5],[1190,.14,.7]])],
  giggle:[.7,()=>fx([[620,0,.1,880],[700,.14,.1,980],[620,.28,.1,880],[760,.42,.16,1100]],'triangle',.35)],
  tick:[.12,()=>fx([[660,0,.08]],'triangle',.25)],

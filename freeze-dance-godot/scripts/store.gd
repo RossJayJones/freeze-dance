@@ -4,7 +4,7 @@ extends RefCounted
 ## made here the first time it's wanted.
 
 const PATH := "res://baked/things.res"
-const FROM := ["form", "dancers", "stage", "props", "pictures", "sound", "fx"]
+const FROM := ["form", "who", "dancers", "scenery", "props", "pictures", "sound", "bits"]
 
 static var things := {}
 static var opened := false
@@ -34,6 +34,14 @@ static func open():
 		return
 	things = r.get_meta("things")
 	from_file = true
+
+
+## What makes a shape: a function in one of the drawing scripts. They're long, and slow for a TV to compile, so none is
+## loaded unless something in it hasn't been baked. mesh: it gives a Form, and its meshes are what's wanted.
+static func maker(file: String, what: String, args := [], mesh := false) -> Callable:
+	return func():
+		var got = Callable(load("res://scripts/%s.gd" % file), what).callv(args)
+		return got.meshes() if mesh else got
 
 
 static func thing(id: String, make: Callable):

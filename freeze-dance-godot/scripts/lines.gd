@@ -2,7 +2,7 @@ extends RefCounted
 ## Every line the game speaks. A parent records these (see "Speech" in README.md), and a recording is found by its words, so
 ## changing one here means recording it again.
 
-const Dancers := preload("res://scripts/dancers.gd")
+const Dancers := preload("res://scripts/who.gd")
 const Moves := preload("res://scripts/moves.gd")
 
 const WHAT := "What shall we play?"

@@ -7,7 +7,8 @@ const Dancers := preload("res://scripts/dancers.gd")
 const Pictures := preload("res://scripts/pictures.gd")
 const Props := preload("res://scripts/props.gd")
 const Sound := preload("res://scripts/sound.gd")
-const Stage := preload("res://scripts/stage.gd")
+const Scenery := preload("res://scripts/scenery.gd")
+const Bits := preload("res://scripts/bits.gd")
 
 
 func _init():
@@ -18,11 +19,13 @@ func _init():
 	for id in Props.ALL:
 		Store.thing(id, func(): return Props.make(id).meshes())
 	Store.thing("block", Props.block)
-	Store.thing("scenery", func(): return Stage.scenery().meshes())
-	Store.thing("sunburst", func(): return Stage.sunburst().meshes())
-	Store.thing("mirror_ball", func(): return Stage.mirror_ball().meshes())
-	Store.thing("moon", func(): return Stage.moon_shape().meshes())
-	Store.thing("beam", Stage.beam_shape)
+	Store.thing("scenery", func(): return Scenery.scenery().meshes())
+	Store.thing("sunburst", func(): return Scenery.sunburst().meshes())
+	Store.thing("mirror_ball", func(): return Scenery.mirror_ball().meshes())
+	Store.thing("moon", func(): return Scenery.moon_shape().meshes())
+	Store.thing("beam", Scenery.beam_shape)
+	for id in ["star", "puff", "ice", "paper"]:
+		Store.thing("bit_" + id, Callable(Bits, id))
 	var tris := ""
 	for id in Store.things:
 		if Store.things[id] is Array:
@@ -37,12 +40,15 @@ func _init():
 	Pictures.ring(Store.things.intro_fmP)
 	Sound.load_all()
 	var tunes := Sound.load_tunes()
+	DirAccess.make_dir_recursive_absolute("res://baked")
 	for id in tunes:
+		var o := Resource.new()
+		o.set_meta("ogg", FileAccess.get_file_as_bytes(tunes[id].file))
+		ResourceSaver.save(o, Sound.BAKED % id)
 		print("tune for %s: %s, %d beats at %d" % [id, tunes[id].from, tunes[id].beats, tunes[id].bpm])
 	var r := Resource.new()
 	r.set_meta("stamp", Store.stamp())
 	r.set_meta("things", Store.things)
-	DirAccess.make_dir_recursive_absolute("res://baked")
 	var err := ResourceSaver.save(r, "res://baked/new.res", ResourceSaver.FLAG_COMPRESS)
 	if err == OK:                        # in one go, as the game may be starting
 		err = DirAccess.rename_absolute("res://baked/new.res", Store.PATH)

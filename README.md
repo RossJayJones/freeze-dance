@@ -6,7 +6,7 @@ each wrapped in a small Android TV app.
 
 | Game | |
 |---|---|
-| [Freeze dance](freeze-dance/) | Dance while the music plays, freeze when it stops. Also has an exercise mode. |
+| [Freeze dance](freeze-dance-godot/) | Dance while the music plays, freeze when it stops. Also has an exercise mode. |
 | [Road builder](road-builder/) | Drive a bulldozer to the house, laying road and steering round rocks, water and holes. |
 | [Helicopter rescue](helicopter-rescue-godot/) | Fly a helicopter over the forest and lift animals who need help to the shelter. |
 | [Counting golf](golf-godot/) | Count the squares to the flag, pick a club, and play round with animal golfers. |

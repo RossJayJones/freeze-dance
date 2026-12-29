@@ -7,6 +7,7 @@ extends Node
 
 const Store := preload("res://scripts/store.gd")
 const DIR := "res://art/sounds/"
+const BAKED := "res://baked/tune_%s.res"
 const TUNES := ["res://music/", "res://art/standin/"]
 const LOUD := {ice = 1.0, giggle = 0.8, tick = 0.7, win = 0.9, thaw = 0.9, sleep = 1.0, press = 0.8, whoosh = 0.5, bump = 0.6}
 const MUSIC := 0.62
@@ -17,7 +18,7 @@ var tunes: Dictionary
 var players := []
 var turn := 0
 var music := AudioStreamPlayer.new()
-var tune := {}                           # what's playing: {ogg, bpm, beats, seconds, starts, from}
+var tune := {}                           # what's playing: {file, bpm, beats, seconds, starts, from}
 var streams := {}                        # the tunes, ready to play. Opened off to one side, as it takes a slow TV a moment
 var opening := {}
 var playing := false
@@ -70,14 +71,14 @@ static func _tune(dir: String, id: String) -> Dictionary:
 	var file: String = dir + str(t.get("file", id + ".ogg"))
 	if not FileAccess.file_exists(file) or float(t.get("bpm", 0)) < 40 or float(t.get("beats", 0)) < 8:
 		return {}
-	var bytes := FileAccess.get_file_as_bytes(file)
-	if bytes.slice(0, 4).get_string_from_ascii() != "OggS":
+	var f := FileAccess.open(file, FileAccess.READ)
+	if f.get_buffer(4).get_string_from_ascii() != "OggS":
 		return {}
 	var starts := []
 	for b in t.get("restart_beats", [0]):
 		if float(b) >= 0.0 and float(b) < float(t.beats):
 			starts.append(float(b))
-	return {ogg = bytes, bpm = float(t.bpm), beats = float(t.beats), seconds = float(t.beats) * 60.0 / float(t.bpm), starts = starts if starts else [0.0], from = dir}
+	return {file = file, bpm = float(t.bpm), beats = float(t.beats), seconds = float(t.beats) * 60.0 / float(t.bpm), starts = starts if starts else [0.0], from = dir}
 
 
 func _ready():
@@ -100,7 +101,9 @@ func _ready():
 
 
 func _open(id: String):
-	var s := AudioStreamOggVorbis.load_from_buffer(tunes[id].ogg)
+	var baked := BAKED % id
+	var ogg: PackedByteArray = load(baked).get_meta("ogg") if Store.from_file and ResourceLoader.exists(baked) else FileAccess.get_file_as_bytes(tunes[id].file)
+	var s := AudioStreamOggVorbis.load_from_buffer(ogg)
 	s.loop = true
 	streams[id] = s
 

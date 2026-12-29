@@ -23,6 +23,7 @@ var clock := 0.0
 var from := 0.0
 var ends := 0.0
 var asked := 0.0
+var reading := -1
 signal spoke(secs: float)
 signal began(kind: String, what: String, secs: float)
 
@@ -112,14 +113,24 @@ func _process(dt):
 	if now and clock >= ends:
 		now = ""
 	asked += dt
-	if app and asked > 0.4:              # is another of the lines said ahead of time ready? One at a time, so nothing stutters
+	if reading >= 0 and WorkerThreadPool.is_task_completed(reading):
+		WorkerThreadPool.wait_for_task_completion(reading)
+		reading = -1
+	if app and asked > 0.4 and reading < 0:              # is another of the lines said ahead of time ready? One at a time, so nothing stutters
 		asked = 0.0
 		var got: String = app.prepared()
 		if got:
 			var t := got.split("\t")
-			var clip := AudioStreamWAV.load_from_file(t[1])
-			if clip and clip.get_length() > 0.1:
-				made[key(t[0])] = trim(clip)
+			reading = WorkerThreadPool.add_task(func():      # off to one side, or the dancing stumbles
+				var clip := AudioStreamWAV.load_from_file(t[1])
+				if clip and clip.get_length() > 0.1:
+					trim(clip)
+					(func(): made[key(t[0])] = clip).call_deferred())
+
+
+func _exit_tree():
+	if reading >= 0:
+		WorkerThreadPool.wait_for_task_completion(reading)
 
 
 func busy() -> bool:

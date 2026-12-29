@@ -2,6 +2,7 @@ extends Node3D
 ## Dust, bits of ice, sparkles and confetti. Each kind is one MultiMesh, so one draw however many there are, and none when
 ## there aren't any. All solid: see-through layers are what a slow TV minds most.
 
+const Store := preload("res://scripts/store.gd")
 const PAPER := [Color("eeb73c"), Color("d8392f"), Color("26a892"), Color("fbf0d6"), Color("4f8fd0"), Color("c2589a")]
 
 var pools := {}
@@ -31,10 +32,10 @@ class Bit:
 func _ready():
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/bits.gdshader")
-	_pool("star", _star(), mat, 60)
-	_pool("puff", _lump(), mat, 40)
-	_pool("ice", _shard(), mat, 60)
-	_pool("paper", _paper(), mat, 90)
+	_pool("star", Store.thing("bit_star", Store.maker("bits", "star")), mat, 60)
+	_pool("puff", Store.thing("bit_puff", Store.maker("bits", "puff")), mat, 40)
+	_pool("ice", Store.thing("bit_ice", Store.maker("bits", "ice")), mat, 60)
+	_pool("paper", Store.thing("bit_paper", Store.maker("bits", "paper")), mat, 90)
 
 
 func _pool(id: String, mesh: Mesh, mat: Material, most: int):
@@ -51,71 +52,6 @@ func _pool(id: String, mesh: Mesh, mat: Material, most: int):
 	p.o.visible = false
 	add_child(p.o)
 	pools[id] = p
-
-
-static func _build(add: Callable) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	add.call(func(p: Vector3, n: Vector3, ink: bool):
-		st.set_color(Color(1, 1, 1, 0.0 if ink else 1.0))
-		st.set_normal(n)
-		st.add_vertex(p))
-	return st.commit()
-
-
-## A four-pointed star, inked. One unit from its middle to a point.
-static func _star() -> ArrayMesh:
-	return _build(func(put: Callable):
-		for layer in 2:
-			var r := 1.0 if layer else 1.32
-			for i in 8:
-				var a := TAU * i / 8
-				var b := TAU * (i + 1) / 8
-				var ra := r if i % 2 == 0 else (0.30 if layer else 0.42)
-				var rb := r if i % 2 else (0.30 if layer else 0.42)
-				var z := 0.03 * layer
-				put.call(Vector3(0, 0, z), Vector3.UP, not layer)
-				put.call(Vector3(cos(b) * rb, sin(b) * rb, z), Vector3.UP, not layer)
-				put.call(Vector3(cos(a) * ra, sin(a) * ra, z), Vector3.UP, not layer))
-
-
-static func _lump() -> ArrayMesh:
-	return _build(func(put: Callable):
-		for b in [[Vector3(-0.55, -0.1, 0), 0.6], [Vector3(0.1, 0.12, 0.1), 0.78], [Vector3(0.72, -0.12, 0), 0.52]]:
-			var rows := []
-			for i in 5:
-				var t := PI * i / 4
-				var row := []
-				for s in 8:
-					var u := TAU * s / 8
-					row.append(Vector3(sin(t) * cos(u), cos(t), sin(t) * sin(u)))
-				rows.append(row)
-			for i in 4:
-				for s in 8:
-					for q in [[0, 0], [1, 1], [0, 1], [0, 0], [1, 0], [1, 1]]:
-						var n: Vector3 = rows[i + q[0]][(s + q[1]) % 8]
-						put.call(b[0] + n * b[1], n, false))
-
-
-## A chip of ice: a lopsided diamond, with ink behind it
-static func _shard() -> ArrayMesh:
-	return _build(func(put: Callable):
-		var c := [Vector3(1, 0.1, 0), Vector3(0.1, 0.7, 0), Vector3(-0.8, -0.1, 0), Vector3(-0.1, -0.9, 0)]
-		for i in 4:
-			var a: Vector3 = c[i]
-			var b: Vector3 = c[(i + 1) % 4]
-			for z in [Vector3(0, 0, 0.4), Vector3(0, 0, -0.4)]:
-				var n := (b - a).cross(z - a).normalized() * signf(z.z)
-				for p in [a, b, z]:
-					put.call(p, n, false)
-			for p in [a * 1.3, b * 1.3, Vector3.ZERO]:
-				put.call(p + Vector3(0, 0, -0.02), Vector3.UP, true))
-
-
-static func _paper() -> ArrayMesh:
-	return _build(func(put: Callable):
-		for p in [[-1, -1.5], [1, 1.5], [1, -1.5], [-1, -1.5], [-1, 1.5], [1, 1.5]]:
-			put.call(Vector3(p[0], p[1], 0), Vector3.UP, false))
 
 
 func _add(id: String, at: Vector3, vel: Vector3, life: float, size: float, col: Color) -> Bit:
@@ -166,9 +102,10 @@ func chips(at: Vector3, n := 16, k := 1.0):
 		b.tumble = randf_range(2, 8)
 
 
-func confetti():
-	for i in int(80 * few):
-		var b := _add("paper", Vector3(randf_range(-3.2, 3.2), 3.2 + randf_range(0, 3.5), randf_range(-1.2, 1.6)), Vector3(0, -1.25, 0), 5.6, 0.040, PAPER[randi() % 6])
+## one: just a piece, to have it drawn
+func confetti(one := false):
+	for i in (1 if one else int(80 * few)):
+		var b := _add("paper", Vector3(0, 1, 1) if one else Vector3(randf_range(-3.2, 3.2), 3.2 + randf_range(0, 3.5), randf_range(-1.2, 1.6)), Vector3(0, -1.25, 0), 5.6, 0.040, PAPER[randi() % 6])
 		b.spin = randf_range(-5, 5)
 		b.tumble = randf_range(3, 8)
 

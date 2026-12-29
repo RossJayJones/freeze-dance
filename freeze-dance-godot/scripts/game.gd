@@ -5,11 +5,10 @@ extends Node3D
 ## The dancing follows the music as it's heard (sound.gd, beat), never a clock of its own.
 
 const Dancer := preload("res://scripts/dancer.gd")
-const Dancers := preload("res://scripts/dancers.gd")
+const Dancers := preload("res://scripts/who.gd")
 const Moves := preload("res://scripts/moves.gd")
 const Lines := preload("res://scripts/lines.gd")
 const Stage := preload("res://scripts/stage.gd")
-const Props := preload("res://scripts/props.gd")
 const Store := preload("res://scripts/store.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Fx := preload("res://scripts/fx.gd")
@@ -23,6 +22,8 @@ const ROUNDS := 7
 const PICK_X := [-2.46, -0.82, 0.82, 2.46]
 const PICK_MOVES := ["wiggle", "stomp", "groove", "wave"]        # what each does when it's chosen
 const MODE_X := [-1.95, 0.0, 1.95]
+const HINTS := ["", "Press OK to freeze everyone", "Press OK to dance again", "Grown-ups: press OK if you saw someone wobble", "Copy %s!", "Have a little rest",
+	"Press OK to play again"]
 const TIPS := ["The music stops by itself. Freeze when it does!", "DJ: press OK to freeze everyone, OK again to dance.", "Copy along: jumps, stretches and more."]
 
 var scene := "boot"                      # boot, pick, mode, dance, freeze, ex, rest, bow, sleep
@@ -93,18 +94,18 @@ func _ready():
 		var d := Dancer.new(id)
 		add_child(d)
 		dancers.append(d)
-	desk = Stage.thing("desk", Props.desk)
-	knob = Stage.thing("knob", Props.knob)
-	watch = Stage.thing("watch", Props.watch)
-	hand = Stage.thing("hand", Props.hand)
-	pillow = Stage.thing("pillow", Props.pillow)
+	desk = Stage.thing("desk", "props", "desk")
+	knob = Stage.thing("knob", "props", "knob")
+	watch = Stage.thing("watch", "props", "watch")
+	hand = Stage.thing("hand", "props", "hand")
+	pillow = Stage.thing("pillow", "props", "pillow")
 	add_child(desk)
 	desk.add_child(knob)
 	add_child(watch)
 	watch.add_child(hand)
 	hand.position = Vector3(0, 0.80, 0.148)
 	add_child(pillow)
-	block.mesh = Store.thing("block", Props.block)
+	block.mesh = Store.thing("block", Store.maker("props", "block"))
 	block_mat.shader = load("res://shaders/block.gdshader")
 	block_mat.render_priority = 2
 	block.material_override = block_mat
@@ -160,40 +161,72 @@ func _talking(secs: float):
 
 # ---------------------------------------------------------------- start-up
 
-## Draw everything there is once, out of sight behind the intro, so that nothing has to be got ready in the middle of a dance
+## Draw everything there is once, out of sight behind the intro, so that nothing has to be got ready in the middle of a
+## dance: the TV takes a second over each new shader. The game stands still meanwhile, or it would put things away again
+## before they were ever drawn. test/first.gd checks that nothing is left over.
 func warm():
-	hud.warm(true)
-	var all := [desk, watch, pillow, block, stage.icicles]
-	for o in all:
-		o.visible = true
-	block_mat.set_shader_parameter("shown", 0.5)
-	pillow.position = Vector3(0, 0, 1)
+	set_process(false)
+	var big := "Wobble!Next: You did it! Take a bow!Good night, Phew! Rest time, "
+	for m in Moves.DANCES + Moves.STATUES + Moves.EXERCISES:
+		big += m.say
+	for p in Lines.PRAISE:
+		big += p
 	for d in dancers:
-		d.twin.visible = true
-		d.dark.visible = true
+		big += d.who.name
+	hud.warm(true, big, "".join(HINTS) + "BiscuitStomperBeepPip")
+	stage.ice = 0.5
+	stage.night = 0.5
+	stage.drop = 1.0
+	stage.step(0.0, 0.0, 0.0, _top(0.6))
+	for o in [desk, watch, pillow, block]:
+		o.visible = true
+	pillow.position = Vector3(0, 0, 1)
+	block.position = Vector3(0, 0, 0.5)
+	block_mat.set_shader_parameter("shown", 0.5)
+	for d in dancers:
+		d.twin.visible = quality.now.mirror > 0
+		d.dark.visible = quality.now.shadow > 0
+		d.frost = 0.5
+		d.step(0.0, 0.0)
 	fx.puffs(Vector3(0, 0.5, 0), 2)
 	fx.sparkles(Vector3(0, 1, 0), 2)
 	fx.chips(Vector3(0, 1, 0), 2)
-	fx.confetti()
-	stage.drop = 1.0
-	for f in 4:
+	fx.confetti(true)
+	fx._process(0.0)
+	for f in 2:
 		await RenderingServer.frame_post_draw
-	for s in ["pick", "mode", "play", "pick"]:
+	hud.warm(false)
+	for s in ["mode", "play", "pick"]:   # the scenery needs no drawing again for these
+		visible = false
 		hud.show_only(s)
 		await RenderingServer.frame_post_draw
+	visible = true
 	sound.music.volume_db = -80         # and hear nothing, once: the first sound of all is slow to start
 	sound.music.stream = sound.stream(Dancers.ORDER[sel])
 	sound.music.play()
+	for p in sound.players:
+		p.stream = sound.all.tick
+		p.volume_db = -80
+		p.play()
 	await RenderingServer.frame_post_draw
+	sound.hush()
 	sound.music.stop()
 	fx.clear()
-	hud.warm(false)
+	stage.ice = 0.0
+	stage.night = 0.0
 	stage.drop = 0.0
+	stage.drop_v = 0.0
 	home(false)
 	quality.dress()
 	scene = "boot"
-	for f in 2:
-		await RenderingServer.frame_post_draw
+	set_process(true)
+	await RenderingServer.frame_post_draw
+
+
+## While the intro covers everything there's no need to draw it
+func show_behind(on: bool):
+	visible = on
+	hud.visible = on
 
 
 ## The intro has finished
@@ -418,7 +451,7 @@ func dance():
 	hero.go(move.f, 0.28)
 	hud.say(move.say)
 	speech.say(move.say)
-	hud.hint.text = "Press OK to freeze everyone" if mode == 1 else ""
+	hud.hint.text = HINTS[1] if mode == 1 else ""
 	_music()
 	if mode == 1:
 		return
@@ -450,9 +483,9 @@ func freeze():
 	hud.say(statue.say, true)
 	fx.chips(Vector3(0, hero.who.size * 0.5, 0), 9, 0.7)
 	if mode == 1:
-		hud.hint.text = "Press OK to dance again"
+		hud.hint.text = HINTS[2]
 	else:
-		hud.hint.text = "Grown-ups: press OK if you saw someone wobble"
+		hud.hint.text = HINTS[3]
 		after(4.6 + randf() * 2.0, thaw)
 
 
@@ -494,7 +527,7 @@ func exercise():
 	ex = Moves.EXERCISES[round_n]
 	hero.go(ex.f, 0.3)
 	hud.say(ex.say + "!")
-	hud.hint.text = "Copy %s!" % hero.who.name
+	hud.hint.text = HINTS[4] % hero.who.name
 	speech.say(Lines.exercise(ex))
 	_line_up()
 
@@ -529,7 +562,7 @@ func rest():
 	hud.say(p)
 	speech.say(p)
 	fx.sparkles(Vector3(0, hero.who.size * 0.55, 0), 12)
-	hud.hint.text = "Have a little rest"
+	hud.hint.text = HINTS[5]
 	after(1.4, func():
 		hud.say("Next: " + Moves.EXERCISES[round_n].say)
 		speech.say(Lines.after_that(Moves.EXERCISES[round_n])))
@@ -580,7 +613,7 @@ func sleep():
 	sound.play("sleep")
 	hud.say("Good night, %s" % hero.who.name if mode != 2 else "Phew! Rest time, %s" % hero.who.name)
 	speech.say((Lines.PHEW if mode == 2 else Lines.NIGHT) % hero.who.name)
-	hud.hint.text = "Press OK to play again"
+	hud.hint.text = HINTS[6]
 
 
 # ---------------------------------------------------------------- the controls

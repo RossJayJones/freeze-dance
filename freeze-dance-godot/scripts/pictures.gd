@@ -54,3 +54,10 @@ static func draw(file: String, wide: int, room := true) -> Texture2D:
 	im.resize(im.get_width() / 2, im.get_height() / 2, Image.INTERPOLATE_BILINEAR)
 	im.generate_mipmaps()
 	return ImageTexture.create_from_image(im)
+
+
+
+static func face(path: String) -> FontFile:
+	var f := FontFile.new()
+	f.data = FileAccess.get_file_as_bytes(path)
+	return f

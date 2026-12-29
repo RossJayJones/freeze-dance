@@ -145,7 +145,7 @@ The build needs, once:
 files from `android-tv/` over it. Don't edit `android/` itself. The preset is marked not
 runnable on purpose: otherwise Godot runs `adb` by itself, and stops its server.
 
-[The freeze dance README](../freeze-dance/README.md#install-on-the-tv) says how to turn on
+[The freeze dance README](../freeze-dance-godot/README.md#install-on-the-tv) says how to turn on
 developer options and adb on the TV.
 
 The first start after an install is the slow one, while the TV compiles the shaders. The
