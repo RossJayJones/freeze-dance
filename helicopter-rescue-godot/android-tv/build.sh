@@ -30,11 +30,13 @@ unzip -q "$source" -d "$here/android/build"
 cd "$here/android/build"
 chmod +x gradlew
 cp "$here/android-tv/GodotApp.java" src/main/java/com/godot/game/GodotApp.java
-mkdir -p res/drawable-xhdpi res/drawable res/drawable-nodpi
+mkdir -p res/drawable-{xhdpi,xxhdpi,xxxhdpi} res/drawable res/drawable-nodpi
 cp "$here/android-tv/fm_splash.xml" res/drawable/
 cp "$here/android-tv/"fm_splash_*.png res/drawable-nodpi/
 cp "$here/android-tv/fm_theme.xml" res/values/
-cp "$here/android-tv/banner.png" res/drawable-xhdpi/tv_banner.png
+cp "$here/android-tv/banner_320.png" res/drawable-xhdpi/tv_banner.png      # a TV takes the size its screen needs
+cp "$here/android-tv/banner_480.png" res/drawable-xxhdpi/tv_banner.png
+cp "$here/android-tv/banner_640.png" res/drawable-xxxhdpi/tv_banner.png
 echo 'android.builder.sdkDownload=false' >> gradle.properties   # never add to the SDK by itself
 python3 - src/main/AndroidManifest.xml <<'P'
 import sys

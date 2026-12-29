@@ -23,7 +23,7 @@ Current games:
   curated YouTube videos, the family's own songs, and an exercise mode.
 - `road-builder/`: drive a bulldozer to a house, laying road round rocks,
   water and holes.
-- `helicopter-rescue/`: fly a helicopter over a forest, lift animals who
+- `helicopter-rescue-godot/`: fly a helicopter over a forest, lift animals who
   need help on a rescue line, and carry them to a shelter.
 - `pirate-treasure/`: a reading game. Sail a ship square by square to the
   island each clue describes, collecting treasure on the way to the X. The
@@ -89,7 +89,9 @@ The players are small children who can't read yet, and a parent holds the remote
 ## The page (`web/index.html`)
 
 - Use one file with inline CSS, JS and SVG, and no build step or framework.
-  Draw art as SVG in code. Synthesise sound with Web Audio.
+  The exception is fonts: they sit in `web/fonts/` with their licence, and load
+  with a relative `@font-face`. Never link to Google Fonts. Draw art as SVG
+  in code. Synthesise sound with Web Audio.
 - Controls are the remote only: arrow keys, Enter/OK and Back. Every screen
   must work with those alone. Make the focused thing obvious, with a big
   highlight. Mouse and touch can work too, but are never required.

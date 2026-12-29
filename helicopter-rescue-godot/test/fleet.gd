@@ -1,5 +1,5 @@
 extends "res://test/zoo.gd"
-## Test only: the helicopter and everything that flies, to hold against the web version's drawings.  -- out=/tmp [turn=0.5]
+## Test only: the helicopter and everything that flies.  -- out=/tmp [turn=0.5]
 
 const Machines := preload("res://scripts/machines.gd")
 

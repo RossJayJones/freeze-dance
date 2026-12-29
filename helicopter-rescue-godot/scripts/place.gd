@@ -2,7 +2,7 @@ extends Node3D
 ## One of the four places, with the parts of it that move: clouds, smoke, palms, snow and the shelter's doors.
 
 const Actor := preload("res://scripts/actor.gd")
-const Scenery := preload("res://scripts/scenery.gd")
+const Scenery := preload("res://scripts/place_facts.gd")
 const Store := preload("res://scripts/store.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Pose := preload("res://scripts/pose.gd")
@@ -30,19 +30,19 @@ func _init(k := ""):
 		return
 	key = k
 	name = k.capitalize()
-	var m: Array = Store.thing("land_" + key, func(): return Scenery.new().land(key))
+	var m: Array = Store.thing("land_" + key, func(): return load("res://scripts/scenery.gd").new().land(key))
 	add_child(_mesh(m[0], "paint"))
 	if m[1]:
 		halo = _mesh(m[1], "halo")
 		add_child(halo)
-	shelter = Actor.new("shelter_" + key, Scenery.shelter.bind(key), Scenery.U)
+	shelter = Actor.new("shelter_" + key, Store.maker("scenery", "shelter", [key]), Scenery.U)
 	shelter.transform = Scenery.home_at()
 	shelter.fall(Vector3(-0.35, 0, -0.2))
 	add_child(shelter)
-	front = Actor.new("front_" + key, Scenery.front.bind(key), Scenery.U)
+	front = Actor.new("front_" + key, Store.maker("scenery", "front", [key]), Scenery.U)
 	front.fall(Vector3(-0.35, 0, -0.2))
 	add_child(front)
-	clouds = Actor.new("clouds_" + key, Scenery.clouds.bind(key), 1.0, false)
+	clouds = Actor.new("clouds_" + key, Store.maker("scenery", "clouds", [key]), 1.0, false)
 	clouds.body.custom_aabb = AABB(Vector3(-90, -20, -90), Vector3(180, 80, 60))
 	add_child(clouds)
 	if key in ["winter", "christmas"]:

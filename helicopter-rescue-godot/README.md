@@ -1,13 +1,16 @@
-# Helicopter Rescue 3D
+# Helicopter Rescue
 
 Fly a rescue helicopter over a forest, a snowy winter, a desert and, in December, a
 Christmas village. Animals wave and call for help. Fly over one, press OK to let the
 line down, and carry it to the shelter. Five animals make a party, and then the next
-place comes round. There's no score, no timer and no way to lose. For young children
-who can't read yet: everything is spoken as well as shown.
+place comes round. There's no score, no timer and no way to lose.
 
-It's the web game in [`helicopter-rescue/`](../helicopter-rescue/) made again in 3D with
-Godot 4.7. The rules, the numbers behind the flying and the spoken words are the same.
+It's for young children who can't read yet, with a TV remote or a game controller, so
+everything is spoken as well as shown. It looks like an old classic cartoon made solid:
+inked characters, painted scenery in warm, muted colours, squash and stretch, dust puffs
+and speed lines. It's made with Godot 4.7, all in code.
+
+It began as a web page. That version is in git history, in `helicopter-rescue/`.
 
 ![Over the forest](screenshots/forest.png)
 
@@ -43,25 +46,52 @@ Options go after `--`, for example `--path . -- theme=desert`:
 
 ## How a round goes
 
-- One or two animals need help at a time, five in a round. Each says so when it
-  arrives, and calls again every ten seconds or so.
-- When the helicopter is near enough, the animal gets an arrow and a glow. Near enough
-  is generous: 2.8 m each way, where an animal is about 2 m tall. OK then slides the
-  helicopter right over it and lets the line down.
+- The arrows fly the helicopter while they're held: left and right along the sky, up and
+  down within a band of it. It speeds up and slows down gently, and tilts as it goes.
+- One or two animals need help at a time, five in a round. Each waves under a "Help!"
+  bubble, makes its own cry, and is named: "The bunny needs help!" It calls again every
+  ten seconds or so.
+- When the helicopter is near enough, the animal gets a big bouncing arrow and a glow, and
+  the first few times the game says "Press OK!" Near enough is generous: 2.8 m each way,
+  where an animal is about 2 m tall.
+- OK lets the rescue line down, from any height. The helicopter slides right over the
+  animal, which grabs on and is reeled up to swing below it.
 - OK anywhere else lets the line down and up again, and the game says which way the
   nearest animal is. An arrow by the helicopter shows it too.
-- A carried animal swings on the line. At the shelter it's lowered by itself, hops off
-  to join the others, and sends a heart up to the row at the top.
-- After the first rescue of a round, things fly past: a thunder cloud, an eagle, geese,
-  a snow cloud, a snowflake flurry, a dust devil, a buzzard, a tumbleweed, runaway
-  presents, and Santa. A "!" shows where one will come from two seconds before. A bump
-  spins the helicopter round for a second, and that's all: a carried animal holds on.
-  If Santa is bumped he drops a present.
+- An arrow points at the landing pad by the shelter, on the right. Over it, the animal is
+  lowered by itself, hops off to join its friends, and sends a heart up to the row at the
+  top: "You saved the bunny! Hooray!"
+- After the first rescue of a round, things fly across now and then, one at a time, and
+  never while the line is down. Two seconds before, a "!" shows at the edge and height
+  where one will come in, with "Look out! A thunder cloud!" Later it's just "Look out!"
+- A bump is never a failure. The helicopter spins round, sees stars, and can't be steered
+  for a second. A carried animal pulls a "whoa" face and holds on. If something only
+  brushes past the animal, it wobbles. Dodging sometimes earns a "Good dodging!"
 - After 15 seconds without flying there's a spoken hint, three at most until somebody
   presses something.
-- At the party the friends dance, then go into the shelter, and the next place appears.
-- The order is forest, winter, desert. In December Christmas comes first.
-- Music can be turned off on the title. That's all the game saves.
+- Five animals make a party with confetti. The friends dance, go into the shelter, and the
+  next place appears.
+- The title has two buttons, Play and Music. Whether music is on is all the game saves.
+  Music goes quiet while the game talks.
+
+## The places
+
+The place changes with each round: forest, winter, desert, and round again. They all play
+the same.
+
+| | Animals | In the sky | Shelter | Song |
+| --- | --- | --- | --- | --- |
+| **Forest** | bunny, fox cub, baby deer, hedgehog, duckling, bear cub, baby owl | thunder cloud, eagle, geese | a red barn | Woodland stroll and Hop along, in turn |
+| **Winter** | arctic fox cub, polar bear cub, seal pup, penguin, snowy owlet, reindeer calf | snow cloud, snowflake flurry, geese | a log cabin with a smoking chimney | Snowball skate |
+| **Desert** | fennec fox cub, meerkat, baby camel, tortoise, jackrabbit, little lizard | dust devil, buzzard, tumbleweed | a mud hut by a pool and palms | Cactus trot |
+| **Christmas** | reindeer calf with a bell, robin, penguin in a scarf, bunny in a hat, polar bear cub with a present | snow cloud, snowflake flurry, runaway presents, Santa | a cottage with a wreath and lights | Jingle Bells (traditional) |
+
+- Each has sounds of its own: birdsong, wind, a dove, sleigh bells, crunching snow,
+  shuffling sand.
+- **Christmas comes only in December**, by the device's own date. It's then the first round
+  after the app starts, and takes its turn with the others.
+- Santa comes at least once in each Christmas round. If he bumps the helicopter he drops a
+  present.
 
 ## Speech
 
@@ -96,10 +126,9 @@ android-tv/build.sh      # makes build/helicopter-rescue-3d.apk, a debug build
 adb install -r build/helicopter-rescue-3d.apk
 ```
 
-Ask before touching the family TV. The app is "Helicopter Rescue 3D"
-(`com.helicopterrescue3d.tv`), so it sits beside the web version (`com.helicopterrescue.tv`).
-Raise `version/code` in `export_presets.cfg` for each build that goes on the TV. The APK
-has both 32-bit and 64-bit code.
+Ask before touching the family TV. The app is "Helicopter Rescue"
+(`com.helicopterrescue3d.tv`). Raise `version/code` in `export_presets.cfg` for each build
+that goes on the TV. The APK has both 32-bit and 64-bit code.
 
 The build needs, once:
 
@@ -114,12 +143,13 @@ The build needs, once:
 files from `android-tv/` over it, so don't edit `android/` itself. The preset is marked
 not runnable on purpose: otherwise Godot calls `adb` by itself, and stops its server.
 
-`android-tv/art.tscn` draws the banner and the icons from the game.
+`android-tv/art.tscn` draws the banner, in three sizes, and the icons. They're posed and lit
+specially, with the game's own shapes.
 
 ### Starting up
 
 The Funny Monkey's picture shows at once. The game builds everything and draws it once
-behind that picture, then the intro plays. Add new effects, materials and sounds to
+behind that picture, then the intro plays, and until it fades the game isn't drawn. Add new effects, materials and sounds to
 `warm()` in `game.gd`, or their first use will freeze the picture. The first start after
 an install is the slow one, as the TV compiles the shaders and keeps the result.
 
@@ -154,12 +184,15 @@ come from this repo.
 
 - `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
 - `scripts/game.gd`: the rules, the flying, the controls and the camera. The flying is
-  counted in the web version's pixels, 50 to a metre. The camera sees exactly the web
-  version's stage at the depth of the game, so sliding it sideways shows the depth
+  counted in pixels of a flat stage, 1600 by 900 with y down, 50 to a metre. The camera
+  sees exactly that stage at the depth of the game, so sliding it sideways shows the depth
   without moving anything the player aims at. It comes closer only while the helicopter
   is held still, and at the party.
 - `scripts/animals.gd`, `machines.gd`, `scenery.gd`: every shape, in code, made with
-  `kit.gd`. `actor.gd` draws one: a single mesh with its outline in it, moved by up to 16
+  `kit.gd`. A baked game never loads these four, which saves the TV compiling them. What it
+  needs to know while it runs is in `animal_facts.gd`, `machine_facts.gd` and
+  `place_facts.gd`, so don't `preload` a drawing script from the game: use `Store.maker`.
+  `actor.gd` draws one: a single mesh with its outline in it, moved by up to 16
   bones, so it's one draw call and one more for its shadow.
 - `scripts/creature.gd`, `helicopter.gd`, `hazard.gd`, `place.gd`: how those move.
 - `scripts/store.gd`: hands out the shapes and sounds that `tools/bake.sh` saved in
@@ -168,11 +201,12 @@ come from this repo.
   `save.gd`, `quality.gd`.
 - `shaders/`: there are no Godot lights. `toon` works out two flat steps of light, and
   `shade` flattens the same mesh onto the ground for its shadow.
-- `tools/sounds.mjs`: records the web version's sounds and songs into `art/sounds/`. Run
-  it with `node` (it needs Chromium), then `tools/bake.sh`.
+- `tools/sounds.mjs`: works out the sounds and songs into `art/sounds/`, with the
+  synthesiser in `tools/sounds.html`. Run it with `node` after changing one there (it needs
+  Chromium and ffmpeg), then `tools/bake.sh`.
 - `tools/art.mjs`: copies the intro's pictures from `shared/funny-monkey/`.
 
-To add an animal: draw it in `animals.gd`, add it to `WHO` there and to `THEMES` in
+To add an animal: draw it in `animals.gd`, add it to `WHO` in `animal_facts.gd` and to `THEMES` in
 `game.gd`, add its lines to `letter-sounds/phrases.json`, and run `tools/bake.sh`.
 
 `test/` has scripts that play the game with real key presses, with a save of their own.
@@ -181,8 +215,10 @@ The game never loads them, and they aren't in the app.
 ```
 godot --path . res://test/rounds.tscn -- level=low        # every place, until every animal is safe
 godot --path . res://test/controls.tscn -- theme=forest out=/tmp
+godot --path . res://test/android.tscn -- log             # speech, with a stand-in for the Android app
 ```
 
 Also `sky` (everything that flies past, bumped and dodged), `voice` (with recordings; make
 beeps to stand in for them with `clips.py`), `look` (pictures of a round), `levels` (frame
-times), and `zoo`, `fleet` and `place` (the animals, machines and places on show).
+times), `first` (does anything freeze on a first run), and `zoo`, `fleet` and `place` (the
+animals, machines and places on show).

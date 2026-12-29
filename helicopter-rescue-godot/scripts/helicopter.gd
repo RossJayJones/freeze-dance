@@ -1,9 +1,9 @@
 extends Node3D
-## The helicopter, its rescue line and whoever is holding on to it. The game (game.gd) says where it is, in the old stage's
+## The helicopter, its rescue line and whoever is holding on to it. The game (game.gd) says where it is, in the stage's
 ## pixels; this makes it lean, turn, swing and spin.
 
 const Actor := preload("res://scripts/actor.gd")
-const Machines := preload("res://scripts/machines.gd")
+const Machines := preload("res://scripts/machine_facts.gd")
 const Creature := preload("res://scripts/creature.gd")
 const Pose := preload("res://scripts/pose.gd")
 const Fx := preload("res://scripts/fx.gd")
@@ -44,11 +44,11 @@ var grabbing := {}                       # {from: where it stood, t}
 
 
 func _init():
-	body = Actor.new("helicopter", Machines.helicopter, U)
+	body = Actor.new("helicopter", Actor.Store.maker("machines", "helicopter"), U)
 	body.wide = 3.0
 	body.position = Vector3(-130, 85, 0) * U
 	add_child(body)
-	rope = Actor.new("line", Machines.line, U)
+	rope = Actor.new("line", Actor.Store.maker("machines", "line"), U)
 	rope.top_level = true
 	add_child(rope)
 	var mm := MultiMesh.new()

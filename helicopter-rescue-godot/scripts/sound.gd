@@ -1,5 +1,5 @@
 extends Node
-## Every sound and song. They're the first Helicopter Rescue's own, worked out by tools/sounds.mjs into art/sounds/ and
+## Every sound and song. They're all our own, worked out by tools/sounds.mjs into art/sounds/ and
 ## packed into baked/things.res by bake/bake.gd.
 
 const Store := preload("res://scripts/store.gd")
@@ -7,7 +7,7 @@ const DIR := "res://art/sounds/"
 const MUSIC := 0.32                      # how loud the music is, and how much of that is left while the game talks
 const HUSH := 0.3
 
-var all: Dictionary                      # name: [stream, how loud it was on the web]
+var all: Dictionary                      # name: [stream, how loud to play it]
 var players := []
 var turn := 0
 var music := AudioStreamPlayer.new()

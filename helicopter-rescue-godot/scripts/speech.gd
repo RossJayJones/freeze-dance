@@ -19,7 +19,7 @@ var now := ""                            # "line", which is a recording, "text",
 var clock := 0.0
 var from := 0.0                          # when that started, and when it's over: for the machine's voice, roughly
 var ends := 0.0
-var next := ""                           # said once that one is done, so that they don't cut each other off
+var queue := []                          # said once that one is done, so that they don't cut each other off: [words, still true?]
 signal spoke(secs: float)
 signal began(kind: String, what: String, secs: float)     # kind is as `now`
 
@@ -55,7 +55,6 @@ static func key(text: String) -> String:
 
 ## Say this now, in place of whatever is being said. Gives back what was really said, which may be a line that stands in.
 func say(text: String) -> String:
-	next = ""
 	player.stop()
 	if not lines.has(key(text)):
 		for other in Lines.stand_ins(text):
@@ -86,10 +85,11 @@ func say(text: String) -> String:
 	return text
 
 
-## Say this once the line being said is done
-func soon(text: String):
+## Say this once the line being said is done. If another cuts in meanwhile, it waits for that one too. By then it may no
+## longer be true, and `still` says whether it is.
+func soon(text: String, still := Callable()):
 	if busy():
-		next = text
+		queue.append([text, still])
 	else:
 		say(text)
 
@@ -100,12 +100,14 @@ func _process(dt):
 		ends = minf(ends, clock)
 	if now and clock >= ends:
 		now = ""
-		if next:
-			say(next)
+	while queue and not now:
+		var q: Array = queue.pop_front()
+		if q[1].is_null() or q[1].call():
+			say(q[0])
 
 
 func busy() -> bool:
-	return clock < ends or next != ""
+	return clock < ends or not queue.is_empty()
 
 
 ## How long since the last line ended, in seconds
@@ -114,7 +116,7 @@ func quiet_for() -> float:
 
 
 func hush():
-	next = ""
+	queue.clear()
 	now = ""
 	ends = minf(ends, clock)
 	player.stop()
@@ -124,7 +126,8 @@ func hush():
 ## The machine's voice, which stops anything it was saying. False if there isn't one.
 func _talk(text: String) -> bool:
 	if app:
-		return app.say(text)
+		app.say(text)                    # gives nothing back
+		return true
 	if voice.is_empty():
 		return false
 	DisplayServer.tts_stop()

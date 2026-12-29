@@ -1,21 +1,18 @@
-extends RefCounted
-## The four places. The web version painted each as a flat picture, 1600 by 900. Here every hill, tree and rock of that
-## picture stands at a depth of its own, sized so that from the middle of the camera's sweep it looks as it was painted.
+extends "res://scripts/place_facts.gd"
+## The four places. Each began as a flat picture, 1600 by 900, when the game was a web page. Here every
+## hill, tree and rock of that picture stands at a depth of its own, sized so that from the middle of the camera's sweep it looks as it was painted.
 ##
 ## land() is one mesh, with its light and shadows already in the colours. shelter() and front() are inked like the
-## characters. All in the web version's colours.
+## characters. All in that picture's colours.
 
 const Kit := preload("res://scripts/kit.gd")
 const Machines := preload("res://scripts/machines.gd")
 
-const EYE := Vector3(0, 7.6, 30)        # where the camera is in the middle of its sweep
-const U := 0.02                         # metres in one pixel of the old picture, at the depth where the game is played
 const RED := "cf4a2f"
 const CREAM := "fbf0d6"
 const MUST := "e8b33a"
 const TEAL := "2f7470"
 const BULB := ["e0503a", "f2c23e", "4fa36a", "5a8ad6", "e07ab0"]
-const KEYS := ["forest", "winter", "desert", "christmas"]
 const PADX := 1320
 
 const SKY := {
@@ -23,13 +20,6 @@ const SKY := {
 	desert = ["e0a676", "e8b783", "eec693", "f3d5a5", "f6e2b8"], christmas = ["7584b8", "8d95c4", "a9a1ca", "cab2c8", "e6c8c0"]}
 ## a cloud's colour and its underside's
 const CLOUD := {forest = ["f3e6c6", "dacdab"], winter = ["f6f8f8", "d6e0e6"], desert = ["fbeed2", "efd5ac"], christmas = ["ece6f0", "d0c8de"]}
-## the sun and the shade on the characters, and the shadow on the ground
-const LIGHT := {
-	forest = [Vector3(1.0, 0.985, 0.93), Vector3(0.75, 0.70, 0.72), Vector4(0.24, 0.20, 0.08, 0.40)],
-	winter = [Vector3(1.0, 1.0, 1.0), Vector3(0.74, 0.78, 0.88), Vector4(0.30, 0.42, 0.55, 0.40)],
-	desert = [Vector3(1.0, 0.97, 0.90), Vector3(0.80, 0.68, 0.66), Vector4(0.45, 0.24, 0.10, 0.38)],
-	christmas = [Vector3(1.0, 0.95, 0.93), Vector3(0.68, 0.67, 0.86), Vector4(0.28, 0.28, 0.52, 0.42)]}
-
 var v := PackedVector3Array()
 var c := PackedColorArray()
 var uv := PackedVector2Array()          # how much the wind moves it, and when it twinkles
@@ -44,23 +34,6 @@ var a_ground: Color
 
 
 # ---------------------------------------------------------------- where things are
-
-## A spot in the old picture, put at some depth behind the plane the game is played on
-static func place(px: float, py: float, d: float) -> Vector3:
-	var k := (EYE.z + d) / EYE.z * U
-	return Vector3((px - 800) * k, EYE.y + (450 - py) * k, -d)
-
-
-## How deep the flat ground is where it's painted at height py
-static func deep(py: float) -> float:
-	return EYE.y * EYE.z / ((py - 450) * U) - EYE.z
-
-
-static func ground(px: float, py: float, up := 0.0) -> Vector3:
-	var p := place(px, py, deep(py))
-	p.y = up
-	return p
-
 
 static func _along(line: Array, px: float) -> float:
 	for i in line.size() - 1:
@@ -592,17 +565,6 @@ static func _mesh(vv, cc, uu) -> ArrayMesh:
 
 # ---------------------------------------------------------------- the shelters. Drawn round the foot of the front wall's
 # middle, (1498, 760) in the old picture. Bones: 1 and 2 doors, 3 and 4 palm tops, 5 to 8 chimney smoke, 9 the lights that fade.
-
-const HOME := Vector2(1498, 760)
-const DOOR := 46.0                      # half the barn's doorway
-const PALMS := [Vector2(-126, -190), Vector2(108, -210)]
-const CHIMNEY := Vector3(61, -268, -60)
-
-static func home_at() -> Transform3D:
-	var d := deep(HOME.y)
-	var k := (EYE.z + d) / EYE.z
-	return Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3((HOME.x - 800) * U * k, 0, -d))
-
 
 static func _heart(k: Kit, x: float, y: float, z: float):
 	k.ink(CREAM, 3.4)

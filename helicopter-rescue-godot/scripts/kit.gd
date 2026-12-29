@@ -1,6 +1,7 @@
 extends RefCounted
-## Turns the old game's drawings into solid shapes. Everything is given in the drawing's own coordinates (x right, y DOWN,
-## as in SVG) plus z towards the viewer, so the numbers can be compared with the web version's.
+## Turns flat drawings into solid shapes. They were the game's when it was a web page (see README.md).
+## Everything is given in the drawing's own coordinates (x right, y DOWN, as in SVG) plus z towards the viewer, so an SVG
+## path can be used as it is.
 ##
 ## - ball, turn, puff, pipe, prism and box make solids. Each gets an ink outline as heavy as `w`, as in the drawings.
 ## - patch, stroke, brush and disc paint flat colour onto whatever solid is there already, following its surface (seat).
@@ -530,7 +531,7 @@ func stroke(path, thick: float, lift := 0.0, taper := false, step := 3.0, flip :
 		_paint(flat, tris, lift)
 
 
-## The old game's tapered brush mark from one point to another, bulging up by b and t thick
+## A tapered brush mark from one point to another, bulging up by b and t thick
 func brush(x1: float, y1: float, x2: float, y2: float, b: float, t: float, lift := 0.0):
 	if x2 < x1:
 		var k := [x1, y1]
@@ -555,7 +556,7 @@ func brush(x1: float, y1: float, x2: float, y2: float, b: float, t: float, lift 
 	_paint(flat, tris, lift)
 
 
-## A round bar drawn like the old game's inked lines: colour with an outline of its own
+## A round bar drawn like an inked line: colour with an outline of its own
 func twig(path: String, colour, thick: float, z := 0.0, weight := 1.6, step := 5.0):
 	ink(colour, weight)
 	for l in outline(path, step):
@@ -638,9 +639,3 @@ func meshes() -> Array:
 			I.append(at[k])
 		dark = _surface(V, N, C, U, I)
 	return [whole, dark]
-
-
-static func face(path: String) -> FontFile:
-	var f := FontFile.new()
-	f.data = FileAccess.get_file_as_bytes(path)
-	return f

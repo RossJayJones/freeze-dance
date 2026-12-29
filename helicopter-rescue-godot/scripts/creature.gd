@@ -3,7 +3,7 @@ extends Node3D
 ## and U * size metres to a unit.
 
 const Actor := preload("res://scripts/actor.gd")
-const Animals := preload("res://scripts/animals.gd")
+const Animals := preload("res://scripts/animal_facts.gd")
 const Pose := preload("res://scripts/pose.gd")
 const S := 1.3 * 0.02
 
@@ -36,7 +36,7 @@ func _init(id_ := "", size_ := 1.0):
 	id = id_
 	size = size_
 	who = Animals.WHO[id]
-	a = Actor.new(id, Animals.make.bind(id), S)
+	a = Actor.new(id, Actor.Store.maker("animals", "make", [id]), S)
 	a.wide = 1.1 * size
 	add_child(a)
 	scale = Vector3.ONE * size

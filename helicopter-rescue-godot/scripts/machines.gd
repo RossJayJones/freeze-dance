@@ -1,5 +1,5 @@
-extends RefCounted
-## The helicopter, its line, everything that flies past, and the signs, in the same coordinates as the web version's
+extends "res://scripts/machine_facts.gd"
+## The helicopter, its line, everything that flies past, and the signs, in the coordinates of the flat
 ## drawings (y down). Each is one mesh; the bones are listed with it.
 
 const Kit := preload("res://scripts/kit.gd")
@@ -13,11 +13,6 @@ const EW := "fffaf0"
 const BILL := "e0782a"
 const LIP := "6b231b"
 const IRON := "5b4c42"
-
-## bones: 1 main rotor, 2 tail rotor, 3 pilot, 4 tail, 5 speed lines, 6 smear
-const MAST := Vector2(151, 34)
-const TAIL_HUB := Vector2(16, 56)
-const PILOT := Vector2(195, 90)
 
 
 static func helicopter() -> Kit:
@@ -422,7 +417,6 @@ static func buzzard() -> Kit:
 
 
 ## Five geese in scarves, in a 240 by 160 box. Goose i is bone i, and its wings bones 5 + i (near) and 10 + i (far).
-const GEESE := [[152, 53], [106, 27], [106, 79], [60, 1], [60, 105]]
 static func geese() -> Kit:
 	var k := Kit.new()
 	var wing := "M22 31C24 14 36 3 50 1C45 10 43 20 42 31Z"

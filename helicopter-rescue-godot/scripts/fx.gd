@@ -64,7 +64,7 @@ static func _build(add: Callable) -> ArrayMesh:
 	return st.commit()
 
 
-## The web version's four-pointed star, inked. One unit from its middle to a point.
+## A four-pointed star, inked. One unit from its middle to a point.
 static func _star() -> ArrayMesh:
 	return _build(func(put: Callable):
 		for layer in 2:
@@ -185,7 +185,7 @@ func _process(dt: float):
 		p.o.visible = i > 0
 
 
-## The snow for a place, as one mesh. Sizes, speeds and sway as on the web
+## The snow for a place, as one mesh
 static func snow(n: int) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5

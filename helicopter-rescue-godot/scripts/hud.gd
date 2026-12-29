@@ -1,8 +1,7 @@
 extends CanvasLayer
 ## Everything flat: the title, its two buttons, the hearts, the words that pop up and the "Help!" bubbles. Always drawn at
-## the screen's own size, so it stays sharp however small the 3D is. Laid out on 1920 x 1080, 1.2 times the old stage.
+## the screen's own size, so it stays sharp however small the 3D is. Laid out on 1920 x 1080, 1.2 times the stage the game is counted on.
 
-const Kit := preload("res://scripts/kit.gd")
 const Pictures := preload("res://scripts/pictures.gd")
 const INK := Color("2b1d16")
 const CREAM := Color("fbf0d6")
@@ -82,7 +81,7 @@ func image(into: Control, tex: Texture2D, at: Rect2) -> TextureRect:
 
 
 func _init():
-	font = Kit.face("res://fonts/LilitaOne-Regular.woff2")
+	font = Pictures.face("res://fonts/LilitaOne-Regular.woff2")
 
 
 func _ready():
@@ -244,7 +243,7 @@ func stop_flying():
 			c.queue_free()
 
 
-## `y` is its middle, on the old stage
+## `y` is its middle, on the 1600 by 900 stage
 func say(words: String, y := 433.0):
 	unsay()
 	caption.position.y = y * 1.2 - 80

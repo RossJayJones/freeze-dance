@@ -1,5 +1,5 @@
 extends Node3D
-## Test only: every animal in a row of pictures, worried and then happy, to hold against the web version's drawings.
+## Test only: every animal in a row of pictures, worried and then happy.
 ## godot --path . res://test/zoo.tscn -- out=/tmp [turn=0.5]
 
 const Actor := preload("res://scripts/actor.gd")

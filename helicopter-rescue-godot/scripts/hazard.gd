@@ -3,11 +3,11 @@ extends Node3D
 ## come, and what happens then, is in game.gd.
 
 const Actor := preload("res://scripts/actor.gd")
-const Machines := preload("res://scripts/machines.gd")
+const Machines := preload("res://scripts/machine_facts.gd")
 const Pose := preload("res://scripts/pose.gd")
 const U := 0.02
 
-## size: across and down, in the old stage's pixels.  box: the drawing's.  v: pixels a second.  hw, hh: half of what can
+## size: across and down, in the stage's pixels.  box: the drawing's.  v: pixels a second.  hw, hh: half of what can
 ## be bumped, which is smaller than what you see, round (ox, oy).  wave: how far up and down, and how often on the way.
 const ALL := {
 	cloud = {name = "A thunder cloud", sn = "cloud", size = [290, 198], box = [220, 150], v = 190, hw = 80, hh = 40, ox = 0, oy = -12, wave = [7, 6], tilt = false},
@@ -39,7 +39,7 @@ var going := -1.0                        # shrinking away, for the party
 
 
 static func maker(k: String) -> Callable:
-	return Machines.cloud.bind(k == "snowcloud") if k.ends_with("cloud") else Callable(Machines, MAKE.get(k, k))
+	return Actor.Store.maker("machines", "cloud", [k == "snowcloud"]) if k.ends_with("cloud") else Actor.Store.maker("machines", MAKE.get(k, k))
 
 
 func _init(k := "", dir_ := 1.0, y_ := 0.0):

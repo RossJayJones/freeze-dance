@@ -2,22 +2,21 @@ extends Node3D
 ## Helicopter rescue: fly over an animal that needs help, drop the line, carry it to the shelter. Five make a party, and
 ## then the next place comes round. There's no way to lose.
 ##
-## The flying is counted in the first version's pixels, on a stage 1600 by 900 with y down the screen: 50 to a metre. The
+## The flying is counted in pixels, on a stage 1600 by 900 with y down the screen: 50 to a metre. The
 ## numbers were tuned with the family, so change them with care. Only drawing turns them into metres, on the plane z = 0.
 
 const Actor := preload("res://scripts/actor.gd")
-const Animals := preload("res://scripts/animals.gd")
+const Animals := preload("res://scripts/animal_facts.gd")
 const Creature := preload("res://scripts/creature.gd")
 const Helicopter := preload("res://scripts/helicopter.gd")
 const Hazard := preload("res://scripts/hazard.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Lines := preload("res://scripts/lines.gd")
-const Machines := preload("res://scripts/machines.gd")
 const Place := preload("res://scripts/place.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Save := preload("res://scripts/save.gd")
-const Scenery := preload("res://scripts/scenery.gd")
+const Scenery := preload("res://scripts/place_facts.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Speech := preload("res://scripts/speech.gd")
 
@@ -194,7 +193,7 @@ func _plan():
 
 
 func _sign(id: String, px: float, py: float) -> Actor:
-	var a := Actor.new(id, Callable(Machines, id), U, false)
+	var a := Actor.new(id, Actor.Store.maker("machines", id), U, false)
 	a.body.position = Vector3(-px, py, 0) * U
 	a.visible = false
 	signs.add_child(a)
@@ -240,12 +239,12 @@ func warm():
 	var i := 0
 	for k in order:
 		for id in THEMES[k].animals + THEMES[k].hazards:
-			var a := Actor.new(id, Animals.make.bind(id) if Animals.WHO.has(id) else Hazard.maker(id), 0.01)
+			var a := Actor.new(id, Actor.Store.maker("animals", "make", [id]) if Animals.WHO.has(id) else Hazard.maker(id), 0.01)
 			a.position = Vector3(-14 + (i % 12) * 2.4, 3 + (i / 12) * 2.5, 2)
 			add_child(a)
 			all.append(a)
 			i += 1
-	all.append(Actor.new("present", Machines.present, U))
+	all.append(Actor.new("present", Actor.Store.maker("machines", "present"), U))
 	add_child(all[-1])
 	for s in [mark, pointer, way, bang, ring, heli.stars]:
 		s.visible = true
@@ -492,7 +491,7 @@ func spawn():
 		fx.puffs(spot(at, 830), 4, 0.8)
 		land_sound())
 	sound.play("cry_" + c.who.cry)
-	speech.soon(Lines.HELP % c.who.name)
+	speech.soon(Lines.HELP % c.who.name, func(): return need.any(func(n): return is_same(n.c, c)))
 
 
 ## How high its head comes, for the "Help!" bubble
@@ -670,7 +669,7 @@ func party():
 	fx.confetti()
 	after(1200, fx.confetti)
 	hud.say("Hooray!")
-	speech.soon(Lines.PARTY)            # after "You saved the ...!", which it would otherwise cut short
+	speech.soon(Lines.PARTY, func(): return state == "party")     # after "You saved the ...!", which it would otherwise cut short
 	for i in friends.size():
 		var f: Creature = friends[i]
 		f.wave = true
@@ -879,7 +878,7 @@ func _bump(cy: float):
 
 ## Santa's treat: a present tumbles out of the sleigh, lands with a bounce and bursts into sparkles
 func _treat(at: Vector2, dir: float):
-	var a := Actor.new("present", Machines.present, U * 1.4)
+	var a := Actor.new("present", Actor.Store.maker("machines", "present"), U * 1.4)
 	a.wide = 0.6
 	a.fall(Vector3(0, 0, -0.1))
 	a.position = spot(at.x, at.y)
@@ -1281,7 +1280,7 @@ func _signs(dt: float):
 		bang.basis = Basis.IDENTITY.scaled(Vector3.ONE * maxf(0.01, bang_k))
 
 
-## The camera sees exactly the old stage at the depth the game is played, wherever it stands, so sliding it sideways only
+## The camera sees exactly that stage at the depth the game is played, wherever it stands, so sliding it sideways only
 ## shows the depth. It comes closer just for the moments when the helicopter is held still, and is back before it isn't.
 func _camera(dt: float):
 	var wide := Vector3(0, 7.6, 18)
