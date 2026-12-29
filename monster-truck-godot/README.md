@@ -13,6 +13,7 @@ commit 8cf9870.
 ```
 cd ~/Work/freeze-dance/monster-truck-godot
 tools/bake.sh            # once, and after changing a shape or a sound
+tools/voice.sh           # once, and after recording something
 ~/.local/opt/godot/Godot_v4.7.2-stable_linux.x86_64 --path .
 ```
 
@@ -98,21 +99,33 @@ and its picture as `art/words/<word>.svg`: 150 by 118, with no writing in it. Th
 run `tools/bake.sh`. The files in `art/words` and `art/icons` are the originals, so
 edit them directly.
 
-The letter sounds are in `SOUNDS` in `scripts/speech.gd`, all spoken by `letter()`.
-That's the one place to change if recordings replace the voice.
+To have it in the parent's voice, add its `word-`, `spell-` and `spelled-` lines to
+`letter-sounds/phrases.json` and record them.
 
 ## Speech
 
-The game speaks through Godot's text-to-speech. On Linux that needs
-`speech-dispatcher` and a voice such as `espeak-ng`. Without them the game is
-silent apart from its own sounds.
+A parent's own recordings say the letter sounds and the lines. They come from
+[`letter-sounds/`](../letter-sounds/README.md). After recording something, run:
 
-On the TV it uses Android's speech directly, through `android-tv/GodotApp.java`.
-Godot's own version fetches the whole voice list again before every line, on the
-thread that draws, and that list takes about a second on our TV.
+```
+tools/voice.sh
+```
 
-Letter sounds are spoken by the same voice. The family's own recordings aren't
-used or copied here.
+It puts whatever is recorded into `baked/voice.res`. Everything else is said by the
+machine's voice, line by line, and the two are never mixed within a line. If there
+are no recordings, as in a fresh clone, the machine says it all.
+
+**An APK with the recordings in it mustn't be published.** They're private, and this
+repo is public: git ignores `baked/` and `build/`. For an app without them, use
+`android-tv/build.sh no-voice`.
+
+- `scripts/speech.gd` says one thing at a time. A line is looked up by its words, so
+  they must match the text in `letter-sounds/phrases.json`.
+- On Linux the machine's voice needs `speech-dispatcher` and a voice such as
+  `espeak-ng`. Without them, a line that isn't recorded is silent.
+- On the TV it uses Android's speech directly, through `android-tv/GodotApp.java`.
+  Godot's own version fetches the whole voice list again before every line, on the
+  thread that draws, and that list takes about a second on our TV.
 
 ## On the TV
 
@@ -203,6 +216,7 @@ godot --path . res://test/show.tscn -- level=low out=/tmp       # a whole show, 
 godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=/tmp    # every word, layout and order
 ```
 
-Also `garage`, `intro`, `look` (pictures of screens), `start` (start-up times),
+Also `voice` (what is said for every word, and when), `spoken` (a show and the garage,
+listed line by line), `garage`, `intro`, `look` (pictures of screens), `start` (start-up times),
 `first` (does anything freeze on a first run) and
 `levels` (frame times).

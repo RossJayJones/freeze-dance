@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Record the letter sounds</title>
+<title>Record the letters and phrases</title>
 <link rel="icon" href="data:,">
 <style>
 :root{
@@ -57,24 +57,46 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .cell.unsaved{background:var(--amber-bg);color:var(--amber);border-color:currentColor}
 .cell[aria-current]{box-shadow:0 0 0 3px var(--blue)}
 .cell i{position:absolute;right:4px;top:0;font:700 13px/1.4 system-ui,sans-serif}
+#tabs{display:flex;gap:10px;margin:14px 0 10px;flex-wrap:wrap}
+#tabs [aria-pressed=true]{background:var(--blue);color:var(--on-blue);border-color:transparent;font-weight:700}
+#nophrases{background:var(--red-bg);color:var(--red);border:1px solid;border-radius:8px;padding:12px 14px;margin:0 0 12px}
+#now.phrase{grid-template-columns:minmax(0,1fr);align-content:center}
+#line{font-size:46px;font-weight:700;line-height:1.2;text-wrap:balance}
+#line.long{font-size:32px}
+#now.phrase #asin{font-size:15px;color:var(--soft);grid-row:1} #now.phrase #sound{display:none}
+#now.phrase #tip{font-size:19px}
+#keep.main{background:var(--blue);color:var(--on-blue);border-color:transparent;font-weight:700}
+#list{max-height:78vh;overflow:auto}
+#list details+details{margin-top:10px}
+#list summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-weight:600;padding:4px 0}
+#list summary span{color:var(--soft);font-weight:400} #list summary.done span{color:var(--green)}
+.row{display:block;width:100%;text-align:left;margin-top:5px;padding:6px 30px 6px 10px;font-size:16px;font-weight:400}
+.row i{right:9px;top:7px}
+#micname{color:var(--soft);font-size:15px;margin:8px 0 0}
 #micnote{color:var(--amber);font-size:15px;margin:8px 0 0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-  <header><h1>Record the letter sounds</h1><span id="count"></span></header>
+  <header><h1>Record the letters and phrases</h1><span id="count"></span></header>
+  <div id="tabs">
+    <button id="tab-letters"></button>
+  </div>
+  <p id="nophrases" role="alert" hidden></p>
   <p id="plan"></p>
   <div id="layout">
-    <section aria-label="Record a letter">
+    <section aria-label="Record">
       <div id="now">
         <div id="letter"></div>
+        <div id="line" hidden></div>
         <div><div id="asin"></div><p id="sound"></p><p id="tip"></p></div>
       </div>
       <button id="record"></button>
       <p id="how"></p>
       <div id="meter" aria-hidden="true"><div id="bar"></div></div>
       <div id="scale" aria-hidden="true"><span>quiet</span><span>good</span><span>too loud</span></div>
+      <p id="micname" hidden></p>
       <p id="micnote" hidden></p>
       <div id="status" role="status"></div>
       <div id="buttons">
@@ -85,6 +107,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
       </div>
     </section>
     <section id="grid" aria-label="All letters"></section>
+    <section id="list" aria-label="All phrases" hidden></section>
   </div>
 </main>
 <script>
@@ -132,13 +155,24 @@ const GROUPS = [
 const ORDER = GROUPS.flatMap(g => g[2]);
 
 /* ---------- State ---------- */
-let current = 'm';
+let mode = 'letters';         // letters, or the name of the game whose phrases are showing
+let current = 'm';            // a letter, or a phrase's id (always longer than one character)
+const lastIn = {letters: 'm'};
+const games = new Map();      // game -> {tab, ids}, in the order they come in phrases.json
+// "monster-truck-godot" is shown as "Monster truck"
+const gameName = game => (game[0].toUpperCase() + game.slice(1)).replace(/-godot$/, '').replaceAll('-', ' ');
+let groups = [];              // from phrases.json, through the server
+const PHRASES = new Map();    // id -> {id, text, note, group}
+let phrasesError = null;       // null until we've asked, '' when all is well
+const isLetter = key => key.length === 1;
+const address = key => `/${isLetter(key) ? 'clips' : 'phrases'}/${key}.wav`;
+const order = () => mode === 'letters' ? ORDER : games.get(mode).ids;
 let phase = 'off';            // off, asking, ready, starting, recording, finishing
 let micError = '';
 let loadError = '';
-const saved = {};             // letter -> version, only ever set from the server's answers
-const takes = {};             // letter -> {blob, problems, state: held | saving | failed, error}
-const queue = {};             // letter -> promise, so that two takes can't overtake each other
+const saved = Object.create(null);             // letter or phrase id -> version, only ever set from the server's answers
+const takes = Object.create(null);             // letter or phrase id -> {blob, problems, state: held | saving | failed, error}
+const queue = Object.create(null);             // letter or phrase id -> promise, so that two takes can't overtake each other
 const busy = () => ['starting', 'recording', 'finishing'].includes(phase);
 
 /* ---------- Saving ---------- */
@@ -150,7 +184,39 @@ async function loadSaved(){
     Object.assign(saved, (await res.json()).clips);
     current = ORDER.find(l => !saved[l]) || current;
   } catch { loadError = 'Couldn’t check which letters are saved. Is serve.py running? Start it, then reload this page.'; }
+  await loadPhrases();
+  if (phrasesError === '' && ORDER.every(l => saved[l]))
+    setMode([...games.keys()].find(g => games.get(g).ids.some(id => !saved[id])) || games.keys().next().value);
   render();
+}
+
+async function loadPhrases(){
+  try {
+    const res = await fetch('/phrases', {signal: AbortSignal.timeout(10000)});
+    if (res.status === 404) {
+      phrasesError = 'Phrases can’t be saved from this address. The serve.py running here is an older copy that only knows the letters. '
+        + 'Stop it with Ctrl+C in its terminal, run “python3 letter-sounds/serve.py” again, then reload this page. Or, if a newer copy is running at http://127.0.0.1:8125/, use that. The letters still work here.';
+      return;
+    }
+    const answer = await res.json();
+    if (!res.ok) { phrasesError = `Phrases can’t be recorded: ${answer.error}`; return; }
+    groups = answer.groups.filter(g => g.phrases.length);
+    for (const g of groups) for (const p of g.phrases) PHRASES.set(p.id, {...p, game: p.game || 'other-phrases', note: p.note || g.note || '', group: g});
+    Object.assign(saved, answer.clips);
+    for (const p of PHRASES.values()) {
+      if (!games.has(p.game)) games.set(p.game, {ids: []});
+      games.get(p.game).ids.push(p.id);
+    }
+    for (const [game, {ids}] of games) lastIn[game] = ids.find(id => !saved[id]) || ids[0];
+    phrasesError = PHRASES.size ? '' : 'phrases.json has no phrases in it.';
+    drawList();
+  } catch { phrasesError = 'Phrases can’t be saved: serve.py isn’t answering. Start it, then reload this page.'; }
+}
+
+function setMode(to){
+  if (busy() || to === mode || (to !== 'letters' && !games.has(to))) return;
+  lastIn[mode] = current; mode = to;
+  go(lastIn[to]);
 }
 
 function save(letter, take){
@@ -160,7 +226,7 @@ function save(letter, take){
     if (takes[letter] !== take) return;      // redone while waiting
     let error = '';
     try {
-      const res = await fetch(`/clips/${letter}.wav`, {
+      const res = await fetch(address(letter), {
         method: 'PUT', body: take.blob, headers: {'Content-Type': 'audio/wav'},
         signal: AbortSignal.timeout(15000),
       });
@@ -174,11 +240,13 @@ function save(letter, take){
       else { delete takes[letter]; heard[letter] = take; }
     }
     render();
-    if (!error && letter === current && !busy()) $('next').focus({preventScroll: true});
+    if (error || letter !== current || busy()) return;
+    if (isLetter(letter)) $('next').focus({preventScroll: true});
+    else if (order().some(id => !saved[id])) goNext();     // straight on to the next line
   });
 }
 // A saved take still plays from memory, so Play works even if the server has stopped.
-const heard = {};
+const heard = Object.create(null);
 
 addEventListener('beforeunload', e => { if (Object.values(takes).some(t => t.problems[0] !== 'silent') || busy()) e.preventDefault(); });
 
@@ -192,7 +260,7 @@ async function play(){
   try {
     let blob = take && take.blob;
     if (!blob) {
-      const res = await fetch(`/clips/${letter}.wav`, {signal: AbortSignal.timeout(10000)});
+      const res = await fetch(address(letter), {signal: AbortSignal.timeout(10000)});
       if (!res.ok) throw 0;
       blob = await res.blob();
     }
@@ -218,7 +286,8 @@ function stopPlaying(){
 }
 
 /* ---------- The microphone ---------- */
-const PAD = 0.3, MAX_TAKE = 6;                // seconds
+const PAD = 0.3;                              // seconds
+const maxTake = () => mode === 'letters' ? 6 : 9;
 const WORKLET = `registerProcessor('tap', class extends AudioWorkletProcessor {
   constructor(){ super(); this.buf = new Float32Array(1024); this.n = 0; }
   process(inputs){
@@ -247,6 +316,7 @@ async function openMic(){
     await ctx.resume();
     mic = makeMic(ctx, stream);
     phase = 'ready';
+    noteMic(stream.getAudioTracks()[0].label || 'unnamed microphone');
     const used = stream.getAudioTracks()[0].getSettings();
     const on = [['echoCancellation', 'echo cancellation'], ['noiseSuppression', 'noise suppression'],
       ['autoGainControl', 'automatic volume']].filter(([k]) => used[k]).map(x => x[1]);
@@ -266,6 +336,15 @@ async function openMic(){
   render();
 }
 
+// Clips from one microphone match each other, so say which it is, and when it changes.
+function noteMic(name){
+  let last = '';
+  try { last = localStorage.getItem('letter-sounds-mic') || ''; localStorage.setItem('letter-sounds-mic', name); } catch {}
+  $('micname').hidden = false;
+  $('micname').textContent = `Microphone: ${name}.` + (last && last !== name
+    ? ` Last time it was ${last}. Clips match best when they all use the same one.` : '');
+}
+
 function makeMic(ctx, stream){
   const rate = ctx.sampleRate, track = stream.getAudioTracks()[0];
   let chunks = [], first = 0, total = 0;      // sample numbers: chunks hold first..total
@@ -283,7 +362,7 @@ function makeMic(ctx, stream){
     if (peak >= 0.99) clippedAt = performance.now();
     if (!take) { while (total - first > rate) first += chunks.shift().length; return; }
     if (phase === 'starting' && total >= take.start) { phase = 'recording'; render(); }
-    if (phase === 'recording' && total - take.start > MAX_TAKE * rate) api.stop();
+    if (phase === 'recording' && total - take.start > maxTake() * rate) api.stop();
     if (take.end && total >= take.end) finish();
   };
   function finish(){
@@ -309,7 +388,7 @@ function makeMic(ctx, stream){
       // Reach back a little, but never into the end of our own playback.
       take = {letter, start: Math.max(first, quietFrom, total - Math.round(PAD * rate)), end: 0};
       phase = total >= take.start ? 'recording' : 'starting';
-      watchdog = setTimeout(() => lost('The microphone stopped sending sound, so that take was lost. Turn it on again.'), (MAX_TAKE + 3) * 1000);
+      watchdog = setTimeout(() => lost('The microphone stopped sending sound, so that take was lost. Turn it on again.'), (maxTake() + 3) * 1000);
     },
     stop(){
       if (!take || take.end) return;
@@ -366,7 +445,9 @@ function takeDone(letter, samples, rate){
   const blob = wav(samples, rate), problems = inspect(samples, rate);
   const take = {blob, problems, state: 'held', error: ''};
   takes[letter] = take;
-  if (problems.length) render(); else save(letter, take);
+  // A clean letter saves itself. A phrase waits to be heard and kept.
+  if (problems.length || !isLetter(letter)) render(); else save(letter, take);
+  if (!isLetter(letter) && problems[0] !== 'silent') $('keep').focus({preventScroll: true});
   if (problems[0] !== 'silent') play();
 }
 
@@ -401,11 +482,13 @@ addEventListener('blur', () => { if (phase === 'recording' || phase === 'startin
 $('play').onclick = () => { if (playing) { stopPlaying(); render(); } else play(); };
 $('redo').onclick = () => press(false);
 $('keep').onclick = () => { if (takes[current]) save(current, takes[current]); };
-$('next').onclick = () => {
-  const at = ORDER.indexOf(current), after = [...ORDER.slice(at + 1), ...ORDER.slice(0, at)];
-  go(after.find(l => !saved[l]) || after[0]);
-};
-function go(letter){ if (busy()) return; stopPlaying(); playError = ''; current = letter; render(); }
+$('next').onclick = goNext;
+function goNext(){
+  const all = order(), at = all.indexOf(current), after = [...all.slice(at + 1), ...all.slice(0, at)];
+  go(after.find(l => !saved[l]) || after[0] || current);
+}
+$('tab-letters').onclick = () => setMode('letters');
+function go(letter){ if (busy()) return; stopPlaying(); playError = ''; current = letter; render(); showRow(); }
 
 /* ---------- Drawing the page ---------- */
 const cells = {};
@@ -420,9 +503,55 @@ for (const [title, note, letters] of GROUPS) {
   $('grid').append(box);
 }
 
+const rows = new Map(), sections = [];
+function drawList(){
+  for (const [game, it] of games) {
+    it.tab = document.createElement('button');
+    it.tab.onclick = () => setMode(game);
+    $('tabs').append(it.tab);
+  }
+  for (const g of groups) {
+    const box = document.createElement('details'), head = document.createElement('summary');
+    const name = document.createElement('b'), count = document.createElement('span');
+    name.textContent = g.title + (g.optional ? ' (optional)' : '');
+    head.append(name, count); box.append(head);
+    for (const p of g.phrases) {
+      const b = document.createElement('button');
+      b.onclick = () => go(p.id);
+      rows.set(p.id, b); box.append(b);
+    }
+    sections.push({g, box, head, count}); $('list').append(box);
+  }
+}
+function showRow(){
+  if (mode === 'letters') return;
+  for (const s of sections) if (s.g === PHRASES.get(current).group) s.box.open = true;
+  const row = rows.get(current).getBoundingClientRect(), list = $('list').getBoundingClientRect();
+  if (row.top < list.top || row.bottom > list.bottom) $('list').scrollTop += row.top - list.top - list.height / 2;
+}
+const tally = ids => `${ids.filter(id => saved[id]).length} of ${ids.length}`;
+const PHRASE_PROBLEMS = {...PROBLEMS, start: 'The start may be cut off. Press first, wait a moment, then speak.',
+  end: 'The end may be cut off. Finish the line before you stop recording.'};
+
+function phraseStatus(take, old, kept){
+  if (phase === 'recording') return ['', 'Recording', holding ? 'Say the line, then let go.' : 'Say the line, then press again to stop.'];
+  if (take && take.state === 'held') {
+    if (take.problems[0] === 'silent') return ['warn', 'Nothing to save', PHRASE_PROBLEMS.silent + kept];
+    const keys = 'Press Enter to keep it and go on, or the space bar to do it again.';
+    return take.problems.length ? ['warn', 'Have a listen: it may need another go', `${take.problems.map(p => PHRASE_PROBLEMS[p]).join(' ')} ${keys}${kept}`]
+      : ['', 'Happy with it?', keys + kept];
+  }
+  if (take || phase === 'starting' || phase === 'finishing' || phase === 'asking' || micError || playError) return null;
+  if (old) return ['good', 'This line is saved', order().every(id => saved[id])
+    ? 'Every line is done. Press Play to check it, or Redo to replace it.' : 'Press Play to check it, Redo to replace it, or Next to go on.'];
+  return ['', 'Not recorded yet', phase === 'off' ? 'Turn on the microphone to begin.' : 'Press the space bar, wait a moment, then say the line.'];
+}
+
 function status(){
   const take = takes[current], old = saved[current];
   const kept = old ? ' Your earlier recording is still saved.' : '';
+  const phrase = !isLetter(current) && phraseStatus(take, old, kept);
+  if (phrase) return phrase;
   if (phase === 'asking') return ['', 'Waiting for the microphone', 'If the browser asks, choose Allow.'];
   if (phase === 'starting') return ['', 'Get ready…', ''];
   if (phase === 'recording') return ['', 'Recording', holding ? 'Make the sound, then let go.' : 'Make the sound, then press again to stop.'];
@@ -443,11 +572,23 @@ function status(){
 }
 
 function render(){
-  const [word, part, sound, tip] = LETTERS[current], take = takes[current], at = word.indexOf(part);
-  $('letter').textContent = current;
-  $('asin').innerHTML = `${current} as in ${word.slice(0, at)}<b>${part}</b>${word.slice(at + part.length)}`;
-  $('sound').textContent = sound[0].toUpperCase() + sound.slice(1);
-  $('tip').textContent = tip;
+  const take = takes[current], letters = mode === 'letters';
+  $('now').classList.toggle('phrase', !letters);
+  $('letter').hidden = !letters; $('line').hidden = letters;
+  $('grid').hidden = !letters; $('list').hidden = letters;
+  if (letters) {
+    const [word, part, sound, tip] = LETTERS[current], at = word.indexOf(part);
+    $('letter').textContent = current;
+    $('asin').innerHTML = `${current} as in ${word.slice(0, at)}<b>${part}</b>${word.slice(at + part.length)}`;
+    $('sound').textContent = sound[0].toUpperCase() + sound.slice(1);
+    $('tip').textContent = tip;
+  } else {
+    const p = PHRASES.get(current);
+    $('line').textContent = p.text;
+    $('line').classList.toggle('long', p.text.length > 60);
+    $('asin').textContent = `${p.group.title}${p.group.optional ? ' (optional)' : ''}: ${p.group.phrases.findIndex(x => x.id === current) + 1} of ${p.group.phrases.length}`;
+    $('tip').textContent = p.note;
+  }
 
   const live = phase === 'recording' || phase === 'starting';
   rec.classList.toggle('live', live);
@@ -457,6 +598,9 @@ function render(){
     : phase === 'finishing' ? 'Finishing…' : 'Record';
   $('how').textContent = phase === 'off' || phase === 'asking' ? 'Sound stays on this computer.'
     : 'Hold the button or the space bar while you make the sound, or press once to start and again to stop.';
+
+  if (!letters && phase !== 'off' && phase !== 'asking')
+    $('how').textContent = 'Press the space bar to start and again to stop, or hold it while you speak.';
 
   const [kind, title, detail] = status(), box = $('status'), html = `<strong></strong><span></span>`;
   box.className = kind;
@@ -470,7 +614,9 @@ function render(){
   $('next').disabled = busy();
   $('next').classList.toggle('ready', !take && !!saved[current]);
   $('keep').hidden = !take || take.state === 'saving' || take.problems[0] === 'silent' || busy();
-  $('keep').textContent = take && take.state === 'failed' ? 'Try saving again' : 'Save it anyway';
+  $('keep').textContent = take && take.state === 'failed' ? 'Try saving again'
+    : letters ? 'Save it anyway' : take && take.problems.length ? 'Keep it anyway' : 'Keep it';
+  $('keep').classList.toggle('main', !letters);
 
   for (const l of ORDER) {
     const c = cells[l], mark = takes[l] ? 'unsaved' : saved[l] ? 'saved' : '';
@@ -480,8 +626,43 @@ function render(){
     c.toggleAttribute('aria-current', l === current);
     c.disabled = busy();
   }
+  for (const [id, b] of rows) {
+    const mark = takes[id] ? 'unsaved' : saved[id] ? 'saved' : '';
+    b.className = `cell row ${mark}`;
+    b.textContent = PHRASES.get(id).text;
+    if (mark) { const i = document.createElement('i'); i.textContent = mark === 'saved' ? '✓' : '!'; b.append(i); }
+    b.setAttribute('aria-label', `${PHRASES.get(id).text} ${{saved: 'Saved', unsaved: 'Latest take not saved', '': 'Not recorded'}[mark]}`);
+    b.toggleAttribute('aria-current', id === current);
+    b.disabled = busy();
+  }
+  for (const {g, box, head, count} of sections) {
+    count.textContent = tally(g.phrases.map(p => p.id));
+    head.classList.toggle('done', g.phrases.every(p => saved[p.id]));
+    box.hidden = !letters && PHRASES.get(g.phrases[0].id).game !== mode;
+  }
+
+  const ids = order();
+  $('tab-letters').textContent = `Letters: ${tally(ORDER)}`;
+  $('tab-letters').setAttribute('aria-pressed', letters);
+  $('tab-letters').disabled = busy();
+  for (const [game, it] of games) {
+    it.tab.textContent = `${gameName(game)}: ${tally(it.ids)}`;
+    it.tab.setAttribute('aria-pressed', game === mode);
+    it.tab.disabled = busy();
+  }
+  $('nophrases').hidden = !phrasesError;
+  $('nophrases').textContent = phrasesError;
+  $('count').textContent = `${tally(ids)} saved`;
+  if (!letters) {
+    const extra = id => PHRASES.get(id).group.optional, main = ids.filter(id => !extra(id));
+    $('plan').textContent = main.length < ids.length && !ids.every(id => saved[id]) ? (main.every(id => saved[id])
+        ? 'All the main lines are saved. Thank you! The optional ones are heard less often, so record them only if you like.'
+        : `The first ${main.length} lines are the ones heard most. The groups marked optional come after them, and can be left out. Stop whenever you like: what you’ve kept is saved.`)
+      : ids.every(id => saved[id]) ? 'Every phrase is saved. Thank you! Click any line to hear it or record it again.'
+      : 'Lines for the games to say. Stop whenever you like: what you’ve kept is saved, and you’ll start from the next line when you come back.';
+    return;
+  }
   const n = ORDER.filter(l => saved[l]).length;
-  $('count').textContent = `${n} of 26 saved`;
   $('plan').textContent = n === 26 ? 'All 26 are saved. Thank you! Click any letter to hear it or record it again.'
     : FIRST.every(l => saved[l]) ? 'm, u and d are saved, and that’s all the game needs for now. Stop here if you like: your recordings will be waiting when you come back.'
     : 'Start with m, u and d. They’re all the game needs for now, so you can stop after those three and come back later for the rest.';

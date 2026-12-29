@@ -4,3 +4,7 @@
 /android/
 /build/
 /baked/
+# The family's own voice, which tools/voice.sh copies into baked/. This repo is public, so it never goes in.
+voice.res
+*.wav
+*.sample

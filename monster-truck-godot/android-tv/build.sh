@@ -1,9 +1,21 @@
 #!/bin/bash
 # Builds build/monster-truck-3d.apk, a debug build for the TV. See "On the TV" in README.md for what it needs.
+# It has the family's own recordings in it, if there are any here, so it must never be published. With "no-voice" they're
+# left out, and it's build/monster-truck-3d-no-voice.apk.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 godot=${GODOT:-$HOME/.local/opt/godot/Godot_v4.7.2-stable_linux.x86_64}
 version=4.7.2.stable
+apk=monster-truck-3d.apk
+recordings=
+if [ "${1:-}" = no-voice ]; then
+	apk=monster-truck-3d-no-voice.apk
+	recordings=none
+	trap '"$here/tools/voice.sh"' EXIT      # put them back for playing here
+elif [ -n "${1:-}" ]; then
+	echo "usage: build.sh [no-voice]"
+	exit 1
+fi
 # The preset is marked not runnable on purpose: with a runnable one, Godot itself calls adb, and stops the adb server
 # as it closes, which drops the connection to the TV.
 source=$HOME/.local/share/godot/export_templates/$version/android_source.zip
@@ -52,6 +64,7 @@ P
 
 "$godot" --headless --path "$here" --import
 "$here/tools/bake.sh"
+"$here/tools/voice.sh" $recordings
 "$godot" --headless --path "$here" --import   # so that the export takes in what was just baked
-"$godot" --headless --path "$here" --export-debug "Android TV" "$here/build/monster-truck-3d.apk"
-ls -l "$here/build/monster-truck-3d.apk"
+"$godot" --headless --path "$here" --export-debug "Android TV" "$here/build/$apk"
+ls -l "$here/build/$apk"

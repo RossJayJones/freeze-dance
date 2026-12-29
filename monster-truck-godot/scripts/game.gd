@@ -290,6 +290,18 @@ func after(secs: float, what: Callable):
 			what.call())
 
 
+## Like after(), but lets whatever is being said finish first
+func when_quiet(secs: float, what: Callable):
+	after(secs, func():
+		var id := turn_id
+		var by := clock + 3.0
+		while speech.busy() and clock < by:
+			await get_tree().process_frame
+			if id != turn_id:
+				return
+		what.call())
+
+
 func go(s: String):
 	scene = s
 	since = 0.0
@@ -486,7 +498,8 @@ func start_word(which := -1, what_order := -1):
 	nag_at = clock
 	# the word is said, never spelled out: hearing it and spelling it is the game
 	after(0.75, func():
-		speech.say("Let's spell %s!" % word)
+		var line := "Let's spell %s!" % word
+		speech.say(line if speech.can(line) else word + ".")
 		hud.pop("Let's spell!", 1.6))
 	after(3.2, func():
 		if got == 0 and not speech.busy():
@@ -1364,11 +1377,10 @@ func _hints():
 	if nag == 1:
 		speech.say(word + ".")
 	elif nag == 2:
+		var slowly := []
 		for i in word.length():
-			after(i * 0.9 + 0.01, func():
-				speech.letter(word[i])
-				hud.nudge_slot(i))
-		after(2.8, func(): speech.say(word + "."))
+			slowly.append({letter = word[i], gap = 0.3, go = func(): hud.nudge_slot(i)})
+		speech.run(slowly + [{text = word + ".", gap = 0.45}])
 	else:
 		arrow.visible = true
 		var id := nag_at
@@ -1379,14 +1391,7 @@ func _hints():
 			hud.pop("Jump!")
 			speech.say("Drive up the ramp, and jump!")
 		else:
-			speech.say("Listen.")
-			var n := got
-			after(1.0, func():
-				if got == n:
-					speech.letter(l.ch))
-			after(2.1, func():
-				if got == n:
-					speech.say("Can you find it?"))
+			speech.run([{text = "Listen."}, {letter = l.ch, gap = 0.2}, {text = "Can you find it?", gap = 0.35}])
 
 
 # ---------------------------------------------------------------- the finish: one enormous jump over the word
@@ -1436,7 +1441,7 @@ func finale():
 		t.scale = Vector3.ONE * 1.3
 		stage.add_child(t)
 		letters.append({ch = word[i], i = i, node = t, gone = true})
-	jump = {x = -24.5, h = 0.0, v = 0.0, phase = 0, t = 0.0, passed = 0}
+	jump = {x = -24.5, h = 0.0, v = 0.0, phase = 0, t = 0.0, passed = 0, said = 0, when = []}
 	yaw = 0.0
 	want_yaw = 0.0
 	was_v = Vector2.ZERO
@@ -1481,6 +1486,7 @@ func _jump(dt: float):
 			if j.x >= -GAP - 0.4:
 				j.phase = 1
 				j.x0 = j.x
+				_time_letters()
 				sound.play("whoosh", 0, 0.8)
 				sound.play("cheer", -5)
 				roar(6.0)
@@ -1488,13 +1494,15 @@ func _jump(dt: float):
 		1:
 			j.t += dt
 			var u := minf(1.0, j.t / JUMP_T)
+			if j.said < 3 and j.t >= j.when[j.said]:
+				speech.letter(word[j.said])
+				j.said += 1
 			j.x = lerpf(j.x0, GAP + 1.6, u)
 			j.h = lerpf(BIG_H, BIG_H * (1 - 1.6 / BIG_L), u) + 4 * TOP * u * (1 - u)
 			j.v = 9.0
 			if j.passed < 3 and j.x > (j.passed - 1) * 4.6 - 0.8:
 				var l: Dictionary = letters[j.passed]
 				j.passed += 1
-				speech.letter(l.ch)
 				sound.play("note%d" % l.i, -1)
 				fx.stars(l.node.global_position + Vector3(0, 1.0, 0.6), 10, 6.0, 0.36)
 				_hop(l.node, 1.55, 1.5)
@@ -1523,6 +1531,21 @@ func _jump(dt: float):
 				party()
 	var dy := wrapf(want_yaw - yaw, -PI, PI)
 	yaw += dy * (1.0 - exp(-dt * 6.0))
+
+
+## When to say each letter during the big jump: so that the middle of its sound comes as the truck is right over it,
+## moved a little if a long one would run into the next
+func _time_letters():
+	var when := []
+	for i in 3:
+		when.append(JUMP_T * ((i - 1) * 4.6 - jump.x0) / (GAP + 1.6 - jump.x0) - speech.length(word[i]) / 2.0)
+	for go_ in 4:
+		for i in 2:
+			var over: float = when[i] + speech.length(word[i]) + 0.05 - when[i + 1]
+			if over > 0:
+				when[i] -= over / 2.0
+				when[i + 1] += over / 2.0
+	jump.when = when
 
 
 func _hop(n: Node3D, y: float, up: float):
@@ -1562,8 +1585,8 @@ func party():
 	after(1.15, func():
 		hud.light(save.n - 1)
 		hud.fly_coins(_on_page(Vector3(9.5, 3.0, BIG_Z)), PAY))
-	after(5.0, onward)
-	after(2.1, func():
+	when_quiet(5.0, onward)
+	when_quiet(2.1, func():
 		hud.pop("You spelled %s!" % word, 0.0, 130)
 		speech.say("You spelled %s! Hooray!" % word))
 	_paper(5)
@@ -1642,13 +1665,13 @@ func trophy():
 	after(1.9, func(): fx.confetti(Vector3(0, 9, -6), Vector3(12, 2, 4), 50))
 	after(0.7, func(): speech.say("You won the trophy!"))
 	for i in Save.PER:
-		after(2.6 + i * 1.1, func():
+		when_quiet(2.6 + i * 1.1, func():
 			hud.show_card(i)
 			sound.play("note%d" % i, -3)
 			roar(1.5)
 			speech.say(save.words[i] + "."))
 	after(5.7, func(): hud.fly_coins(_on_page(prize.position + Vector3(0, 3.0, 0)), PAY))
-	after(7.0, func():
+	when_quiet(7.0, func():
 		go("done")
 		hud.menu("done")
 		sel = 0

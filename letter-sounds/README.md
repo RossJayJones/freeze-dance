@@ -1,7 +1,9 @@
-# Letter sounds
+# Letter sounds and phrases
 
-A small desktop tool for recording the 26 phonics letter sounds in a parent's
-own voice. The TV's text-to-speech says "em" where the games want "mmm".
+A parent's own voice for the games: the 26 phonics letter sounds, and the lines
+the games say. The TV's text-to-speech says "em" where the games want "mmm".
+
+## Recording
 
 ```
 python3 letter-sounds/serve.py
@@ -9,20 +11,50 @@ python3 letter-sounds/serve.py
 
 Then open <http://127.0.0.1:8124/> in a desktop browser and allow the
 microphone. It needs only Python 3. Press Ctrl+C to stop it; `--port` picks
-another port.
+another port. The page shows what is saved. The lines to record are listed in
+`phrases.json`, each with an id and the game it's for.
 
-Start with **m, u and d**: they are all the Monster Truck prototype needs. You
-can stop there and come back later. The page shows which letters are saved.
+Each letter is saved as `recordings/<letter>.wav` and each line as
+`recordings/phrases/<id>.wav`: 16-bit mono WAV at the microphone's own sample
+rate, untrimmed. Recording one again keeps one earlier take, as
+`<name>.previous.wav`. To go back to it, rename it to `<name>.wav`.
 
-## The files
+## The clips the games use
 
-Each letter is saved as `recordings/<letter>.wav`: 16-bit mono WAV at the
-microphone's own sample rate, untrimmed, with about 0.3 s of room sound before
-and after. Recording a letter again keeps one earlier take, as
-`<letter>.previous.wav`. To go back to it, rename it to `<letter>.wav`.
+```
+python3 letter-sounds/prepare.py
+```
 
-`recordings/` is ignored by git, because this repo is public. Don't force-add
-it. No game uses the recordings yet, and they have no other backup.
+This makes `clips/<letter>.wav` and `clips/phrases/<id>.wav`, trimmed and about
+equally loud, from the recordings. It only makes what's missing or has been
+recorded again, and never changes a recording.
 
-The server listens on this computer only, and accepts clips only from its own
-page.
+`prepare.py --try` makes `try/listen.html`, a page for comparing the natural voice
+with four changed ones. `prepare.py --voice slightly-higher` changes the clips to
+one of them, and `--voice natural` changes them back. The voices are in `voices.py`.
+
+The family has heard the letter clips and likes them. Don't change how
+`prepare.py` treats letters without asking.
+
+## Using them in a game
+
+- **A Godot game** can only pack files from inside its own folder. Its build runs
+  `prepare.py`, then copies the clips into a folder that its `.gitignore` lists.
+  `monster-truck-godot/tools/voice.sh` does this.
+- **A web game** does the same into a folder under its `web/`, also ignored by git,
+  and plays them with Web Audio. `site/build.py` copies all of `web/`, so it must be
+  made to leave that folder out.
+- **Any clip can be missing.** A fresh clone has none. Use text-to-speech for each one
+  that isn't there.
+
+## Keep them private
+
+This repo is public, and the parent doesn't want their voice where anybody could
+use it, for instance to train an AI. So git ignores `recordings/`, `clips/` and
+`try/`, changed voices included. Don't force-add them. A website or app that has
+them in it mustn't be published.
+
+The recordings live in a separate private repo, cloned into `recordings/`. That's
+their backup, so commit new ones there. `clips/` and `try/` can always be made again.
+
+The server listens on this computer only, and accepts clips only from its own page.

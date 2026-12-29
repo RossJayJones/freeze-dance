@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose a voice for the letters</title>
+<!-- prepare.py puts the sounds in and writes try/listen.html. There are none in this file. -->
+<style>
+body{margin:0;font:18px/1.4 system-ui,sans-serif;background:#1f3a40;color:#fbf0d6}
+main{max-width:1150px;margin:auto;padding:24px}
+h1{font-size:30px;margin:0 0 4px}p{margin:0 0 16px}
+table{border-collapse:separate;border-spacing:8px;width:100%}
+th{font-size:17px;padding:10px 4px;position:sticky;top:0;background:#1f3a40}
+td:first-child{font-weight:800;font-size:28px;text-align:center;min-width:90px}
+button{width:100%;min-height:58px;border:0;border-radius:12px;background:#fbf0d6;color:#2b1d16;font:700 22px system-ui;cursor:pointer}
+button:hover{background:#fff}button:focus-visible{outline:4px solid #efa827}
+button.on{background:#efa827}
+</style></head><body><main>
+<h1>Choose a voice for the letters</h1>
+<p>Each row is a word or a letter: the natural voice, then four changed ones. Pressing another button stops the last.</p>
+<table><thead><tr id="top"><th></th></tr></thead><tbody id="rows"></tbody></table>
+</main><script>
+const CLIPS = /*CLIPS*/;
+const names = Object.keys(CLIPS), ctx = new AudioContext(), ready = {};
+let playing = [], lit = null, timer = 0, turn = 0;
+async function clip(v, c) {
+  const k = v + '/' + c;
+  if (!ready[k]) ready[k] = await ctx.decodeAudioData(Uint8Array.from(atob(CLIPS[v][c]), x => x.charCodeAt(0)).buffer);
+  return ready[k];
+}
+function stop() { playing.forEach(s => s.stop()); playing = []; clearTimeout(timer); if (lit) lit.classList.remove('on'); lit = null; }
+async function play(v, letters, gap, button) {
+  stop(); const mine = ++turn;
+  await ctx.resume();
+  const bufs = await Promise.all(letters.map(c => clip(v, c)));
+  if (mine !== turn) return;
+  let at = ctx.currentTime + .05;
+  for (const b of bufs) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(at); playing.push(s); at += b.duration + gap; }
+  lit = button; button.classList.add('on');
+  timer = setTimeout(stop, (at - ctx.currentTime) * 1000);
+}
+for (const v of names) { const th = document.createElement('th'); th.textContent = v.replace('-', ' '); document.getElementById('top').append(th); }
+function row(label, letters, gap) {
+  const tr = document.createElement('tr'), td = document.createElement('td'); td.textContent = label; tr.append(td);
+  for (const v of names) {
+    const cell = document.createElement('td'), b = document.createElement('button'); b.textContent = '▶ ' + label;
+    b.setAttribute('aria-label', label + ', ' + v); b.onclick = () => play(v, letters, gap, b); cell.append(b); tr.append(cell);
+  }
+  document.getElementById('rows').append(tr);
+}
+const have = [...'abcdefghijklmnopqrstuvwxyz'].filter(c => names.every(v => CLIPS[v][c]));
+for (const w of ['mud', 'cat', 'pig', 'hen', 'box']) if ([...w].every(c => have.includes(c))) row(w, [...w], .06);
+row('a to z', have, .3);
+for (const c of have) row(c, [c], 0);
+</script></body></html>

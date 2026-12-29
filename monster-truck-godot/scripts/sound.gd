@@ -47,7 +47,7 @@ func _process(dt):
 		engine.stream = sfx.engine
 	duck = maxf(0.0, duck - dt)
 	var want := -11.0 if duck > 0.0 else 0.0
-	AudioServer.set_bus_volume_db(bus, move_toward(AudioServer.get_bus_volume_db(bus), want, dt * 60.0))
+	AudioServer.set_bus_volume_db(bus, move_toward(AudioServer.get_bus_volume_db(bus), want, dt * (220.0 if want < 0.0 else 45.0)))
 
 
 func play(id: String, db := 0.0, pitch := 1.0):

@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Log;
 import android.view.InputDevice;
@@ -152,6 +153,7 @@ public class GodotApp extends GodotActivity {
 	private Handler voiceJobs;
 	private TextToSpeech tts;
 	private boolean voiceReady;
+	private boolean noVoice;         // there is none on this device, so nothing is ever waited for
 	private String waiting;          // asked for before the voice was ready
 	private long waitingSince;
 
@@ -161,11 +163,20 @@ public class GodotApp extends GodotActivity {
 		voiceJobs.post(() -> tts = new TextToSpeech(getApplicationContext(), status -> voiceJobs.post(() -> {
 			if (status != TextToSpeech.SUCCESS) {
 				Log.w(TAG, "no speech on this device");
+				noVoice = true;
+				talking = false;
 				return;
 			}
 			pickVoice();
+			tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+				@Override public void onStart(String id) {}
+				@Override public void onDone(String id) { ended(id); }
+				@Override public void onError(String id) { ended(id); }
+				@Override public void onStop(String id, boolean interrupted) { ended(id); }
+			});
 			voiceReady = true;
 			if (waiting != null && SystemClock.uptimeMillis() - waitingSince < 3000) speakNow(waiting);
+			else talking = false;
 			waiting = null;
 		})));
 	}
@@ -195,13 +206,32 @@ public class GodotApp extends GodotActivity {
 		Log.i(TAG, "voice " + (best == null ? "default" : best.getName()) + ", chosen in " + (SystemClock.uptimeMillis() - t) + " ms");
 	}
 
+	private int said = 0;                        // the number of the latest line, and whether it's still to be heard
+	private volatile boolean talking = false;
+
 	private void speakNow(String text) {
-		tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "say");
+		if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, String.valueOf(said)) != TextToSpeech.SUCCESS) talking = false;
+	}
+
+	/** Whether a line has been asked for and hasn't ended yet */
+	public boolean talking() {
+		return talking;
+	}
+
+	private void ended(String id) {
+		voiceJobs.post(() -> {
+			if (String.valueOf(said).equals(id)) talking = false;
+		});
 	}
 
 	public void say(String text) {
+		talking = true;
 		voiceJobs.post(() -> {
-			if (voiceReady) {
+			said++;
+			talking = true;
+			if (noVoice) {
+				talking = false;
+			} else if (voiceReady) {
 				speakNow(text);
 			} else {
 				waiting = text;
@@ -213,6 +243,8 @@ public class GodotApp extends GodotActivity {
 	public void hush() {
 		voiceJobs.post(() -> {
 			waiting = null;
+			said++;
+			talking = false;
 			if (voiceReady) tts.stop();
 		});
 	}

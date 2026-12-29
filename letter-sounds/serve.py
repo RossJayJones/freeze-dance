@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Serve the letter-sound recording page and save its clips.
+"""Serve the recording page for letter sounds and phrases, and save its clips.
 
     python3 letter-sounds/serve.py [--port 8124]
 
-Listens on 127.0.0.1 only. Clips go to recordings/<letter>.wav, beside this file.
+Listens on 127.0.0.1 only. Clips go to recordings/<letter>.wav and
+recordings/phrases/<id>.wav, beside this file. phrases.json lists the phrases.
+It is read afresh each time, so new phrases need only a reload of the page.
 """
 import argparse
 import io
@@ -19,10 +21,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / "record.html"
+PHRASES = HERE / "phrases.json"
 RECORDINGS = HERE / "recordings"
-MAX_BYTES = 4 * 1024 * 1024  # the page stops a take after 6 seconds
+MAX_BYTES = 4 * 1024 * 1024  # the page stops a take after 6 seconds, or 9 for a phrase
 MAX_SECONDS = 10
 CLIP_PATH = re.compile(r"/clips/([a-z])\.wav", re.ASCII)
+PHRASE_PATH = re.compile(r"/phrases/([a-z0-9-]{2,60})\.wav", re.ASCII)
+PHRASE_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*", re.ASCII)
 CSP = (
     "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; "
     "connect-src 'self'; img-src data:; "
@@ -69,26 +74,58 @@ def write_atomically(path, data):
         raise
 
 
-def save(letter, data):
-    clip = RECORDINGS / f"{letter}.wav"
+def save(folder, name, data):
+    clip = folder / f"{name}.wav"
     with save_lock:
-        RECORDINGS.mkdir(exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         if clip.exists():
             old = clip.read_bytes()
             if old == data:  # the page tried again after losing our answer
                 return
-            write_atomically(RECORDINGS / f"{letter}.previous.wav", old)
+            write_atomically(folder / f"{name}.previous.wav", old)
         write_atomically(clip, data)
 
 
-def saved_clips():
+def saved_clips(folder, names):
     clips = {}
-    for letter in "abcdefghijklmnopqrstuvwxyz":
+    for name in names:
         try:
-            clips[letter] = str((RECORDINGS / f"{letter}.wav").stat().st_mtime_ns)
+            clips[name] = str((folder / f"{name}.wav").stat().st_mtime_ns)
         except FileNotFoundError:
             pass
     return clips
+
+
+def read_phrases():
+    """Return the groups in phrases.json and the set of ids, or raise Refused if it has a mistake."""
+    try:
+        groups = json.loads(PHRASES.read_text("utf-8"))["groups"]
+        phrases = [phrase for group in groups for phrase in group["phrases"]]
+        ids = {phrase["id"] for phrase in phrases}
+        for phrase in phrases:
+            # Two characters at least, so that a phrase can't be mistaken for a letter.
+            if not (2 <= len(phrase["id"]) <= 60 and PHRASE_ID.fullmatch(phrase["id"])):
+                raise ValueError(f"the id {phrase['id']!r} should be small letters, numbers and single hyphens")
+            if not (isinstance(phrase["text"], str) and phrase["text"]):
+                raise ValueError(f"{phrase['id']} has no text")
+        if len(ids) != len(phrases):
+            raise ValueError("two phrases have the same id")
+    except FileNotFoundError:
+        raise Refused(500, "phrases.json is missing.") from None
+    except KeyError as error:
+        raise Refused(500, f"phrases.json has a mistake: {error} is missing.") from None
+    except (ValueError, TypeError) as error:
+        raise Refused(500, f"phrases.json has a mistake: {error}.") from None
+    return groups, ids
+
+
+def find_clip(path):
+    """Return the folder and name for a clip's address, or raise Refused if it isn't one of ours."""
+    if match := CLIP_PATH.fullmatch(path):
+        return RECORDINGS, match[1]
+    if (match := PHRASE_PATH.fullmatch(path)) and match[1] in read_phrases()[1]:
+        return RECORDINGS / "phrases", match[1]
+    raise Refused(404, "That isn't a letter from a to z or a phrase listed in phrases.json.")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -129,20 +166,20 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/record.html"):
             self.reply(200, "text/html; charset=utf-8", PAGE.read_bytes())
         elif path == "/clips":
-            self.reply_json(200, {"clips": saved_clips()})
-        elif match := CLIP_PATH.fullmatch(path):
-            try:
-                data = (RECORDINGS / f"{match[1]}.wav").read_bytes()
-            except FileNotFoundError:
-                raise Refused(404, "That letter isn't recorded yet.") from None
-            self.reply(200, "audio/wav", data)
+            self.reply_json(200, {"clips": saved_clips(RECORDINGS, "abcdefghijklmnopqrstuvwxyz")})
+        elif path == "/phrases":
+            groups, ids = read_phrases()
+            self.reply_json(200, {"groups": groups, "clips": saved_clips(RECORDINGS / "phrases", ids)})
         else:
-            raise Refused(404, "Not found.")
+            folder, name = find_clip(path)
+            try:
+                data = (folder / f"{name}.wav").read_bytes()
+            except FileNotFoundError:
+                raise Refused(404, "That one isn't recorded yet.") from None
+            self.reply(200, "audio/wav", data)
 
     def put(self, path):
-        match = CLIP_PATH.fullmatch(path)
-        if not match:
-            raise Refused(404, "Clips are named with a single letter, a to z.")
+        folder, name = find_clip(path)
         length = self.headers.get("Content-Length", "")
         if self.headers.get("Transfer-Encoding") or not re.fullmatch(r"[0-9]{1,12}", length):
             raise Refused(411, "The clip's size is missing.")
@@ -152,8 +189,8 @@ class Handler(BaseHTTPRequestHandler):
         if len(data) != int(length):
             raise Refused(400, "The clip arrived incomplete.")
         check_wav(data)
-        save(match[1], data)
-        self.reply_json(200, {"saved": match[1], "bytes": len(data)})
+        save(folder, name, data)
+        self.reply_json(200, {"saved": name, "bytes": len(data)})
 
     def reply_json(self, status, value):
         self.reply(status, "application/json", json.dumps(value).encode())
@@ -173,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Record the letter sounds.")
+    parser = argparse.ArgumentParser(description="Record the letter sounds and phrases.")
     parser.add_argument("--port", type=int, default=8124)
     port = parser.parse_args().port
     try:
