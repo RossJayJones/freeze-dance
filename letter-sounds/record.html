@@ -162,7 +162,7 @@ const games = new Map();      // game -> {tab, ids}, in the order they come in p
 // "monster-truck-godot" is shown as "Monster truck"
 const gameName = game => (game[0].toUpperCase() + game.slice(1)).replace(/-godot$/, '').replaceAll('-', ' ');
 let groups = [];              // from phrases.json, through the server
-const PHRASES = new Map();    // id -> {id, text, note, group}
+const PHRASES = new Map();    // id -> {id, text, note, group}, and prompt: true if it must start at once
 let phrasesError = null;       // null until we've asked, '' when all is well
 const isLetter = key => key.length === 1;
 const address = key => `/${isLetter(key) ? 'clips' : 'phrases'}/${key}.wav`;
@@ -543,13 +543,15 @@ function phraseStatus(take, old, kept){
   if (take && take.state === 'held') {
     if (take.problems[0] === 'silent') return ['warn', 'Nothing to save', PHRASE_PROBLEMS.silent + kept];
     const keys = 'Press Enter to keep it and go on, or the space bar to do it again.';
-    return take.problems.length ? ['warn', 'Have a listen: it may need another go', `${take.problems.map(p => PHRASE_PROBLEMS[p]).join(' ')} ${keys}${kept}`]
+    return take.problems.length ? ['warn', 'Have a listen: it may need another go', `${take.problems.map(p => p === 'start' && PHRASES.get(current).prompt ? 'The start may be cut off. Wait until it says Recording.' : PHRASE_PROBLEMS[p]).join(' ')} ${keys}${kept}`]
       : ['', 'Happy with it?', keys + kept];
   }
   if (take || phase === 'starting' || phase === 'finishing' || phase === 'asking' || micError || playError) return null;
   if (old) return ['good', 'This line is saved', order().every(id => saved[id])
     ? 'Every line is done. Press Play to check it, or Redo to replace it.' : 'Press Play to check it, Redo to replace it, or Next to go on.'];
-  return ['', 'Not recorded yet', phase === 'off' ? 'Turn on the microphone to begin.' : 'Press the space bar, wait a moment, then say the line.'];
+  return ['', 'Not recorded yet', phase === 'off' ? 'Turn on the microphone to begin.'
+    : PHRASES.get(current).prompt ? 'Press the space bar, and speak the moment it says Recording.'
+    : 'Press the space bar, wait a moment, then say the line.'];
 }
 
 function status(){

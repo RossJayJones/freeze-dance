@@ -572,6 +572,149 @@
         {"id": "golf-whole-hole", "game": "golf-godot", "text": "Here's the whole hole! There's the flag.", "note": "Like showing them a view."},
         {"id": "golf-help", "game": "golf-godot", "text": "Let me help!", "note": "Kind and cheerful."}
       ]
+    },
+    {
+      "title": "Every game",
+      "note": "Bright and playful.",
+      "phrases": [
+        {"id": "freeze-freeze", "game": "freeze-dance-godot", "text": "Freeze!", "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first. The most important word in the game.", "prompt": true},
+        {"id": "freeze-dance", "game": "freeze-dance-godot", "text": "Dance!", "note": "Full of joy: off we go!", "prompt": true},
+        {"id": "freeze-what", "game": "freeze-dance-godot", "text": "What shall we play?", "note": "Friendly and curious."},
+        {"id": "freeze-bow", "game": "freeze-dance-godot", "text": "You did it! Take a bow!", "note": "Really cheer! Move back a little so it isn't too loud for the microphone."}
+      ]
+    },
+    {
+      "title": "The dancers",
+      "note": "Like calling a friend's name.",
+      "phrases": [
+        {"id": "freeze-name-biscuit", "game": "freeze-dance-godot", "text": "Biscuit!", "note": "Warm and bouncy, like calling a puppy."},
+        {"id": "freeze-name-stomper", "game": "freeze-dance-godot", "text": "Stomper!", "note": "Big and proud: Stomper is a dinosaur."},
+        {"id": "freeze-name-beep", "game": "freeze-dance-godot", "text": "Beep!", "note": "Short and perky: Beep is a robot."},
+        {"id": "freeze-name-pip", "game": "freeze-dance-godot", "text": "Pip!", "note": "Light and sweet: Pip is a little penguin."}
+      ]
+    },
+    {
+      "title": "Choosing a game",
+      "note": "Bright and inviting.",
+      "phrases": [
+        {"id": "freeze-mode-freeze", "game": "freeze-dance-godot", "text": "Freeze dance!"},
+        {"id": "freeze-mode-dj", "game": "freeze-dance-godot", "text": "I am the DJ!", "note": "Proud and a bit cool."},
+        {"id": "freeze-mode-exercise", "game": "freeze-dance-godot", "text": "Exercise!", "note": "Lively."}
+      ]
+    },
+    {
+      "title": "The dances",
+      "note": "Match the mood of the dance, and start promptly: the music is playing.",
+      "phrases": [
+        {"id": "freeze-stomp", "game": "freeze-dance-godot", "text": "Stomp, stomp!", "note": "Heavy and stompy, like a dinosaur."},
+        {"id": "freeze-spin", "game": "freeze-dance-godot", "text": "Spin around!", "note": "Swirly and giddy."},
+        {"id": "freeze-wiggle", "game": "freeze-dance-godot", "text": "Wiggle, wiggle!", "note": "Silly and wobbly."},
+        {"id": "freeze-jump", "game": "freeze-dance-godot", "text": "Jump up high!", "note": "Springy, going up at the end."},
+        {"id": "freeze-tiptoe", "game": "freeze-dance-godot", "text": "Tiptoe, shhh!", "note": "Whispered, like a secret. Come close to the microphone so it isn't too quiet."},
+        {"id": "freeze-slow", "game": "freeze-dance-godot", "text": "Slow motion!", "note": "Sloooow and stretched out."},
+        {"id": "freeze-wave", "game": "freeze-dance-godot", "text": "Wave your arms!", "note": "Big and happy."}
+      ]
+    },
+    {
+      "title": "The statues",
+      "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first.",
+      "phrases": [
+        {"id": "freeze-like-flamingo", "game": "freeze-dance-godot", "text": "Freeze like a flamingo!", "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first. A little wobbly and elegant.", "prompt": true},
+        {"id": "freeze-like-goalkeeper", "game": "freeze-dance-godot", "text": "Freeze like a goalkeeper!", "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first. Ready to dive for the ball.", "prompt": true},
+        {"id": "freeze-like-star", "game": "freeze-dance-godot", "text": "Freeze like a star!", "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first. Big and sparkly.", "prompt": true},
+        {"id": "freeze-like-tree", "game": "freeze-dance-godot", "text": "Freeze like a tree!", "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first. Tall and steady.", "prompt": true},
+        {"id": "freeze-like-aeroplane", "game": "freeze-dance-godot", "text": "Freeze like an aeroplane!", "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first. Arms out wide.", "prompt": true},
+        {"id": "freeze-like-teapot", "game": "freeze-dance-godot", "text": "Freeze like a teapot!", "note": "Sharp and playful, starting at once: speak the moment it says Recording, with no breath in first. A bit silly.", "prompt": true}
+      ]
+    },
+    {
+      "title": "Counting",
+      "note": "Short, bright and even: it lands on the beat, so say them all the same way.",
+      "phrases": [
+        {"id": "freeze-count-1", "game": "freeze-dance-godot", "text": "One!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-2", "game": "freeze-dance-godot", "text": "Two!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-3", "game": "freeze-dance-godot", "text": "Three!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-4", "game": "freeze-dance-godot", "text": "Four!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-5", "game": "freeze-dance-godot", "text": "Five!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-6", "game": "freeze-dance-godot", "text": "Six!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-7", "game": "freeze-dance-godot", "text": "Seven!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-8", "game": "freeze-dance-godot", "text": "Eight!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-9", "game": "freeze-dance-godot", "text": "Nine!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."},
+        {"id": "freeze-count-10", "game": "freeze-dance-godot", "text": "Ten!", "note": "Short, bright and even: it lands on the beat, so say them all the same way."}
+      ]
+    },
+    {
+      "title": "Praise",
+      "note": "Pleased and warm.",
+      "phrases": [
+        {"id": "freeze-great-job", "game": "freeze-dance-godot", "text": "Great job!"},
+        {"id": "freeze-well-done", "game": "freeze-dance-godot", "text": "Well done!"},
+        {"id": "freeze-super", "game": "freeze-dance-godot", "text": "Super!"},
+        {"id": "freeze-brilliant", "game": "freeze-dance-godot", "text": "Brilliant!"}
+      ]
+    },
+    {
+      "title": "The exercises",
+      "note": "Lively and encouraging, like a kind coach.",
+      "phrases": [
+        {"id": "freeze-ex-march", "game": "freeze-dance-godot", "text": "March on the spot!"},
+        {"id": "freeze-ex-jacks", "game": "freeze-dance-godot", "text": "Jumping jacks!"},
+        {"id": "freeze-ex-windmill", "game": "freeze-dance-godot", "text": "Windmill arms!"},
+        {"id": "freeze-ex-squats", "game": "freeze-dance-godot", "text": "Squats!"},
+        {"id": "freeze-ex-side-stretch", "game": "freeze-dance-godot", "text": "Side stretch!", "note": "Slow and stretchy."},
+        {"id": "freeze-ex-hop", "game": "freeze-dance-godot", "text": "Hop on one foot!"},
+        {"id": "freeze-ex-other-foot", "game": "freeze-dance-godot", "text": "Now the other foot!"},
+        {"id": "freeze-ex-run", "game": "freeze-dance-godot", "text": "Run on the spot!", "note": "Quick and lively."},
+        {"id": "freeze-ex-toes", "game": "freeze-dance-godot", "text": "Reach up and touch your toes!", "note": "Stretch up with your voice, then down."},
+        {"id": "freeze-ex-breath", "game": "freeze-dance-godot", "text": "Big breath in, and out!", "note": "Slow and calm, with a real breath in the middle."}
+      ]
+    },
+    {
+      "title": "Coming next",
+      "note": "Cheerful and easy: they're having a little rest.",
+      "phrases": [
+        {"id": "freeze-next-jacks", "game": "freeze-dance-godot", "text": "Next: jumping jacks!"},
+        {"id": "freeze-next-windmill", "game": "freeze-dance-godot", "text": "Next: windmill arms!"},
+        {"id": "freeze-next-squats", "game": "freeze-dance-godot", "text": "Next: squats!"},
+        {"id": "freeze-next-side-stretch", "game": "freeze-dance-godot", "text": "Next: side stretch!"},
+        {"id": "freeze-next-hop", "game": "freeze-dance-godot", "text": "Next: hop on one foot!"},
+        {"id": "freeze-next-other-foot", "game": "freeze-dance-godot", "text": "Next: now the other foot!"},
+        {"id": "freeze-next-run", "game": "freeze-dance-godot", "text": "Next: run on the spot!"},
+        {"id": "freeze-next-toes", "game": "freeze-dance-godot", "text": "Next: reach up and touch your toes!"},
+        {"id": "freeze-next-breath", "game": "freeze-dance-godot", "text": "Next: big breath in, and out!"}
+      ]
+    },
+    {
+      "title": "Good night",
+      "note": "Soft and sleepy, like tucking somebody in.",
+      "optional": true,
+      "phrases": [
+        {"id": "freeze-night-biscuit", "game": "freeze-dance-godot", "text": "Good night, Biscuit!"},
+        {"id": "freeze-night-stomper", "game": "freeze-dance-godot", "text": "Good night, Stomper!"},
+        {"id": "freeze-night-beep", "game": "freeze-dance-godot", "text": "Good night, Beep!"},
+        {"id": "freeze-night-pip", "game": "freeze-dance-godot", "text": "Good night, Pip!"}
+      ]
+    },
+    {
+      "title": "After exercise",
+      "note": "Puffed out and happy.",
+      "optional": true,
+      "phrases": [
+        {"id": "freeze-phew-biscuit", "game": "freeze-dance-godot", "text": "Phew! Rest time, Biscuit!"},
+        {"id": "freeze-phew-stomper", "game": "freeze-dance-godot", "text": "Phew! Rest time, Stomper!"},
+        {"id": "freeze-phew-beep", "game": "freeze-dance-godot", "text": "Phew! Rest time, Beep!"},
+        {"id": "freeze-phew-pip", "game": "freeze-dance-godot", "text": "Phew! Rest time, Pip!"}
+      ]
+    },
+    {
+      "title": "Choosing the music",
+      "note": "Clear and friendly.",
+      "optional": true,
+      "phrases": [
+        {"id": "freeze-party-tunes", "game": "freeze-dance-godot", "text": "Party tunes!", "note": "Bright and fun."},
+        {"id": "freeze-our-music", "game": "freeze-dance-godot", "text": "Our music!", "note": "Proud: it's the family's own."},
+        {"id": "freeze-add-music", "game": "freeze-dance-godot", "text": "Grown-ups: press OK to add music.", "note": "This one is for the grown-ups."}
+      ]
     }
   ]
 }
