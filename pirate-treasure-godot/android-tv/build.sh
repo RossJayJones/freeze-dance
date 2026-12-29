@@ -68,4 +68,8 @@ P
 "$here/tools/voice.sh" $recordings
 "$godot" --headless --path "$here" --import   # so that the export takes in what was just baked
 "$godot" --headless --path "$here" --export-debug "Android TV" "$here/build/$apk"
+# When /tmp is full, or your share of it, Godot puts in only part of a big file and says that all is well
+for f in "$here"/baked/*.res "$here/levels.md"; do
+	unzip -p "$here/build/$apk" "assets/${f#"$here"/}" | cmp - "$f" || { rm "$here/build/$apk"; echo "The app didn't get all of $f. Is /tmp full?"; exit 1; }
+done
 ls -l "$here/build/$apk"

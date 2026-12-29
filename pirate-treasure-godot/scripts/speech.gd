@@ -1,6 +1,6 @@
 extends Node
 ## Everything spoken goes through here. A line that somebody has recorded is played. For one that isn't, the machine's voice
-## says it. If there's neither, the game carries on at once: nothing ever waits for silence.
+## says it, and any lines that go with it, so that one voice says them all. If there's neither, the game carries on at once: nothing ever waits for silence.
 ## On the TV the machine's voice is the Android app's, as Godot's own asks for the whole list of voices before every line.
 
 const Lines := preload("res://scripts/lines.gd")
@@ -59,8 +59,12 @@ static func key(text: String) -> String:
 ## Say this now, in place of whatever is being said: one line, or a list of them to say one after the other
 func say(what):
 	var all: Array = what.duplicate() if what is Array else [what]
-	if all.any(func(l): return lines.has(key(l))):
-		all = all.filter(func(l): return lines.has(key(l)) or not Lines.spare(l))
+	var clips := all.filter(func(l): return lines.has(key(l)))
+	var must := all.filter(func(l): return not Lines.spare(l))
+	# all in one voice: the recordings if every line has one, apart from those that can be left out, or else the machine
+	# for the lot. If there's no machine's voice, whatever is recorded is better than nothing.
+	if clips and (must.all(func(l): return lines.has(key(l))) or not (app or voice)):
+		all = clips
 	elif all.size() > 1:
 		all = [" ".join(all)]             # the machine says it best in one go
 	if now == "text":

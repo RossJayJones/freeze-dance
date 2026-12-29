@@ -91,6 +91,10 @@ A parent's own recordings can say everything. They come from
 the machine's voice, and if there's none the game goes on without waiting. Words that the
 levels file brings in later need recording too; run `tools/bake.sh` to list them.
 
+Lines said together are always in one voice: if one of them isn't recorded, the machine says
+them all. Two exceptions: "You have 3." is left out when it's the only one missing, and the
+letters of a word stay the recorded ones even if the word itself isn't.
+
 Every line is in `scripts/lines.gd`. A recording is found by its words, so changing a line
 means recording it again.
 
