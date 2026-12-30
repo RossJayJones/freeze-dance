@@ -4,7 +4,7 @@ A counting game made with Godot 4.7, in blocks. Hit a golf ball across a course 
 squares, counting the squares to the flag to choose each shot. Four animal golfers
 walk the course and swing the clubs, and a mole in a golf cap says what to do. It
 replaces an earlier version made as a web page, which is in git's history, in `golf/`,
-up to commit 64b680a (it was last changed in 9ff122f).
+up to commit 4592fdc (it was last changed in 33baf76).
 
 ## Run it
 
@@ -205,8 +205,10 @@ middle at (x, 0, y).
 - `scripts/levels.gd`: the rules of a shot, and reading `levels.md`.
 - `scripts/vox.gd`: a grid of voxels, turned into one mesh. Hidden faces are left out,
   equal ones joined, and corners shaded.
-- `scripts/animals.gd`: the golfers, mole, frog and duck. `rig.gd` moves a golfer: each
-  is one mesh, whose parts are moved in the shader.
+- `scripts/animals.gd`: the golfers, mole, frog and duck. Each is a few big plain blocks in
+  two to four flat colours, known by its outline and one or two features. Keep them that
+  simple: no mouths, no whites to the eyes, no rounding in small steps. `rig.gd` moves a
+  golfer: each is one mesh, whose parts are moved in the shader.
 - `scripts/things.gd`: trees, flag, clubs, prizes. `course.gd`: one hole, its trees and
   its shadows, which are worked out once into a small picture.
 - `scripts/marks.gd`: the trail, numbers and soft shadows. `fx.gd`: every flying cube.

@@ -54,6 +54,7 @@ var arm := 0.0                   # the club arms, in degrees: above 0 is back an
 var open := 0.0                  # 1: arms apart instead of on the club
 var wide := 0.0                  # how far apart
 var feet := 0.0
+var joy := 0.0                    # 1: cheering, with both arms up
 var tail := 0.0
 var shut := false
 var happy := false
@@ -273,6 +274,7 @@ func _process(dt: float):
 	open = lerpf(open, op, k)
 	wide = lerpf(wide, wd, k)
 	feet = lerpf(feet, ft, k)
+	joy = lerpf(joy, 1.0 if act == "cheer" and t < 2.2 else 0.0, k)
 	tail = sin(life * 2.4 * pace) * 10.0 + twist * 0.5 + (sin(t * 14.0) * 14.0 if act == "cheer" else 0.0)
 	shut = fmod(life, 4.2 * pace) < 0.13
 	_pose(1.0 - exp(-dt * 14.0))
@@ -285,7 +287,7 @@ func _pose(k: float):
 	body.basis = Basis(Vector3.UP, face) * Basis.from_scale(sq)
 	shade.transform = body.transform
 	shadow.set_shader_parameter("floor_y", floor_y + position.y if floor_y == 0.0 else floor_y)
-	var hip := Vector3(0, 3, 0) * S
+	var hip := Vector3(0, 0.15, 0)
 	var bod := _about(hip, Basis(Vector3.UP, deg_to_rad(twist)) * Basis(Vector3.RIGHT, deg_to_rad(lean)))
 	var head := bod * _about(pivot.head * S, Basis.from_euler(Vector3(deg_to_rad(nod.x), deg_to_rad(-nod.y if left else nod.y), deg_to_rad(nod.z))))
 	var grip := bod * _about(pivot.arm * S, Basis(Vector3.RIGHT, deg_to_rad(arm)))
@@ -298,13 +300,16 @@ func _pose(k: float):
 		_bone(Animals.PUTTER + i, grip if not free and CLUBS[i] == club else none)
 	for i in 2:
 		var sgn := 1.0 if i == 0 else -1.0
-		var at := Vector3(pivot.side * sgn, 11, 0) * S
-		_bone(Animals.ARM_L + i, bod * _about(at, Basis(Vector3.BACK, deg_to_rad(sgn * (55.0 + 60.0 * wide)))) if free else none)
+		var at := Vector3(pivot.side * sgn, pivot.arm.y - 0.4, 0) * S
+		if free:
+			_bone(Animals.ARM_L + i, bod * _about(at, Basis(Vector3.BACK, deg_to_rad(sgn * (55.0 + 60.0 * wide)))))
+		else:             # the arm without the club swings a little the other way, and goes up too for a cheer
+			_bone(Animals.ARM_L + i, bod * _about(at, Basis(Vector3.BACK, deg_to_rad(6.0 + 125.0 * joy)) * Basis(Vector3.RIGHT, deg_to_rad(-arm * 0.22 * (1.0 - joy)))) if i == 0 else none)
 	_bone(Animals.TAIL, bod * _about(pivot.tail * S, Basis(Vector3.UP, deg_to_rad(tail))))
 	_bone(Animals.FOOT_L, Transform3D(Basis.IDENTITY, Vector3(0, maxf(0, feet) * 0.05, feet * 0.09)))
 	_bone(Animals.FOOT_R, Transform3D(Basis.IDENTITY, Vector3(0, maxf(0, -feet) * 0.05, -feet * 0.09)))
-	_bone(Animals.LIDS, head if shut and not happy else none)
-	_bone(Animals.HAPPY, head if happy else none)
+	# a blink squashes the eyes flat, and being happy opens them wide
+	_bone(Animals.EYES, head * _about(Vector3(0, pivot.eyes, 0) * S, Basis.from_scale(Vector3(1.0, 0.16 if shut else (1.3 if happy else 1.0), 1.0))))
 	skin.set_shader_parameter("bone", rows)
 	shadow.set_shader_parameter("bone", rows)
 

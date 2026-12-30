@@ -1,5 +1,5 @@
 // Test only: the rules of a shot and the reader of levels.md, exactly as they were in the first Counting golf, a web page
-// (golf/web/index.html, last changed in commit 9ff122f). They were written apart from scripts/levels.gd, so rules.mjs can
+// (golf/web/index.html, last changed in commit 33baf76). They were written apart from scripts/levels.gd, so rules.mjs can
 // check one against the other, on any levels. If a rule is changed on purpose, change it in both.
 const CLUBS={putter:{k:'putter',n:'Putter',min:1,max:3,roll:1},iron:{k:'iron',n:'Iron',min:3,max:6},driver:{k:'driver',n:'Driver',min:6,max:10},wedge:{k:'wedge',n:'Sand wedge',min:1,max:3}};
 const BAG=[CLUBS.putter,CLUBS.iron,CLUBS.driver];

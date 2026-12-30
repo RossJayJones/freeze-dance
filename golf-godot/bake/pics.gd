@@ -8,10 +8,10 @@ const Things := preload("res://scripts/things.gd")
 const SIZE := 512
 const CAPS := [[Color("d9483b"), Color("8e2a22")], [Color("4a86d6"), Color("23508f")]]
 
-## Only the head
+## Only the head, with its eyes
 class Bust extends "res://scripts/rig.gd":
 	func _bone(i: int, x: Transform3D):
-		super(i, x if i == Animals.HEAD else Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -50, 0)))
+		super(i, x if i in [Animals.HEAD, Animals.EYES] else Transform3D(Basis.from_scale(Vector3.ZERO), Vector3(0, -50, 0)))
 
 
 func _ready():
@@ -42,7 +42,7 @@ func _ready():
 			r.shade.visible = false
 			r.shut = false
 			r.life = 1.0
-			r.nod = Vector3(-6, 14, 0)
+			r.nod = Vector3(-10, -16, 0)
 			r.colours(CAPS[p][0], CAPS[p][1])
 			r._pose(1.0)
 			cam.look_at_from_position(Vector3(0, 1.6, 5), Vector3(0, 1.2, 0))

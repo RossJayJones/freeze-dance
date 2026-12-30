@@ -74,17 +74,14 @@ static func make(id: String) -> ArrayMesh:
 	match id:
 		"bush":
 			var v := Vox.new(Vector3i(-4, 0, -4), Vector3i(3, 5, 3))
-			v.lump(Vector3i(-4, -3, -4), Vector3i(3, 4, 3), Color("5f9a4c"), 3.6)
-			v.lump(Vector3i(-3, 1, -3), Vector3i(1, 4, 2), Color("74ad58"), 3.6, true)
+			v.box(Vector3i(-4, 0, -4), Vector3i(3, 2, 3), Color("5f9a4c"))
+			v.box(Vector3i(-3, 3, -3), Vector3i(1, 4, 1), Color("5f9a4c"))
+			v.box(Vector3i(-3, 4, -3), Vector3i(1, 4, 1), Color("74ad58"))
 			v.into(s, 0.1, Vector3.ZERO, 0, [Vector3i.DOWN])
 		"hedge":
 			var v := Vox.new(Vector3i(-5, 0, -2), Vector3i(4, 4, 1))
 			v.box(Vector3i(-5, 0, -2), Vector3i(4, 2, 1), Color("4d8746"))
 			v.box(Vector3i(-5, 3, -2), Vector3i(4, 3, 1), Color("639c50"))
-			for d in [[-4, 3, 1], [-1, 3, -2], [2, 3, 0], [3, 3, 1], [-3, 2, 1], [1, 1, 1]]:
-				v._one(d[0], d[1], d[2], v.ink(Color("74ad58")))
-			v.box(Vector3i(-5, 3, -2), Vector3i(-5, 3, -2), null)
-			v.box(Vector3i(4, 3, 1), Vector3i(4, 3, 1), null)
 			v.into(s, 0.1, Vector3.ZERO, 0, [Vector3i.DOWN])
 		"tuft":
 			for b in [[0.0, 0.0, 0.16], [0.07, 0.03, 0.10], [-0.06, 0.04, 0.12]]:
@@ -103,13 +100,14 @@ static func make(id: String) -> ArrayMesh:
 			v.into(s, 0.07, Vector3.ZERO, 0, [Vector3i.DOWN])
 		"ball0", "ball1":
 			var c := Color("e0503f") if id == "ball0" else Color("4f8de0")
+			# a cube with its edges taken off, and one light corner
 			var v := Vox.new(Vector3i(-3, -3, -3), Vector3i(2, 2, 2))
-			v.lump(Vector3i(-3, -3, -3), Vector3i(2, 2, 2), c, 3.0)
-			for d in [[-1, 2, 0], [0, -3, -1], [2, 0, 0], [-3, -1, -1], [0, 0, 2], [-1, -1, -3], [1, 1, 2], [-2, -1, 2]]:
-				v._one(d[0], d[1], d[2], v.ink(c.darkened(0.28)))
-			for d in [[-2, 1, 2], [-2, 2, 1]]:
-				if v.at(d[0], d[1], d[2]):
-					v._one(d[0], d[1], d[2], v.ink(CREAM))
+			for x in range(-3, 3):
+				for y in range(-3, 3):
+					for z in range(-3, 3):
+						if [x, y, z].filter(func(q): return q in [-3, 2]).size() < 2:
+							v.dot(x, y, z, c)
+			v.box(Vector3i(-2, 2, 0), Vector3i(-1, 2, 1), CREAM)
 			v.into(s, 0.055)
 		"pole":
 			s.box(Vector3(-0.03, 0, -0.03), Vector3(0.03, 1.62, 0.03), Color("f6efe0"), 1.0, 0, ["bottom"])
@@ -206,39 +204,19 @@ static func make(id: String) -> ArrayMesh:
 							v.dot(x, y, 2, Color("f6d468"))
 			v.into(s, 0.05)
 		"club_putter", "club_iron", "club_driver", "club_wedge":        # big ones, only for the pictures on the cards
-			var v := Vox.new(Vector3i(-14, -1, -5), Vector3i(16, 34, 5))
 			var steel := Color("d3d9df")
-			var dark := Color("8d98a3")
-			var foot := Vector3(-3, 5, 0)
-			var hand := Vector3(9, 32, 0)
-			if id == "club_putter":
-				foot = Vector3(4, 4, 0)
-				hand = Vector3(4, 32, 0)
-			v.line(foot, hand, 2, steel)
-			v.line(foot.lerp(hand, 0.62), hand, 3, Color("3b2723"))
-			v.line(foot.lerp(hand, 0.58), foot.lerp(hand, 0.62), 3, Color("cf4a2f"))
-			match id:
-				"club_putter":
-					v.box(Vector3i(-12, 0, -3), Vector3i(7, 5, 2), steel)
-					v.box(Vector3i(-12, 0, 3), Vector3i(7, 1, 3), dark)
-					v.box(Vector3i(-5, 5, -3), Vector3i(-2, 6, 2), Color("cf4a2f"))
-				"club_iron":
-					for x in range(-13, 0):
-						v.box(Vector3i(x, 0, -1), Vector3i(x, 11 - int((x + 13) * 0.45), 1), steel)
-					for y in [2, 4, 6]:
-						v.box(Vector3i(-11, y, 2), Vector3i(-3, y, 2), dark)
-				"club_driver":
-					v.lump(Vector3i(-14, -1, -5), Vector3i(3, 10, 5), Color("a4553a"), 3.4)      # the big wooden one
-					v.lump(Vector3i(-13, 5, -4), Vector3i(1, 10, 4), Color("bf6a45"), 3.4, true)
-					v.box(Vector3i(-14, 0, 2), Vector3i(3, 1, 5), null)
-					v.lump(Vector3i(-13, 0, -4), Vector3i(2, 4, 4), Color("7c3d2a"), 3.4)
-					v.box(Vector3i(-9, 3, 5), Vector3i(-3, 7, 5), MUST)
-				"club_wedge":
-					for y in range(0, 15):          # a wide, tall, golden blade
-						v.box(Vector3i(-14 + maxi(0, y - 9), y, -1), Vector3i(mini(1, 5 - y / 2), y, 1), Color("dcae5a"))
-					for y in [2, 5, 8]:
-						v.box(Vector3i(-11, y, 2), Vector3i(-3, y, 2), Color("8f6a2c"))
-			v.into(s, 0.05)
+			var foot := Vector3(-3, 5, 0) if id != "club_putter" else Vector3(3, 4, 0)
+			var hand := Vector3(9, 32, 0) if id != "club_putter" else Vector3(3, 32, 0)
+			var turn := Basis(Quaternion(Vector3.UP, (hand - foot).normalized()))
+			var long := (hand - foot).length()
+			for b in [[-3.0, long, 1.1, steel], [long * 0.55, long + 1, 1.8, Color("3b2723")], [long * 0.49, long * 0.55, 1.8, Color("cf4a2f")]]:
+				Animals._block(s, 0, (foot + Vector3(-b[2], b[0], -b[2])) / 2, (foot + Vector3(b[2], b[1], b[2])) / 2, b[3], foot / 2, turn)
+			var head: Array = {
+				club_putter = [Vector3(-12, 0, -3), Vector3(7, 6, 3), steel],
+				club_iron = [Vector3(-13, 0, -1.6), Vector3(0, 11, 1.6), steel],
+				club_driver = [Vector3(-15, 0, -5), Vector3(2, 11, 5), Color("a4553a")],
+				club_wedge = [Vector3(-15, 0, -1.6), Vector3(0, 15, 1.6), Color("dcae5a")]}[id]
+			Animals._block(s, 0, head[0] / 2, head[1] / 2, head[2])
 		"putter":
 			s.box(Vector3(-0.03, 0, -0.03), Vector3(0.03, 1.0, 0.03), Color("c3cad2"))
 			s.box(Vector3(-0.045, 0.74, -0.045), Vector3(0.045, 1.02, 0.045), Color("3b2723"))
@@ -254,23 +232,27 @@ static func tree(id: String) -> Vox:
 		"oak", "blossom":
 			var c := [Color("5a9850"), Color("76b25e"), Color("467f45")] if id == "oak" else [Color("6ba355"), Color("89bd66"), Color("528a48")]
 			v.box(Vector3i(-1, 0, -1), Vector3i(0, 3, 0), bark)
-			v.lump(Vector3i(-4, 2, -4), Vector3i(3, 7, 3), c[0], 3.0)
-			v.lump(Vector3i(-4, 5, -4), Vector3i(1, 10, 1), c[0], 3.0)
-			v.lump(Vector3i(0, 4, 0), Vector3i(4, 8, 4), c[0], 3.0)
-			# the tops of the clumps catch the light, and their undersides don't
-			v.paint(func(x, y, z): return c[1] if not v.at(x, y + 1, z) else (c[2] if y <= 3 and not v.at(x, y - 1, z) else null))
-			v.paint(func(x, y, z): return c[2] if y <= 2 or (y == 3 and x > -1) else null)
-			if id == "blossom":
-				for d in [[-4, 5, 0], [-1, 6, 3], [2, 4, 3], [-3, 4, 3], [0, 8, 1], [3, 6, 0], [-2, 10, -1], [2, 8, -1], [-3, 8, 2]]:
-					if v.at(d[0], d[1], d[2]):
-						v._one(d[0], d[1], d[2], v.ink(Color("f6d3c6")))
+			# one big block of leaves and a smaller one on top. The top of each catches the light, and the underside doesn't
+			v.box(Vector3i(-4, 3, -4), Vector3i(3, 7, 3), c[0])
+			v.box(Vector3i(-4, 3, -4), Vector3i(3, 3, 3), c[2])
+			v.box(Vector3i(-4, 7, -4), Vector3i(3, 7, 3), c[1])
+			if id == "oak":
+				v.box(Vector3i(-3, 8, -3), Vector3i(1, 9, 1), c[0])
+				v.box(Vector3i(-3, 10, -3), Vector3i(1, 10, 1), c[1])
+			else:
+				v.box(Vector3i(-1, 8, -3), Vector3i(2, 8, 0), c[0])
+				v.box(Vector3i(-1, 9, -3), Vector3i(2, 9, 0), c[1])
+				for d in [[-3, 5, 3], [1, 4, 3], [3, 5, -1], [-4, 5, -2], [-3, 7, 1], [2, 7, 2]]:
+					v._one(d[0], d[1], d[2], v.ink(Color("f6d3c6")))
 		"willow":
 			var c := [Color("7aa84e"), Color("97c062"), Color("5d8c43")]
 			v.box(Vector3i(-1, 0, -1), Vector3i(0, 5, 0), bark)
-			v.lump(Vector3i(-4, 5, -4), Vector3i(3, 10, 3), c[0], 3.2)
-			v.lump(Vector3i(-3, 8, -3), Vector3i(1, 10, 1), c[1], 4.0, true)
-			for d in [[-4, -2, 3], [-4, 1, 2], [3, -2, 3], [3, 1, 2], [-2, 3, 2], [1, 3, 3], [-1, 3, 4], [-3, -4, 3], [0, -4, 2]]:
-				v.box(Vector3i(d[0], d[2], d[1]), Vector3i(d[0], 6, d[1]), c[2] if (d[0] + d[1]) % 2 else c[0])
+			v.box(Vector3i(-4, 6, -4), Vector3i(3, 10, 3), c[0])
+			v.box(Vector3i(-4, 10, -4), Vector3i(3, 10, 3), c[1])
+			# the hanging leaves: a curtain down each side, with a gap in the middle
+			for x in [-4, 2]:
+				for z in [-4, 2]:
+					v.box(Vector3i(x, 2, z), Vector3i(x + 1, 5, z + 1), c[2])
 		"pine", "fir":
 			var c := [Color("3f7d55"), Color("5a9a66"), Color("2f6547")] if id == "pine" else [Color("4a8657"), Color("68a36a"), Color("376c48")]
 			v.box(Vector3i(-1, 0, -1), Vector3i(0, 2, 0), bark)

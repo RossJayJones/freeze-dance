@@ -962,7 +962,7 @@ func place_balls():
 ## Beside the ball, facing the way it will go, with the club just behind it
 func address(p: int) -> Array:          # [place, facing, mirrored]
 	var b := ball_rest(p)
-	var out: float = (Animals.PIVOT[crew[p]].side + 4.5) * Animals.S * 0.88
+	var out: float = Animals.PIVOT[crew[p]].club * Animals.S * 0.88
 	var off: Vector3
 	match aim:
 		"right": off = Vector3(-0.54, 0, -out)
@@ -1631,7 +1631,7 @@ func fetch_ball(p: int, from: Vector2i, res: Dictionary, id: int):
 
 func _carry(p: int, is_frog: bool):
 	balls[p].visible = true
-	var top := critter.transform * (Vector3(0, 0.96, 0.05) if is_frog else Vector3(0, 0.70, 1.0))
+	var top := critter.transform * (Vector3(0, 0.91, 0.12) if is_frog else Vector3(0, 0.60, 0.84))
 	balls[p].position = top
 	balls[p].basis = Basis.IDENTITY
 
