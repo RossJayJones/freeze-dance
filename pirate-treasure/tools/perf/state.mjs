@@ -1,1 +1,0 @@
-import {connect} from './tv.mjs';const t=await connect();console.log(JSON.stringify(await t.ev(process.argv[2]||'JSON.stringify({s:ptState().scr,fm:!!window.FM?.showing,v:ptState().voyages,cur:ptState().voyage})')));t.close();process.exit(0)

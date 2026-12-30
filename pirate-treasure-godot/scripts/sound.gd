@@ -1,6 +1,6 @@
 extends Node
-## Every sound and tune. The sounds are the web version's own, worked out by tools/sounds.mjs into art/sounds/ and packed
-## into baked/things.res by bake/bake.gd. Each of the three shanties is there twice: as the web version plays it (first_),
+## Every sound and tune. The sounds are the first version's own, worked out by tools/sounds.mjs into art/sounds/ and packed
+## into baked/things.res by bake/bake.gd. Each of the three shanties is there twice: as the first version played it (first_),
 ## and played by recorded instruments (band_, from music/).
 
 const Store := preload("res://scripts/store.gd")
@@ -9,7 +9,7 @@ const TUNES := ["jolly_parrot", "sleepy_lagoon", "treasure_hop"]
 const LOUD := {off = 0.0, quiet = 0.22, normal = 0.45}
 const HUSH := 0.3                        # how much of the music is left while the game talks
 
-var all: Dictionary                      # name: [stream, how loud it was on the web]
+var all: Dictionary                      # name: [stream, how loud it was made]
 var players := []
 var turn := 0
 var music := AudioStreamPlayer.new()

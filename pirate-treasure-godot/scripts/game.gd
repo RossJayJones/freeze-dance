@@ -3,7 +3,7 @@ extends Node3D
 ## clue, until the clouds part and the chest is at the X. There's no way to lose, and no clue is ever read out.
 ##
 ## This is what happens and when. How the ship sails is in sailing.gd, the sea and its islands are in voyage.gd, and
-## everything flat is in hud.gd. Delays are the web version's, in seconds.
+## everything flat is in hud.gd. Delays are in seconds.
 
 const Facts := preload("res://scripts/facts.gd")
 const Chart := preload("res://scripts/chart.gd")
@@ -29,7 +29,7 @@ const PAD := {JOY_BUTTON_DPAD_LEFT: "L", JOY_BUTTON_DPAD_RIGHT: "R", JOY_BUTTON_
 const TITLE_WAYS := [{D = 1, R = 2}, {U = 0, R = 2}, {L = 1, U = 0}]
 const CHEST_COINS := 5
 const WORD_COINS := 2                    # at most, for each clue
-const LIVE := "https://raw.githubusercontent.com/funny-monkey-games/games/main/pirate-treasure/web/levels.md"
+const LIVE := "https://raw.githubusercontent.com/funny-monkey-games/games/main/pirate-treasure-godot/levels.md"
 ## If even the file in the game can't be read, this one voyage keeps it going
 const EMBED := "## Special words\nthe, is, was, has, and, are\n## Words\npot, cup, bag, box, tub, pig, cat, frog, hill, in, on, X\n## Voyage: Pig in the tub\nIslands: pig in tub, cat on hut, frog on rock, dog in mud, hen, crab\n- The pot is in the tub. → pig\n- The cup is on the cat. → cat\n- The bag is on the frog. → frog\n- The box is on the hill! → X\n"
 
@@ -218,28 +218,47 @@ func warm():
 	put.call(Thing.new("cloud", Store.maker("sea_art", "cloud"), [], World.lean()))
 	put.call(Thing.new("gull", Store.maker("sea_art", "gull"), Facts.gull_life(), World.flat()))
 	ball.visible = true
+	fx.visible = true                    # the title hides it, and then its shader would only be compiled at the first splash
 	fx.warm()
 	hud.pages.play.visible = true
 	hud.clue.set_words("The pot is in the tub.", LV.special)
 	hud.clue.unroll()
+	hud.clue.page.modulate.a = 1.0
 	hud.parrot.at(Vector2(600, 300))
 	hud.parrot.visible = true
 	for f in 3:
 		await RenderingServer.frame_post_draw
 	hud.chart.warm()
+	title_ship.wear(save.look)
+	hud.draw_little(save.look)
 	for f in 2:
 		await RenderingServer.frame_post_draw
+	# every screen, one at a time, and My ship's 3D part, which is built the first time it shows
+	hud.parents.open()
+	hud.curtain.visible = true
+	for p in ["chart", "ship", "parent"]:
+		hud.show_page(p)
+		hud.shop.stage(p == "ship")
+		if p == "ship":
+			hud.shop.open()
+		for f in 2:
+			await RenderingServer.frame_post_draw
+	hud.shop.stage(false)
+	cam.current = true
+	hud.curtain.visible = false
 	all.queue_free()
 	ball.visible = false
 	fx.clear()
 	hud.warm(false)
 	hud.clue.put_away()
 	hud.parrot.visible = false
+	fx.visible = false
 	hud.show_page("title")
 
 
 func start():
 	to_title()
+	quality.playing = true
 	check_levels()
 
 
@@ -426,6 +445,7 @@ func _tell_parents():
 func _exit_tree():
 	if task >= 0:
 		WorkerThreadPool.wait_for_task_completion(task)
+	save.finish()
 
 
 # ---------------------------------------------------------------- from screen to screen
@@ -1154,6 +1174,8 @@ func _notification(what):
 		if what == NOTIFICATION_APPLICATION_PAUSED and sound:
 			sound.hush()
 			speech.hush()
+		if what == NOTIFICATION_APPLICATION_PAUSED and save:
+			save.finish()                # the TV may stop the app at any time now
 	elif what == NOTIFICATION_APPLICATION_RESUMED and sound and scene == "play":
 		_music()
 

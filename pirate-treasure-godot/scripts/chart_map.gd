@@ -1,6 +1,6 @@
 extends RefCounted
 ## Where everything goes on the sea chart: each sea's box, its islands, and the trail that joins them. The same sums as the
-## web version, so the two charts match (test/chart.mjs checks). Places are on the stage.
+## first version, so the two charts match (test/page.gd checks). Places are on the stage.
 
 const Levels := preload("res://scripts/levels.gd")
 const DOCK := 1.4                        # how far out a ship waits, in the size of an island's inner ripple

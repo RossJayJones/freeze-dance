@@ -1,5 +1,5 @@
 extends RefCounted
-## What stands on the islands: the web version's drawings made solid, with the same coordinates (x right, y down, feet at 0)
+## What stands on the islands: the first version's drawings made solid, with the same coordinates (x right, y down, feet at 0)
 ## so that the two can be compared. Every shape is in one of these parts, which shaders/toon.gdshader moves by itself.
 
 const Kit := preload("res://scripts/kit.gd")

@@ -15,10 +15,15 @@ var look := {}
 var voyage := 0
 var title := ""
 var music := "normal"
-var tunes := "band"                      # or "first", the web version's own
+var tunes := "band"                      # or "first", the first version's own
 var shark := "b"                         # a: the whole shark, b: only its fin
 var levels := ""
 var levels_at := 0.0
+var lock := Mutex.new()
+var next := ""                           # what's still to be written, and whether somebody is writing
+var busy := false
+var task := -1
+var last := ""
 
 
 func _init():
@@ -58,13 +63,48 @@ func has(row: String, id: String) -> bool:
 	return Shop.ITEMS[row][id][1] == 0 or owned.has(row + ":" + id)
 
 
+## Written on a spare thread: the TV's storage can take half a second, and the picture would stop meanwhile
 func write():
+	var text := JSON.stringify({done = done.keys(), coins = coins, owned = owned.keys(), look = look, voyage = voyage, title = title,
+		music = music, tunes = tunes, shark = shark, levels = levels, levels_at = levels_at})
+	if text == last:
+		return
+	last = text
+	lock.lock()
+	next = text
+	var begin := not busy
+	busy = true
+	lock.unlock()
+	if begin:
+		finish()
+		task = WorkerThreadPool.add_task(_work)
+
+
+## Wait until everything is written
+func finish():
+	if task >= 0:
+		WorkerThreadPool.wait_for_task_completion(task)
+		task = -1
+
+
+func _work():
+	while true:
+		lock.lock()
+		var text := next
+		next = ""
+		busy = text != ""
+		lock.unlock()
+		if text == "":
+			return
+		_put(text)
+
+
+static func _put(text: String):
 	var t := path + ".new"
 	var f := FileAccess.open(t, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({done = done.keys(), coins = coins, owned = owned.keys(), look = look, voyage = voyage, title = title,
-		music = music, tunes = tunes, shark = shark, levels = levels, levels_at = levels_at}))
+	f.store_string(text)
 	f.close()
 	DirAccess.rename_absolute(t, path)    # so a power cut never leaves half a file
 

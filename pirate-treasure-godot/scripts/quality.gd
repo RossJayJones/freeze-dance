@@ -29,6 +29,8 @@ var blobs: MultiMeshInstance3D
 var last := 0
 var asked := 0
 var times := PackedFloat32Array()
+var playing := false                     # the intro is over: a long frame from now on is worth a line of its own
+var at := PackedInt64Array([0, 0, 0])    # when this frame's scripts began, then its drawing, and when that was done
 
 
 ## An option from the command line, or on the TV from the launch command
@@ -46,6 +48,10 @@ func _init():
 
 func _ready():
 	logging = opt.has("log") or app != null
+	if logging:
+		get_tree().process_frame.connect(_begin)
+		RenderingServer.frame_pre_draw.connect(_mark.bind(1))
+		RenderingServer.frame_post_draw.connect(_mark.bind(2))
 	if logging:
 		print("%s start %s %s, %s, %s, window %s" % [TAG, OS.get_model_name(), Engine.get_architecture_name(), RenderingServer.get_video_adapter_name(),
 			RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size()])
@@ -155,6 +161,23 @@ func _place_blobs():
 
 
 # ---------------------------------------------------------------- every frame
+
+func _mark(i: int):
+	at[i] = Time.get_ticks_usec()
+
+
+## A freeze gets a line of its own, that says which part of the frame took the time: the scripts, drawing, or the rest,
+## which is a press being dealt with, showing the picture, and anything else the TV was busy with.
+func _begin():
+	var t := Time.get_ticks_usec()
+	var ms := (t - at[0]) / 1000.0
+	if playing and at[0] and ms > 150.0:
+		var scripts: float = (at[1] - at[0]) / 1000.0
+		var draw: float = (at[2] - at[1]) / 1000.0
+		print("%s freeze %.0f ms: scripts %.0f, drawing %.0f, the rest %.0f. %.1f s after the engine started, scene=%s-%d for %.1f s, saving=%s, in front=%s" % [TAG, ms,
+			scripts, draw, ms - scripts - draw, t / 1000000.0, game.scene, game.clue_i + 1, game.clock - game.scene_at, game.save.busy, DisplayServer.window_is_focused()])
+	at = PackedInt64Array([t, t, t])
+
 
 func _process(_dt):
 	if blobs and blobs.visible:

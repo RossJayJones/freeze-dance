@@ -10,7 +10,7 @@ Writes, next to this file:
 
 Only needed when the art changes. Needs fontTools (pip install fonttools) and Chromium,
 and fetches the Lilita One font (SIL Open Font License) from Google Fonts.
-Then run sync.py to put the new intro into the games.
+Then put the new art into the games: see "Changing the art" in README.md.
 
 The look matches the games' classic cartoon style (see helicopter-rescue): a warm, muted palette,
 flat painted planes behind, and inked shapes in front. Each inked shape is drawn twice, a heavier
@@ -396,7 +396,7 @@ def main():
     shoot(logo_svg(ls, badge=False), os.path.join(png, "fm_splash_bg.png"), 960, 540, False)
     bx = " ".join(map(str, BADGE_BOX))
     shoot(logo_svg(ls, box=bx, bg=False, w=480, h=480), os.path.join(png, "fm_splash_badge.png"), 480, 480, True)
-    print("Wrote logo.svg, intro.html, fm_splash.xml and the splash PNGs. Now run sync.py.")
+    print("Wrote logo.svg, intro.html, fm_splash.xml and the splash PNGs. Now put them into the games: see 'Changing the art' in README.md.")
 
 
 if __name__ == "__main__":

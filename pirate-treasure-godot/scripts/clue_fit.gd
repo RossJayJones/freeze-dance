@@ -1,5 +1,5 @@
 extends RefCounted
-## Where each word of a clue goes, as the web version sets them: in Andika, one line at 82 if it fits; otherwise a line for
+## Where each word of a clue goes, as the first version set them, which test/page.gd checks: in Andika, one line at 82 if it fits; otherwise a line for
 ## each sentence, from 80 down to 58; and if even that's too big, the map grows a little taller, so that the words never get
 ## any smaller. Everything is in the stage's pixels.
 

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Every line the game speaks. A parent records these (see "Speech" in README.md), and a recording is found by its words,
-## so changing one here means recording it again. Where the web version says two sentences in one go, they're two lines
+## so changing one here means recording it again. Where the first version said two sentences in one go, they're two lines
 ## here, said one after the other, so that there are fewer to record.
 ##
 ## The clues themselves are never read out, and aren't in here.

@@ -1,5 +1,5 @@
 extends RefCounted
-## The islands, the ship, and everything else on and over the water. As in art.gd, the numbers are the web version's. Things
+## The islands, the ship, and everything else on and over the water. As in art.gd, the numbers are the first version's. Things
 ## that lie flat (the land, the ship) are drawn as seen from above: x right, y towards you, z up.
 
 const Kit := preload("res://scripts/kit.gd")

@@ -1,6 +1,6 @@
 extends RefCounted
-## Turns the web game's drawings into solid shapes. Everything is given in the drawing's own coordinates (x right, y DOWN,
-## as in SVG) plus z towards the viewer, so the numbers can be compared with the web version's.
+## Turns the first version's drawings into solid shapes. Everything is given in the drawing's own coordinates (x right, y DOWN,
+## as in SVG) plus z towards the viewer, so the numbers can be compared with the first version's.
 ##
 ## - ball, turn, puff, pipe, prism and box make solids. Each gets an ink outline as heavy as `w`, as in the drawings.
 ## - patch, stroke, brush and disc paint flat colour onto whatever solid is there already, following its surface (seat).

@@ -1,10 +1,10 @@
 extends RefCounted
 ## levels.md: the voyages as plain text, checked before use, and where everything goes on each one's sea. The same rules,
-## words and layouts as pirate-treasure/web/index.html, down to the random numbers: test/levels.mjs compares the two.
+## words and layouts as test/reference.mjs, down to the random numbers: test/levels.mjs compares the two.
 
 const COLS := 18
 const ROWS := 8
-const T := 83                            # a square, on the web version's 1600 x 900 stage
+const T := 83                            # a square, on the 1600 x 900 stage
 const OX := 53
 const OY := 16
 const START := Vector2i(0, 3)
@@ -376,7 +376,7 @@ static func hash_of(s: String) -> int:
 	return h
 
 
-## The web version's own random numbers, 0 to 1
+## The random numbers, 0 to 1. The same voyage must always give the same sea, so these can't be Godot's own
 class Dice:
 	var x: int
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## Where things are. The game is laid out on the web version's stage, 1600 x 900, and one square of the sea is one metre.
+## Where things are. The game is laid out on the first version's stage, 1600 x 900, and one square of the sea is one metre.
 ##
 ## The camera looks straight down through a shifted lens. That keeps the sea an exact, undistorted grid, so that the
 ## squares and the arrows match the screen, while anything tall leans up the screen as in a pop-up book. Animals, huts and

@@ -1,6 +1,6 @@
 # The shanties
 
-`src/shanty.py` plays the web game's three tunes with recorded instruments and writes one
+`src/shanty.py` plays the first version's three tunes with recorded instruments and writes one
 seamless loop for each. The melodies, second parts and chords are copied note for note from
 `tools/sounds.html`. Each goes round twice: the squeezebox has the tune first, then the
 fiddle, with the whistle joining in.

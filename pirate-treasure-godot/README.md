@@ -1,4 +1,4 @@
-# Pirate Treasure 3D
+# Pirate Treasure
 
 A reading game for a child who is learning to sound out short words. A parrot brings a
 clue, such as "The pot is in the tub." The child reads it and sails a ship, square by
@@ -11,7 +11,7 @@ time. There's no way to lose and no timer.
 It looks like a hand-painted pop-up book: paper and paint made in code, inked animals,
 chunky little islands, and a sea chart whose islands stand up off the page. The sea is
 seen from above, because an angled view was tried and confused the child. It's made with
-Godot 4.7 and is a remake of the web game in [`pirate-treasure/`](../pirate-treasure/).
+Godot 4.7, all in code. It began as a web page, which is in git history, in `pirate-treasure/`.
 
 ![Reading a clue](screenshots/clue.jpg)
 
@@ -44,39 +44,170 @@ after `--`, for example `--path . -- level=medium log`:
 | Cannon | F on a keyboard | △ | none |
 | Back; on the title it quits | Back, Escape | □ | The arrow |
 
-## The voyages
+## Adding words and voyages
 
-They're in `levels.md`, written as plain text, and [`pirate-treasure/README.md`](../pirate-treasure/README.md)
-says how to write one. The game reads the same live file as the web version:
-`pirate-treasure/web/levels.md` on this repo's `main` branch on GitHub. A change there
-reaches the game the next time it starts, or with "Check for new levels" on the grown-ups'
-screen.
+The voyages are in [`levels.md`](levels.md). Edit it on github.com (the pencil button works
+on a phone) and commit to `main`. The game fetches the file from GitHub every time it
+starts, so there's no need to rebuild or reinstall the app.
 
-- It starts with the last good copy it fetched, or failing that the `levels.md` in this
-  folder, and asks GitHub while the title shows. New levels never arrive in the middle of a
-  voyage.
-- The file is only ever read as text, and is checked. A voyage with a mistake in it is left
-  out, and the grown-ups' screen says what's wrong. The cog on the title then has a mark.
-- That one request is all the game uses the network for.
-- Copy the web version's file over this one now and then, before building the app, so that
-  a first start without a network has the latest.
+- The change reaches the TV the next time the game starts. GitHub can take up to about 5
+  minutes to pass a new file on. **Check for new levels** on the grown-ups' screen fetches it
+  without restarting. New levels never arrive in the middle of a voyage.
+- The game keeps the last good copy it fetched, so it works without the internet. With no
+  copy at all, it uses the `levels.md` that was built into the app.
+- If something in the file is wrong, that voyage is left out, the others still play, and the
+  grown-ups' screen says what's wrong. The cog on the title then has a mark on it. A file the
+  game can't read at all is ignored, and the saved copy is used.
+- The file is only ever read as text, and that one request is all the game uses the network
+  for.
+- To try a change before it's on GitHub, start the game here with `levels=local`.
+- New words and islands have new things to say. Run `tools/bake.sh` to list the lines that
+  could be recorded; until then the machine says them.
+- **The repository is public.** Never put names, ages, schools, addresses or other personal
+  details in `levels.md`.
+
+### The format
+
+```
+## Special words
+the, is, was, has, and, are
+
+## Words
+pot, cup, bag, box, pig, dog, cat, hen, crab, frog, tub, mud, hut, rock, hill, sand, in, on, it, not, big, X
+
+## Sea: Pig Bay
+
+## Voyage: Pig in the tub
+Tune: Jolly Parrot
+Hazards: shark, croc
+Islands: pig in tub, cat on hut, frog on rock, dog in mud, hen, crab
+- The pot is in the tub. → pig
+- The cup is on the cat. → cat
+- The bag is on the frog. → frog
+- The box is on the hill! → X
+```
+
+- **Special words** are the ones that can't be sounded out. They get the
+  yellow bar and are said whole.
+- **Words** are the ones the child can sound out. Every word in a clue must be
+  in one of the two lists (capitals don't matter, numbers are allowed). Add
+  a word here when the child learns it.
+- **## Sea:** starts a sea on the sea chart, followed by its name (up to
+  18 letters; it's shown and spoken, so any words are fine). Every voyage
+  below it is in that sea, until the next `## Sea:`. Voyages above the
+  first one go in a sea called "Open Sea". Naming a sea twice puts its
+  voyages together. Seas are only areas of the chart; none is locked.
+- **## Voyage:** starts a voyage, followed by its name. Names must be
+  different. The game lays out the islands itself, the same way every time
+  for the same name, so renaming a voyage rearranges its sea.
+- **Tune:** is optional: Jolly Parrot, Sleepy Lagoon or Treasure Hop (or
+  1, 2, 3). Without it, the tunes take turns.
+- **Hazards:** is optional: `shark` (up to 3), `croc`, `kraken`, or `none`,
+  split by commas, for example `Hazards: shark, croc, kraken`. Without it,
+  the hazards build up from voyage to voyage. An unknown name is listed
+  under problems and left out; the voyage still plays. If they don't all
+  fit on the sea, the game drops a shark first, then the kraken.
+- **Islands:** lists up to 7 islands, split by commas. The X on its hill is
+  always added, so don't list it.
+- **Clues** are lines starting with `- `: the sentence, then `→` (or `->`),
+  then the island it leads to. Use 1 to 5 clues. The last one must lead to
+  the X. Only `.` and `!` are allowed for punctuation, and a clue can have
+  two sentences, up to 60 letters in all.
+- **The answer** after the arrow can be the island's animal or its place
+  ("pig", "tub"), or its whole name as written in Islands ("pig in tub").
+  If two islands match, say which, for example `→ big pig`, or
+  `→ dog in mud` when there's also a plain dog.
+- **The treasure** for a clue is its first treasure word: pot, cup, bag or
+  box. A clue without one finds a pile of gold coins. The box at the X opens
+  as a treasure chest.
+
+### What an island can be
+
+| Kind | Words |
+| --- | --- |
+| Animals | pig, dog, cat, hen, frog, crab |
+| Places | tub, mud, hut, rock, sand (a plain island), palm (palm trees) |
+| In a place | `in tub`, `in mud`, for example "cat in tub", "pig in mud" |
+| On a place | `on hut` (on the roof), `on rock`, for example "frog on rock" |
+| Bigger | put `big` first: "big pig", "big cat on hut". It's drawn about a third bigger, on a bigger island, so "the big pig" and "the pig" can be told apart. |
+
+An animal or a place on its own is fine too ("hen", "hut"). The crocodile
+is only ever a hazard, never an island. Tips for good clues:
+
+- Make the wrong islands differ by one word, so every word has to be read:
+  "pig in mud" and "pig in tub"; "big cat" and "cat on hut".
+- "not" works best in a second sentence: "The cup is on the dog. The dog is
+  not in the mud!" with both "dog" and "dog in mud" on the sea.
 
 ## How it plays
 
-- A clue is found by stopping on a square right beside the island. Any other island gives
-  "That is the cat. Read the clue again!", once.
-- Words with a yellow line are ones to know by sight. The parrot says those whole. Others
-  it sounds out: *p, o, t, pot*. Pairs such as "ck" and "ll" are one sound.
-- A coin comes with each clue, five with the chest, and one with each different word asked
-  about, two at most for a clue.
-- Sharks swim up and down, the crocodile lies still, and the kraken takes four squares.
-  Bumping into one splashes the ship back a square. The cannon gives them a fright, and they
-  come back later.
-- The treasure tray sits at the top right. If an island is under it, the tray moves along to
-  the nearest place where it covers none.
-- Coins buy sails, flags and paint on the My ship screen, which has the ship up close.
-- The cog opens the grown-ups' screen: levels, music, which shark, starting again, every
-  voyage, and problems with the levels file. "Start again" needs a second press.
+- **Title**: Play, My ship under it, a cog for grown-ups, and the coins at the top right.
+  Play opens the chart with the next island already picked, so OK, OK sets off.
+- **Sea chart**: an old map with every voyage as an island, grouped into seas. A dotted line
+  joins them in order, and a finished one has a red flag. The ship waits at the next one: the
+  first unfinished one after the voyage played last. The arrows move to the nearest island
+  that way, and OK sails there, finished or not: nothing is locked.
+- **Sailing**: one square at a time, or on and on while an arrow is held. The ship bumps
+  gently off land, and steers round an island if one side step gets it past.
+- **Clues**: the parrot flies in with the map. Words with a yellow line are ones to know by
+  sight. A clue of two sentences goes on two lines.
+- **Help with a word**: OK picks the first word, left and right move, and OK sounds it out:
+  *p, o, t, pot*. Pairs such as "ck" and "ll" are one sound. The words with a yellow line, and
+  X, are said whole. Back, up or down goes back to sailing.
+- **Finding the island**: stop on any square right beside it. The treasure pops up and flies
+  to the tray. Any other island only gives "That is the cat. Read the clue again!", once.
+- **The tray** sits at the top right. If an island is under it, it moves along to the nearest
+  place where it covers none.
+- **Clouds**: three of them, all alike, hide three islands: the X on its hill, and two with
+  only trees or rocks. They part together when the last clue comes, so nobody can head
+  straight for the X, or guess which cloud it's under.
+- **The X**: the chest bursts open, the chart gets its flag, and the ship sails to the next
+  island.
+- **Coins**: one for each clue, five for the chest, and one for each different word asked
+  about, two at most for a clue, so that pressing OK over and over doesn't pay. Replays earn
+  coins too. They only go down when they're spent.
+- **My ship**: sails, flags and paint to buy. The big ship tries on whatever is picked. OK
+  buys it, and it's kept for good; or puts it on, if it's owned. Without enough coins, the game
+  says kindly how many it takes.
+
+  | Sails | Flags | Paint |
+  | --- | --- | --- |
+  | Star sail (free) | Little flag (free) | Red (free) |
+  | Red stripes 8 | Heart flag 5 | Blue 8 |
+  | Sun sail 10 | Star flag 6 | Green 8 |
+  | Blue sail 12 | Check flag 8 | Purple 10 |
+  | Green stripes 12 | Rainbow flag 10 | Gold 15 |
+  | Rainbow sail 20 | | |
+
+- **Sharks, the crocodile and the kraken** are grumpy but harmless. Sharks swim up and down,
+  the crocodile lies still, and the kraken is a big friendly octopus that takes four squares.
+  Bumping into one splashes the ship back a square: "Whoa! Watch out for the shark!" They're
+  never right beside a clue's island or a cloud, and never cut an island off.
+- **The cannon**, on a controller only, fires up to 5 squares the way the ship faces, once a
+  second. What it hits gets a fright and goes away for 20 to 30 seconds, and never comes back
+  right beside the ship. It doesn't fire while a word is being sounded out or the parrot is
+  bringing a clue.
+- **Touch and mouse**: a tap picks a thing and presses OK. Tapping the sea sails a square that
+  way, and holding keeps sailing until the ship is under the finger. In My ship the first tap
+  tries a thing on, and the second buys it. The game then says "tap" instead of "press OK".
+
+### The grown-ups' screen
+
+Left and right change columns, up and down move, OK chooses. A finger can drag the voyages.
+
+- How many voyages are finished, the coins, and where the levels came from and when.
+- Problems in `levels.md`, in plain words, and **Check for new levels**.
+- **Music** (Off, Quiet, Normal), **Tunes** (the band, or the first version) and **Sharks**
+  (Fin, or Top-down for the whole shark).
+- **Start again** clears the finished voyages, the coins and what was bought. The first press
+  asks "Sure?", and the second clears. Moving away cancels. Settings and levels stay.
+- Every voyage, with its first clue. OK starts it.
+
+Finished voyages are remembered by name, so changing the file doesn't mix them up, but
+renaming a voyage makes it count as not finished. Everything the game remembers is one small
+file in its own user folder: the voyages, coins and ship, the settings above, and the last good
+levels. It's written on a spare thread, so slow storage can't hold up the picture, and
+anything in it that makes no sense is ignored.
 
 ## Speech
 
@@ -104,10 +235,11 @@ public: git ignores `baked/` and `build/`. To leave them out, use `tools/voice.s
 
 ## Music
 
-The web version's three shanties, note for note, played by a small band: squeezebox,
+Three sea shanties, Jolly Parrot, Sleepy Lagoon and Treasure Hop, take turns, unless a voyage
+names one. They're played by a small band: squeezebox,
 fiddle, whistle, plucked strings, plucked bass and hand drum. They're made in advance from
 CC0 recordings of real instruments; see [`music/`](music/README.md). The first versions, all
-synthesiser, are still here. "Tunes" on the grown-ups' screen changes between them.
+synthesiser, are still here, with the same notes. "Tunes" on the grown-ups' screen changes between them.
 
 ## On the TV
 
@@ -116,9 +248,8 @@ android-tv/build.sh      # makes build/pirate-treasure-3d.apk, a debug build
 adb install -r build/pirate-treasure-3d.apk
 ```
 
-Ask before touching the family TV. The app is "Pirate Treasure 3D"
-(`com.piratetreasure3d.tv`), so it can be there beside the web one. To rename it, change
-`package/name` in `export_presets.cfg`. Raise `version/code` there for each build that goes
+Ask before touching the family TV. The app is "Pirate Treasure"
+(`com.piratetreasure3d.tv`). Raise `version/code` in `export_presets.cfg` for each build that goes
 on the TV. The APK has both 32-bit and 64-bit code.
 
 The build needs Godot 4.7.2's export templates, `platforms;android-36` and
@@ -159,18 +290,25 @@ adb logcat -s godot PT3D
 
 `tweak` takes any name in `LEVELS` in `scripts/quality.gd`. The log has a line a second:
 frame rate, then average, middle, 95th-percentile and longest frame in ms, how many took
-over 25 ms, draw calls and triangles. The app always writes it.
+over 25 ms, draw calls and triangles. A frame over 150 ms also gets a line of its own,
+`PT3D freeze`, with where the time went, the scene and the time since the start. The app always
+writes the log.
 
 ## How it's made
 
-No models or textures are downloaded, and no sounds other than the instruments. The fonts
-come from the web version (Andika and Lilita One, both OFL).
+No models or textures are downloaded, and no sounds other than the instruments. The fonts in
+`fonts/` are Lilita One, for titles and buttons, and Andika, for the clues and small text. Both
+are under the SIL Open Font License, and each licence is beside its font. They come from
+[google/fonts](https://github.com/google/fonts), whole and unchanged, only packed as woff2.
+Don't cut them down to fewer letters: both licences reserve the font's name, so a changed copy
+would have to be renamed.
 
 - `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
 - `scripts/game.gd`: what happens and when, the controls, and fetching the levels.
 - `scripts/levels.gd`: reads and checks levels.md and lays out each sea. `sailing.gd`: how
   the ship moves. `chart_map.gd`: where things go on the chart. `clue_fit.gd`: where the
-  words go. These four have no pictures in them, and give the same answers as the web page.
+  words go. These four have no pictures in them, and `test/` checks them against the
+  first version's.
 - `scripts/voyage.gd`, `isles.gd`, `ship.gd`: what's on the sea. `world.gd` has the camera,
   which looks straight down with a shifted lens: the sea is an exact grid, and only things
   that stand up show their fronts.
@@ -182,19 +320,19 @@ come from the web version (Andika and Lilita One, both OFL).
   graphics chip moves, and its shadow.
 - `shaders/`: there are no Godot lights. `sea` is one cheap pass with a small paint picture
   made in code, and nothing is read back from the screen.
-- `tools/sounds.mjs`: works out the sounds and the first tunes with the web version's own
-  synthesiser. `tools/pics.sh` photographs the models for the tray and the shop.
+- `tools/sounds.mjs`: works out the sounds and the first tunes with the
+  synthesiser in `tools/sounds.html`. `tools/pics.sh` photographs the models for the tray and the shop.
 
 To add an animal or a place: draw it in `art.gd`, put it in `facts.gd` and `isles.gd`, teach
-`levels.gd` its name, look at it in `test/sheet.tscn`, and run `tools/bake.sh`. The web
-version has to learn it too, as the levels file is shared.
+`levels.gd` its name, look at it in `test/sheet.tscn`, and run `tools/bake.sh`. Change
+`test/reference.mjs` to match, and the table of what an island can be, above.
 
 `test/` has scripts that play the game with real key presses, with a save of their own. The
 game never loads them, and they aren't in the app.
 
 ```
-node test/levels.mjs 1000                          # the levels file: the same as the web page?
-node test/web.mjs 40                               # and the chart, the clues and the pushes?
+node test/levels.mjs 1000                          # reading levels.md and laying out the seas, against test/reference.mjs
+godot --headless --path . --script res://test/page.gd  # the chart, clues and pushes, against the first version's answers
 godot --path . res://test/play.tscn -- level=low   # every voyage, and help with every word
 godot --path . res://test/odd.tscn                 # broken levels, no network, the shop, the settings
 ```
@@ -203,3 +341,14 @@ Also `events` (hazards, cannon, clouds), `hands` (controller, mouse, finger, Bac
 (with made-up recordings), `android` (speech, with a stand-in for the Android app), `look` and
 `seas` (pictures), `speed` (frame times), `count` (what the draw calls go on) and `sheet`
 (the drawings side by side).
+
+`first` goes through everything there is, and fails if a shader is compiled, or something is
+drawn in a new way, after the start-up: on the TV either stops the picture. If it does, add the
+thing to `warm()` in `game.gd`. Give it empty caches:
+
+```
+XDG_DATA_HOME=$(mktemp -d) MESA_SHADER_CACHE_DISABLE=true godot --path . res://test/first.tscn -- level=medium
+```
+
+`test/pack.sh play from=1 to=1` runs a test on what's inside the APK, away from this folder.
+Some faults only show there, such as something that wasn't baked.

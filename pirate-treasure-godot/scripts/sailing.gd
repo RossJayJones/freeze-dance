@@ -1,5 +1,5 @@
 extends RefCounted
-## Sailing, square by square: hold an arrow and the ship glides on without stopping. Every number is the web version's,
+## Sailing, square by square: hold an arrow and the ship glides on without stopping. Every number is the first version's,
 ## tuned with the family. Times are in milliseconds, on whatever clock tick() is given, and places are in squares.
 ##
 ## A held arrow books the next glide just before this one ends, to start the moment it ends, so there's no gap between squares.

@@ -1,20 +1,14 @@
-// Test only: does the game read levels.md, lay out the seas and split up the words just as the web version does? Compares
+// Test only: does the game read levels.md, lay out the seas and split up the words just as test/reference.mjs does? Compares
 // them over the real file and many damaged and made-up ones.   node test/levels.mjs [how many]
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..'), web = join(root, '../pirate-treasure/web');
-const page = fs.readFileSync(join(web, 'index.html'), 'utf8');
-const cut = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); if (i < 0 || j < 0) throw Error('the page has changed: ' + a); return page.slice(i, j); };
-const code = `const Shanty={TUNES:[{name:'Jolly Parrot'},{name:'Sleepy Lagoon'},{name:'Treasure Hop'}]},SQ=50,T=Math.round(SQ/.6),SLOT=80;`
-	+ cut('const COLS=', 'START0=').replace(/SC=[^;]*;.*$/s, 'SC=T/128;') + 'const START0=[0,Math.floor((ROWS-1)/2)],px=gx=>OX+gx*T,key=(i,j)=>i+","+j;'
-	+ cut('const trayLeft=', 'const slotXY') + cut('const PAIRS=', 'const scrollEl') + cut('const ANIMALS=', '/* ==== The cloud over')
-	+ `const WHOLE={x:'ex'};const wordsOf=(text,SPECIAL)=>(text.trim().match(/[^.!]+[.!]*/g)||[text]).map(sent=>sent.trim().split(/\\s+/).map(raw=>{const m=raw.match(/^(.*?)([.!]*)$/),word=m[1],low=word.toLowerCase(),kind=SPECIAL.has(low)?'special':WHOLE[low]?'whole':/^[a-z]+$/i.test(word)?'sound':'whole';return[word,m[2],low,kind,kind=='sound'?groups(word):[word]]}));return{parseLevels,wordsOf}`;
-const {parseLevels, wordsOf} = new Function(code)();
+import {parseLevels, wordsOf} from './reference.mjs';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let x = 12345; const R = () => (x = x * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(R() * a.length)];
-const real = fs.readFileSync(join(web, 'levels.md'), 'utf8'), texts = [real, '', '# nothing', real.replace(/\n/g, '\r\n'), '\ufeff' + real];
+const real = fs.readFileSync(join(root, 'levels.md'), 'utf8'), texts = [real, '', '# nothing', real.replace(/\n/g, '\r\n'), '\ufeff' + real];
 const A = ['pig', 'dog', 'cat', 'hen', 'frog', 'crab'], P = ['tub', 'mud', 'hut', 'rock', 'sand', 'palm'], PR = {tub: 'in', mud: 'in', hut: 'on', rock: 'on', sand: 'on'};
 const isle = () => { const a = pick(A), p = pick(P); let s = pick([a, p, a + ' ' + (PR[p] || 'on') + ' ' + p, a + ' ' + PR.tub + ' ' + p]); if (R() < .25) s = 'big ' + s; if (R() < .03) s = pick(['the pig', 'X', 'hill', 'cow', 'pig on hill', 'pig palm', 'big', 'PIG in TUB', 'pig-tub', '']); return s; };
 const voyage = n => {
@@ -41,7 +35,7 @@ const got = JSON.parse(fs.readFileSync(join(dir, 'out.json'), 'utf8'));
 let bad = 0, voyages = 0, problems = 0;
 const canon = v => JSON.stringify(v, (k, y) => typeof y == 'number' ? Math.round(y * 1e6) / 1e6 : y);
 texts.forEach((t, i) => { const w = show(parseLevels(t)); if (w) { voyages += w[0].length; problems += w[1].length; }
-	if (canon(w) != canon(got.levels[i]) && bad++ < 4) { console.log('DIFFERENT, text', i); (w || [0]).forEach((p, k) => { const a = canon(p), b = canon(got.levels[i]?.[k]); if (a != b) { let c = 0; while (a[c] == b?.[c]) c++; console.log(' part', k, '\n  web  ', a.slice(Math.max(0, c - 150), c + 150), '\n  godot', b?.slice(Math.max(0, c - 150), c + 150)); } }); } });
+	if (canon(w) != canon(got.levels[i]) && bad++ < 4) { console.log('DIFFERENT, text', i); (w || [0]).forEach((p, k) => { const a = canon(p), b = canon(got.levels[i]?.[k]); if (a != b) { let c = 0; while (a[c] == b?.[c]) c++; console.log(' part', k, '\n  ref  ', a.slice(Math.max(0, c - 150), c + 150), '\n  godot', b?.slice(Math.max(0, c - 150), c + 150)); } }); } });
 lines.forEach((l, i) => { if (canon(wordsOf(l, new Set(['the', 'is', 'was', 'has', 'and', 'are']))) != canon(got.words[i])) { bad++; console.log('WORDS DIFFER', l, canon(wordsOf(l, new Set(['the', 'is']))), canon(got.words[i])); } });
 fs.rmSync(dir, {recursive: true, force: true});
 console.log(`${texts.length} files (${voyages} voyages laid out, ${problems} problems told) and ${lines.length} clues compared, ${bad} different`);

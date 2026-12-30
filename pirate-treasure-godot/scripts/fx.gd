@@ -1,7 +1,7 @@
 extends Node3D
 ## Stars, drops of water, smoke and ink over the sea. Each kind is one MultiMesh, so one draw however many there are, and
 ## none when there aren't any. All solid: see-through layers are what a slow TV minds most, so things shrink away and don't fade.
-## Places and sizes are in the web version's pixels, on its stage.
+## Places and sizes are in the first version's pixels, on its stage.
 
 const World := preload("res://scripts/world.gd")
 const Store := preload("res://scripts/store.gd")

@@ -2,7 +2,7 @@
 
     python shanty.py CACHE_DIR OUT_DIR [tune ...]
 
-The melodies, harmonies and chords are the web game's, note for note. Each tune goes round twice (A A B B, A A B B): the
+The melodies, harmonies and chords are the first version's, note for note. Each tune goes round twice (A A B B, A A B B): the
 squeezebox has the tune first, then the fiddle and the whistle join in. Output: band_<tune>.ogg, one seamless loop each.
 """
 import json, os, re, subprocess, sys

@@ -1,5 +1,7 @@
 # Pirate Treasure voyages
 
+This is the file to edit: pirate-treasure-godot/levels.md. The game on the TV reads it from GitHub's main branch each time it starts, so a change there reaches the TV by itself.
+
 How to edit (it's fine on a phone, on github.com):
 - "## Sea:" and a name starts a sea on the sea chart. Every voyage below it is in that sea, until the next "## Sea:".
 - Each voyage starts with "## Voyage:" and a name.

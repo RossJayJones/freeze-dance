@@ -1,5 +1,5 @@
 extends RefCounted
-## Small tools for the flat parts of the screen. Everything is placed on the web version's stage, 1600 x 900, and drawn 1.2
+## Small tools for the flat parts of the screen. Everything is placed on the first version's stage, 1600 x 900, and drawn 1.2
 ## times that size, on 1920 x 1080: always at the screen's own sharpness, however small the 3D is.
 
 const Curves := preload("res://scripts/curves.gd")
@@ -27,7 +27,7 @@ static func bold() -> Font:
 	return _face("LilitaOne-Regular")
 
 
-## The font for reading: the web version's
+## The font for reading, with the letter shapes that children are taught
 static func reading(heavy := true) -> Font:
 	return _face("Andika-Bold" if heavy else "Andika-Regular")
 

@@ -144,6 +144,19 @@ func _ready():
 		var s = game.save
 		check(s.coins >= 0 and s.look.sail == "star" and s.look.hull == "red" and game.cur == 0, "a damaged save starts afresh: %s" % bad_.left(40))
 		await close()
+	# ---- saving is done on a spare thread, and never holds up the picture
+	await open()
+	var worst := 0
+	for i in 300:
+		game.save.coins = i
+		var t := Time.get_ticks_usec()
+		game.save.write()
+		worst = maxi(worst, Time.get_ticks_usec() - t)
+		if i % 20 == 0:
+			await get_tree().process_frame
+	game.save.finish()
+	check(Save.new().coins == 299, "300 saves at once end with the last one kept, and hold up the picture for %.1f ms at most" % (worst / 1000.0))
+	await close()
 	# ---- the shop, with keys
 	await open({coins = 19})
 	await wait(0.4)
