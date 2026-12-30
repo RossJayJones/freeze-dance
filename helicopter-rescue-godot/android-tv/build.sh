@@ -69,4 +69,9 @@ P
 "$here/tools/voice.sh" $recordings
 "$godot" --headless --path "$here" --import   # so that the export takes in what was just baked
 "$godot" --headless --path "$here" --export-debug "Android TV" "$here/build/$apk"
+# When /tmp is full, Godot cuts files short without a word, and the game stops as it starts. So compare them.
+for f in "$here"/baked/*.res "$here"/fonts/*.woff2; do
+	f=${f#"$here"/}
+	unzip -p "$here/build/$apk" "assets/$f" | cmp - "$here/$f" || { rm -f "$here/build/$apk"; echo "$f isn't whole in the APK, so the APK has been removed. Is /tmp full?"; exit 1; }
+done
 ls -l "$here/build/$apk"

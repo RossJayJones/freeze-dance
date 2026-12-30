@@ -82,4 +82,10 @@ P
 "$godot" --headless --path "$here" --export-debug "Android TV" "$out"
 cd "$(dirname "$out")"
 rm -rf "$stage"
+# When /tmp is full, Godot cuts files short without a word, and the game stops as it starts. So compare them.
+here=${out%/build/*}      # with the originals, not the copy
+for f in "$here"/baked/*.res "$here"/fonts/*.woff2; do
+	f=${f#"$here"/}
+	unzip -p "$out" "assets/$f" | cmp - "$here/$f" || { rm -f "$out"; echo "$f isn't whole in the APK, so the APK has been removed. Is /tmp full?"; exit 1; }
+done
 ls -l "$out"

@@ -41,9 +41,6 @@ The family has heard the letter clips and likes them. Don't change how
 - **A Godot game** can only pack files from inside its own folder. Its build runs
   `prepare.py`, then copies the clips into a folder that its `.gitignore` lists.
   `monster-truck-godot/tools/voice.sh` does this.
-- **A web game** does the same into a folder under its `web/`, also ignored by git,
-  and plays them with Web Audio. `site/build.py` copies all of `web/`, so it must be
-  made to leave that folder out.
 - **Any clip can be missing.** A fresh clone has none. Use text-to-speech for each one
   that isn't there.
 
