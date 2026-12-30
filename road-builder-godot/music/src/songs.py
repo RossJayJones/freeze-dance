@@ -1,6 +1,6 @@
-"""Road Builder's three tunes, the web game's own, played by a small band instead of plain tones.
+"""Road Builder's three tunes, played by a small band instead of plain tones.
 
-The tunes, chords, tempos, keys and bass lines below are copied from the web page's SONGS, and every bar of the melody is played as it
+The tunes, chords, tempos, keys and bass lines below are those of the first version of the game, and every bar of the melody is played as it
 was written. What's new is who plays it, how, and how the eight bars build up over three times round.
 A bar is written as eight half-beats: a number is a note, in semitones above the key, and "-" holds it."""
 from band import *

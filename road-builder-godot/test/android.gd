@@ -57,6 +57,7 @@ func _ready():
 	game = main.game
 	for n in [game, game.quality, game.speech]:
 		n.app = phone
+	game.quality.logging = true          # as it always is on the TV
 	game.speech.voices = []
 	game.speech.lines = {}
 	while not main.intro.going:

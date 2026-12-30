@@ -15,6 +15,7 @@ const LEVELS := {
 	low = {scale = 0.5, smooth = 0, msaa = 0, shadow = 0, plants = 0, paper = 0.5, cap = 0}}
 const TAG := "RB3D"
 const Actor := preload("res://scripts/actor.gd")
+const Save := preload("res://scripts/save.gd")
 
 var game: Node3D
 var app: Object                          # the Android app (android-tv/GodotApp.java), or null on a computer
@@ -27,6 +28,7 @@ var gpu := false                         # tweak gpu=1: also time the graphics c
 var last := 0
 var asked := 0
 var times := PackedFloat32Array()
+var at := PackedInt64Array([0, 0, 0])    # when this frame's scripts began, its drawing began, and its drawing ended, in us
 
 
 ## An option from the command line, or on the TV from the launch command
@@ -45,6 +47,9 @@ func _init():
 func _ready():
 	logging = opt.has("log") or app != null
 	if logging:
+		get_tree().process_frame.connect(_begin)
+		RenderingServer.frame_pre_draw.connect(_mark.bind(1))
+		RenderingServer.frame_post_draw.connect(_mark.bind(2))
 		print("%s start %s %s, %s, %s, window %s" % [TAG, OS.get_model_name(), Engine.get_architecture_name(), RenderingServer.get_video_adapter_name(),
 			RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size()])
 	level = opt.get("level", "full" if app == null else "medium")
@@ -120,6 +125,29 @@ func _process(_dt):
 	times.clear()
 	if app:
 		_ask()
+
+
+func _exit_tree():
+	if logging:
+		RenderingServer.frame_pre_draw.disconnect(_mark)
+		RenderingServer.frame_post_draw.disconnect(_mark)
+
+
+func _mark(i: int):
+	at[i] = Time.get_ticks_usec()
+
+
+## A freeze gets a line of its own, that says which part of the frame took the time: the scripts, the drawing, or the rest,
+## which is showing the picture and anything else the TV was busy with
+func _begin():
+	var t := Time.get_ticks_usec()
+	var ms := (t - at[0]) / 1000.0
+	if at[0] and ms > 150.0:
+		var scripts := (at[1] - at[0]) / 1000.0
+		var draw := (at[2] - at[1]) / 1000.0
+		print("%s freeze %.0f ms: scripts %.0f, drawing %.0f, the rest %.0f. %.1f s after the engine started, scene=%s-%s for %.1f s, saving=%s, in front=%s" % [TAG, ms,
+			scripts, draw, ms - scripts - draw, t / 1000000.0, game.scene, game.level, game.clock - game.scene_at, Save.busy, DisplayServer.window_is_focused()])
+	at = PackedInt64Array([t, t, t])
 
 
 ## One line a second for logcat

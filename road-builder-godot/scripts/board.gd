@@ -1,6 +1,6 @@
 extends RefCounted
 ## The rules of a map, with nothing about how it looks: how one is made up, what can be reached, and which boulder may be
-## pushed. A square is a number, y * cols + x. It's the web version's level maker line for line, and it even asks for its
+## pushed. A square is a number, y * cols + x. test/reference.mjs makes maps the same way and asks for its
 ## random numbers in the same order, so test/rules.mjs can give both the same ones and compare the maps.
 
 const GRASS := 0
@@ -160,13 +160,13 @@ func make():
 	else:
 		_easy()
 		_place_ups()
-	random.call()                        # the web version's seed for its flowers
+	random.call()                        # not used, but test/reference.mjs asks for one here too
 	_place_tunnels()
 	_place_gems()
 	_place_sheep()
 
 
-## The house's square. On the bottom edge it stays left of the power-up counter: these are the web version's pixels.
+## The house's square. On the bottom edge it stays left of the power-up counter: these are pixels of a 1600x900 screen.
 func _place_goal(h: int):
 	var c := minf(1600.0 / (cols + 1), 900.0 / (rows + 1))
 	var most := mini(cols - 1, floori((1160 - c * 0.6 - (1600 - c * cols) / 2) / c - 0.5))

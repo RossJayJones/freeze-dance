@@ -323,6 +323,18 @@ func _saving():
 	game.kept.music = false
 	Save.write(game.kept)
 	var was: Dictionary = game.kept.duplicate(true)
+	var worst := 0                       # saving happens on a spare thread: the last thing said must be what's kept
+	for i in 300:
+		was.gems = i
+		var from := Time.get_ticks_usec()
+		Save.write(was)
+		worst = maxi(worst, Time.get_ticks_usec() - from)
+		if i % 40 == 0:
+			await get_tree().process_frame
+	Save.finish()
+	check(JSON.parse_string(FileAccess.get_file_as_string(Save.path)).gems == 299, "300 saves, one after another, and the last is kept (longest wait %d us)" % worst)
+	was = game.kept.duplicate(true)
+	Save.write(was)
 	main.queue_free()
 	await wait(0.3)
 	await start()

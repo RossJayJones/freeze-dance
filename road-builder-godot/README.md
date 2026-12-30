@@ -2,8 +2,9 @@
 
 Drive a bulldozer to the house, and a real road is laid behind it. Then the family
 drives home along it. Made with Godot 4.7, as a model on a workbench: earth with real
-holes in it, resin water, sponge trees, and a chunky bulldozer. It has the same rules,
-maps, words and tunes as the web version in [`road-builder/`](../road-builder/).
+holes in it, resin water, sponge trees, and a chunky bulldozer. It replaces an
+earlier version made as a web page, which is in git's history, in `road-builder/` (last
+changed in commit 6c0b1a8).
 
 ## Run it
 
@@ -25,31 +26,49 @@ is the official download, and isn't on the PATH.
 | Honk | OK, Enter, Space | ✕, ○, △, Start | Tap the bulldozer |
 | Back; on the title it quits | Back, Escape | □ | The arrow, top left |
 
+Once a controller has been used, a □ beside the back arrow shows how to go back.
+
 One press while it's still moving is remembered. After a fall, a held arrow does nothing
 until it's let go, so one mistake never costs more than one hat.
 
 ## How to play
 
-- **Little road** is 9 squares by 5 and has 5 hard hats. **Big road** is 12 by 6. Each new
-  road is a little harder than the last, up to a limit.
+- **Little road** is 9 squares by 5, and **Big road** is 12 by 6. Every map is random, always
+  has a way through, and is a little harder than the last, up to a limit. Boulders arrive on
+  Little road's second map, sheep, rabbit holes, dragons and lions on its third, and gates on
+  its fourth. Big road starts with some of them.
+- Each builder has 5 hard hats, or 3 in Hard.
 - Rocks, hedges and the edge of the map only bump you. Water and holes swallow the
   bulldozer, and a sleeping dragon or lion blows it back: each costs a hard hat. When the
-  hats run out, the next builder has a go at the same map.
+  hats run out, it's "Great try!", and the next builder has a go at the same map, with all its
+  power-ups and gems back. No power-up helps with a dragon or a lion: go round.
 - Golden bubbles are power-ups, used by themselves when you drive at the right thing:
   the bridge crosses water, the hammer smashes a rock, dirt fills a hole, the key opens a
-  gate, and a hat is one more try. Unused ones carry on to the next road.
+  gate, and a hat is one more try. The counter at the bottom right shows what you have, and
+  unused ones carry on to the next road. Little road has two or three bubbles, and Big road three.
 - Push a boulder onto open ground, or into water or a hole to fill it. A push that would
   block the way to the house is refused.
 - Sheep wander about. Honk to shoo them, or bump into them. A boxed-in sheep leaps clear,
   so it can never leave you stuck.
 - Rabbit holes come in pairs: drive into one and out of the other.
-- **Easy** always has a way without power-ups. In **Hard** there are walls right across the
-  map, 3 hats, and a power-up for each wall. One spent in the wrong place comes back.
-- Gems are kept for good: those on the map, and two for reaching the house. Every tenth
-  wins the next gift for the **Garage**: paints, hats, horns and roads.
+- **Easy** always has a way without power-ups. In **Hard** a river, rock wall, ditch or hedge
+  runs right across the map, with a power-up for it, and later maps have two. A power-up
+  spent in the wrong place comes back.
+- Gems are kept for good: three on Little road, five on Big road, and two for reaching the
+  house. Every tenth wins the next gift, put on straight away: red paint, crown, quack horn,
+  rainbow road, blue paint, cowboy hat, moo horn, brick road, pink paint, party hat, trumpet,
+  candy road, green paint, pirate hat, siren, purple paint and rainbow paint (170 gems).
+- The **Garage** shows all the gifts, and moving onto one puts it on. Its last row, **Voice**,
+  picks the machine's voice from the English ones on the TV, and each says hello.
+- The three songs take turns, one for each new map, and make way while the game talks. The
+  **Music** button turns them off.
+
+The game speaks what to do on each map, what a new power-up is for, and the menus. What
+happens while driving is a sound and a big word instead, so it doesn't talk all the time.
 
 Gems, gifts, the voice, Easy or Hard and the music setting are in `road-builder.json` in
-Godot's user folder. Anything broken in it is ignored.
+Godot's user folder. Anything broken in it is ignored, and it's written on a spare thread,
+so a slow disk can't hold up the picture.
 
 ## Speech
 
@@ -83,10 +102,11 @@ android-tv/build.sh      # makes build/road-builder-3d.apk, a debug build
 adb install -r build/road-builder-3d.apk
 ```
 
-Ask before touching the family TV. The app is "Road Builder 3D" (`com.roadbuilder3d.tv`),
-beside the web version's `com.roadbuilder.tv`. To drop the "3D", change `package/name` in
-`export_presets.cfg`. Raise `version/code` there for each build that goes
-on the TV. The APK has both 32-bit and 64-bit code.
+Ask before touching the family TV. [Freeze dance's README](../freeze-dance-godot/README.md#install-on-the-tv)
+says how to turn on adb there. The app is "Road Builder" (`com.roadbuilder3d.tv`). Raise
+`version/code` in `export_presets.cfg` for each build that goes on the TV. The APK has both
+32-bit and 64-bit code. Godot packs only part of a file when `/tmp` is full, so `build.sh`
+compares what's in the APK with what was baked, and stops if they differ.
 
 The build needs, once:
 
@@ -114,7 +134,8 @@ adb shell am start -n com.roadbuilder3d.tv/com.godot.game.GodotApp --es level lo
 adb logcat -s godot | grep RB3D                       # a line a second: frames, draws, triangles
 ```
 
-Starting it again with another level changes it while it runs. `tweak=shadow=0,cap=30`
+A frame over 150 ms gets a line of its own, `RB3D freeze`, with where the time went, the
+scene and the time since the start. Starting the app again with another level changes it while it runs. `tweak=shadow=0,cap=30`
 changes one thing at a time. `play=1h4` goes straight to a map (big road, Hard, level 4),
 and `seed=anything` makes the same maps each time.
 
@@ -125,7 +146,7 @@ behind the intro, so nothing stops the picture later.
 
 ## What's where
 
-- `scripts/board.gd`: the rules and the making of maps, the same as the web version's.
+- `scripts/board.gd`: the rules and the making of maps.
 - `scripts/game.gd`: everything that happens. `lines.gd` and `looks.gd`: words and gifts.
 - `scripts/kit.gd`, `models.gd`, `land.gd`: the shapes. `stage.gd` sets out a map and draws it.
 - `scripts/dozer.gd`, `folk.gd`, `fx.gd`: what moves. `hud.gd`: words and buttons.
@@ -136,13 +157,25 @@ behind the intro, so nothing stops the picture later.
 ## Tests
 
 ```
-node test/rules.mjs 1000                              # maps and rules, against the web version's own code
+node test/rules.mjs 1000                              # maps and rules, against test/reference.mjs, written apart
 godot --path . res://test/rounds.tscn -- speed=4      # every size and mode, level after level, with real keys
 ```
 
 `controls` tries the remote, a controller, a mouse and a finger, every obstacle, and Back
 from everywhere. `android` plays with a stand-in for the TV's app, and `voice` with made-up
 recordings from `test/clips.py`. `maps` sets out hundreds of maps to see that everything
-fits, `first` lists frames that take too long, `levels` times a frame at each level, `look`
-takes pictures of every screen, and `zoo` shows the models. All run as
-`res://test/<name>.tscn`, and none touches the real save file.
+fits, `levels` times a frame at each level, `look` takes pictures of every screen, and
+`zoo` shows the models. All run as `res://test/<name>.tscn`, and none touches the real save
+file.
+
+`first` goes through everything there is, and fails if a shader is compiled, or a thing is
+drawn in a new way, after the start-up: on the TV either stops the picture. Add new things to
+`warm()` in `game.gd` or `hud.gd` if it does. Give it empty caches:
+
+```
+XDG_DATA_HOME=$(mktemp -d) MESA_SHADER_CACHE_DISABLE=true godot --path . res://test/first.tscn -- level=medium
+```
+
+`test/pack.sh road level=medium` runs a test on what's inside the APK, away from this folder.
+`road` plays one road and photographs every screen. Some faults only show there, such as a
+missing font.

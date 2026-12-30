@@ -158,18 +158,19 @@ func warm():
 	fx.confetti()
 	fx.zed(Vector3.ZERO)
 	var shown := {}
-	for k in stage.many:                 # one of each, in the middle of the picture
+	stage.set_process(false)             # it would clear away what moves
+	for k in stage.many:                 # one of each in the middle of the picture; home() puts them all back
 		var m: MultiMeshInstance3D = stage.many[k]
 		shown[k] = [m.multimesh.visible_instance_count, m.visible]
-		if m.multimesh.visible_instance_count == 0:
-			m.multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * (1.0 if k.begins_with("road") or k.begins_with("pond") or k in ["grass", "hole", "spot", "show_road"] else 0.01)), Vector3(0, 0.1, 0)))
-			m.multimesh.visible_instance_count = 1
-			m.visible = true
+		m.multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * (1.0 if k.begins_with("road") or k.begins_with("pond") or k in ["grass", "hole", "spot", "show_road"] else 0.01)), Vector3(0, 0.1, 0)))
+		m.multimesh.visible_instance_count = maxi(1, m.multimesh.visible_instance_count)
+		m.visible = true
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	for k in shown:
 		stage.many[k].multimesh.visible_instance_count = shown[k][0]
 		stage.many[k].visible = shown[k][1]
+	stage.set_process(true)
 	for s in all:
 		s.queue_free()
 	car.visible = false
@@ -1292,7 +1293,13 @@ func _towards(p: Vector2) -> Vector2i:
 	return Vector2i(int(signf(q.x)), 0) if absf(q.x) > absf(q.z) else Vector2i(0, int(signf(q.z)))
 
 
+func _exit_tree():
+	Save.finish()
+
+
 func _notification(what):
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		Save.finish()                    # the TV may close it at any time from here on
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if scene != "boot":
 			back()

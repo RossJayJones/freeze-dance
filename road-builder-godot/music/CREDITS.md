@@ -16,4 +16,4 @@ asks for no credit; this list is a record, and a thank-you.
 
 Made from scratch in `src/engine.py`: the whistling, the low thump under the
 kicks, the noise under the claps, and the reverbs. No ready-made songs or loops
-are used. The tunes are the web version of Road Builder's own.
+are used. The tunes are Road Builder's own.

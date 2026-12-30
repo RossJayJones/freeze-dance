@@ -1,6 +1,6 @@
 extends Node
 ## Every sound and song. The effects are our own, worked out by tools/sounds.mjs into art/sounds/, and the songs
-## are the web game's tunes, played by a band (music/README.md). All are packed into baked/things.res by bake/bake.gd.
+## are played by a band (music/README.md). All are packed into baked/things.res by bake/bake.gd.
 
 const Store := preload("res://scripts/store.gd")
 const DIR := "res://art/sounds/"

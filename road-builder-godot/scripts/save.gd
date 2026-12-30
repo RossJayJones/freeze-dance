@@ -6,9 +6,17 @@ static var path := "user://road-builder.json"      # tests point this somewhere 
 const FIRST := {gems = 0, mode = 0, music = true, look = {paint = 0, hat = 0, horn = 0, road = 0}, voice = ""}
 const Looks := preload("res://scripts/looks.gd")
 
+static var lock := Mutex.new()
+static var next := ""                    # what's still to be written, and whether somebody is writing
+static var busy := false
+static var task := -1
+static var last := ""
+
 
 ## Damaged or made-up files can't do any harm: whatever isn't right is as it was at first
 static func read() -> Dictionary:
+	finish()
+	last = ""
 	var out := FIRST.duplicate(true)
 	if not FileAccess.file_exists(path):
 		return out
@@ -30,11 +38,46 @@ static func read() -> Dictionary:
 	return out
 
 
-## Written beside the old one and then swapped, so that switching the TV off in the middle can't lose the gems
+## Written on a spare thread: the TV's storage can take half a second, and the picture would stop meanwhile
 static func write(d: Dictionary):
+	var text := JSON.stringify(d)
+	if text == last:
+		return
+	last = text
+	lock.lock()
+	next = text
+	var idle := not busy
+	busy = true
+	lock.unlock()
+	if idle:
+		finish()
+		task = WorkerThreadPool.add_task(_work)
+
+
+## Wait until everything is written
+static func finish():
+	if task >= 0:
+		WorkerThreadPool.wait_for_task_completion(task)
+		task = -1
+
+
+static func _work():
+	while true:
+		lock.lock()
+		var text := next
+		next = ""
+		busy = text != ""
+		lock.unlock()
+		if text == "":
+			return
+		_put(text)
+
+
+## Written beside the old one and then swapped, so that switching the TV off in the middle can't lose the gems
+static func _put(text: String):
 	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify(d))
+	f.store_string(text)
 	f.close()
 	DirAccess.rename_absolute(path + ".new", path)

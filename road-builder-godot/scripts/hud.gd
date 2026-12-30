@@ -509,6 +509,8 @@ func warm(on: bool):
 			if n.has_meta("warm"):
 				n.queue_free()
 		return
+	for part in [title, garage, bar, bag, end, strike]:      # the next show_only() puts them away again
+		part.visible = true
 	var i := 0
 	for k in Pictures.ICONS:
 		image(root, Pictures.icon(k), Rect2(i * 60, 0, 60, 60)).set_meta("warm", 1)

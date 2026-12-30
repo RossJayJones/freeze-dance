@@ -1,8 +1,8 @@
 # Road Builder's music
 
-The web game's three tunes, played by a small band made of recorded CC0
+Road Builder's three tunes, played by a small band made of recorded CC0
 instruments (see `CREDITS.md`). The melodies, chords, bass lines, keys and tempos
-are the same, note for note. Each goes three times round its eight bars, with
+are those of the first version of the game, note for note. Each goes three times round its eight bars, with
 the players joining in as it goes, and then loops.
 
 | Song | Tempo | Key | Who has the tune, each time round |

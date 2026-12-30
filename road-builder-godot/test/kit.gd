@@ -51,6 +51,7 @@ func check(ok: bool, what: String):
 func finish():
 	for p in album:
 		album[p].save_png(opt.get("out", OS.get_user_data_dir()).path_join(p + ".png"))
+	Save.finish()
 	if FileAccess.file_exists(Save.path):
 		DirAccess.remove_absolute(Save.path)
 	print("TEST DONE, %d failed" % bad)

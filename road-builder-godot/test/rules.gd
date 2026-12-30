@@ -1,5 +1,5 @@
 extends SceneTree
-## Test only: makes maps from numbered random streams and writes them down, for rules.mjs to compare with the web page's own.
+## Test only: makes maps from numbered random streams and writes them down, for rules.mjs to compare with reference.mjs's.
 ## Also checks that every map can be solved, without help on Easy and with what it gives on Hard.
 const Board := preload("res://scripts/board.gd")
 

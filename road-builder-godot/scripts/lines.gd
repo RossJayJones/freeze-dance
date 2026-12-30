@@ -1,5 +1,5 @@
 extends RefCounted
-## Every line the game speaks, word for word as in the web version. A parent records these (see "Speech" in README.md), and a
+## Every line the game speaks. A parent records these (see "Speech" in README.md), and a
 ## recording is found by its words, so changing one here means recording it again.
 
 const Board := preload("res://scripts/board.gd")
