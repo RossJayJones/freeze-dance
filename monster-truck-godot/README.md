@@ -6,7 +6,7 @@ Three words make a show, and a show wins the trophy. There's no timer, score or
 way to lose.
 
 It began as a web page. That version is in git history, in `monster-truck/`, up to
-commit 8cf9870.
+commit da54010.
 
 ## Run it
 

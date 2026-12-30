@@ -1,5 +1,5 @@
 // Test only: the making of maps and the rule for boulders, exactly as they were in the first Road Builder, a web page
-// (road-builder/web/index.html, last changed in commit 6c0b1a8). They were written apart from scripts/board.gd, so rules.mjs
+// (road-builder/web/index.html, last changed in commit b672f0f). They were written apart from scripts/board.gd, so rules.mjs
 // can check one against the other, on any maps. If a rule is changed on purpose, change it in both.
 let R;const ri=n=>R()*n|0,any=a=>a[ri(a.length)],GEMC=[0,1,2,3,4],BI='',FIX={1:'hammer',2:'bridge',3:'dirt',7:'key'},busyCell=i=>i==id(S.goal);
 

@@ -4,7 +4,7 @@ Drive a bulldozer to the house, and a real road is laid behind it. Then the fami
 drives home along it. Made with Godot 4.7, as a model on a workbench: earth with real
 holes in it, resin water, sponge trees, and a chunky bulldozer. It replaces an
 earlier version made as a web page, which is in git's history, in `road-builder/` (last
-changed in commit 6c0b1a8).
+changed in commit b672f0f).
 
 ## Run it
 
