@@ -5,6 +5,8 @@ extends CanvasLayer
 const Kit := preload("res://scripts/kit.gd")
 const Pictures := preload("res://scripts/pictures.gd")
 const Shelf := preload("res://scripts/shelf.gd")
+const Sentence := preload("res://scripts/sentence.gd")
+const Jobs := preload("res://scripts/jobs.gd")
 const INK := Color("2b1d16")
 const CREAM := Color("fbf0d6")
 const MUST := Color("f0b32e")
@@ -21,14 +23,15 @@ var slots := []
 var prog := Panel.new()
 var lamps := []
 var title := Control.new()
-var menus := {}      # "title" and "done": two buttons each
-var focus := [null, null]
+var menus := {}      # "title" and "done": their buttons
+var focus := []
 var coins := Panel.new()
 var coin_text: Label
 var shown := 0       # the number on the counter, which runs behind the real one while coins fly in
 var pads := Control.new()
 var back_btn := Panel.new()
 var shelf: Control
+var sentence: Control                    # the stunt jobs' board
 var cards := Control.new()
 var caption := Label.new()
 var fade := ColorRect.new()
@@ -145,7 +148,8 @@ func _ready():
 	var name_ := text(title, "Monster truck", loud, 210, Rect2(0, 60, 1920, 260), CREAM, 44)
 	name_.pivot_offset = Vector2(960, 130)
 	name_.rotation_degrees = -2.0
-	menus.title = [_button(title, "play", "Play", "play", Rect2(420, 880, 500, 150), 96), _button(title, "garage", "Garage", "garage", Rect2(1000, 880, 500, 150), 84)]
+	menus.title = [_button(title, "play", "Play", "play", Rect2(170, 880, 400, 150), 92), _button(title, "garage", "Garage", "garage", Rect2(620, 880, 470, 150), 84),
+		_button(title, "jobs", "Stunt jobs", "jobs", Rect2(1140, 880, 610, 150), 84)]
 	var end := Control.new()
 	end.size = root.size
 	root.add_child(end)
@@ -160,6 +164,10 @@ func _ready():
 	shelf.hud = self
 	shelf.visible = false
 	root.add_child(shelf)
+	sentence = Sentence.new()
+	sentence.hud = self
+	sentence.visible = false
+	root.add_child(sentence)
 	# coins
 	coins.position = COINS
 	coins.size = Vector2(170, 76)
@@ -201,18 +209,18 @@ func _ready():
 
 # ---------------------------------------------------------------- buttons
 
-## Show the title's or the last screen's two buttons, or neither
+## Show the title's or the last screen's buttons, or none
 func menu(which: String):
 	title.visible = which == "title"
 	menus.done[0].get_parent().visible = which == "done"
-	focus = [null, null]
+	focus = []
 	if which:
 		focus = menus[which]
 		choose(0)
 
 
 func choose(i: int):
-	for j in 2:
+	for j in focus.size():
 		var b: Panel = focus[j]
 		b.add_theme_stylebox_override("panel", plate(CREAM, MUST if i == j else INK, 14 if i == j else 7, 75, 10))
 		if b.has_meta("tw"):
@@ -357,6 +365,8 @@ func warm(on: bool):
 			continue
 		image(root, Pictures.word(w), Rect2(i * 40, 0, 40, 40)).set_meta("warm", 1)
 		i += 1
+	for j in Jobs.JOBS:
+		text(root, j[0], abc, Sentence.fit(abc, j[0]), Rect2(0, 300, 1920, 200), INK).set_meta("warm", 1)
 	for l in [["Let's spell! Jump! Press OK to jump! Tap to You spelled %s" % "abcdefghijklmnopqrstuvwxyz", 150, loud, 34], ["Press OK to jump! Tap", 120, loud, 34], ["You spelled %s!" % "abcdefghijklmnopqrstuvwxyz", 130, loud, 34],
 			["abcdefghijklmnopqrstuvwxyz", 104, abc, 0], ["abcdefghijklmnopqrstuvwxyz", 112, abc, 0], ["0123456789", 54, loud, 0]]:
 		text(root, l[0], l[2], l[1], Rect2(0, 100, 1920, 200), CREAM, l[3]).set_meta("warm", 1)
@@ -423,6 +433,12 @@ func fly(ch: String, from: Vector2, i: int, done: Callable):
 		t.queue_free()
 		fill(i, ch)
 		done.call())
+
+
+## Bring a board down from above
+func slide(what: Control):
+	what.position.y = -280.0
+	what.create_tween().tween_property(what, "position:y", 0.0, 0.7).set_delay(0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func pop(words: String, hold := 1.8, size := 150):

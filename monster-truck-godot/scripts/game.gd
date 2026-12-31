@@ -14,6 +14,7 @@ const Hud := preload("res://scripts/hud.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Save := preload("res://scripts/save.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Stunts := preload("res://scripts/stunts.gd")
 
 const KY := 0.78
 const U := 0.02                        # metres in a truck unit
@@ -36,10 +37,12 @@ const ORDERS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0
 const FLIP_T := 0.8
 const SPIN_T := 1.0
 const PAY := 5                         # coins for a word, and as many again with the trophy
-const LOW := ["title", "play", "cut"]  # scenes where the sun is at the side; in the others it comes round to the front
+const LOW := ["title", "play", "job", "cut"]  # scenes where the sun is at the side; in the others it comes round to the front
 
-var scene := "boot"                    # boot, title, play, cut, ready, jump, party, trophy, done, garage
+var scene := "boot"                    # boot, title, play, cut, ready, jump, party, trophy, done, garage, and job for the stunt jobs
 var word := "mud"
+var jobs := false                      # the stunt jobs are on, rather than spelling
+var stunts: Node3D
 var save: Save
 var since := 0.0                       # seconds in this scene
 var clock := 0.0
@@ -149,6 +152,9 @@ func _ready():
 	add_child(stage)
 	add_child(prize)
 	add_child(workshop)
+	stunts = Stunts.new()
+	stunts.game = self
+	add_child(stunts)
 	truck = Truck.new()
 	truck.ground_at = height_at
 	add_child(truck)
@@ -201,6 +207,17 @@ func warm():
 	hud.pads.visible = true
 	hud.shelf.visible = true
 	hud.shelf.draw(0, 0)
+	# the stunt jobs' things, made the same way as in play, and squashed as a van is
+	var shelf_ := 0
+	for id in Stunts.Stuff.ALL:
+		for part in Stunts.build(id, workshop):
+			part.node.position = Vector3(-7.5 + (shelf_ % 6) * 3.0, 0.4, 4.0 - (shelf_ / 6) * 3.4)
+			part.node.add_to_group("warm")
+			if id.ends_with("van"):
+				part.node.material_override.set_shader_parameter("crush", 0.5)
+			shelf_ += 1
+	hud.sentence.write(Stunts.Jobs.JOBS[0][0], 1, 2)
+	hud.sentence.visible = true
 	var low := Vector3(0, 0, 0)
 	cars[0].node.material_override.set_shader_parameter("crush", 0.5)
 	for shot_ in [[Vector3(0, 52.2, 47.6), Vector3(0, 0, -2.05)], [Vector3(6, 4, 13), Vector3(0, 2, 0)]]:
@@ -213,6 +230,7 @@ func warm():
 		for i in 2:
 			await RenderingServer.frame_post_draw
 	hud.warm(false)
+	get_tree().call_group("warm", "queue_free")
 	hud.shelf.visible = false
 	home()
 	scene = "boot"
@@ -390,7 +408,7 @@ func lay_out(which := -1, what_order := -1):
 	var places: Array = ORDERS[order % ORDERS.size()].duplicate()
 	if word.length() > 3:
 		places.insert(order / ORDERS.size(), 3)
-	for i in word.length():
+	for i in (0 if jobs else word.length()):
 		var plan: Array = PLANS[layout][places[i]]
 		var t := Models.tile(word[i], plan[0] == "air")
 		var let := {ch = word[i], i = i, mode = plan[0], gone = false, away = true, node = t, thin = false, back = 0.0, h = 0.0, y3 = 0.0, up = 0.0}
@@ -446,6 +464,9 @@ func need():
 
 
 func home():
+	jobs = false
+	stunts.clear()
+	hud.sentence.visible = false
 	go("title")
 	speech.hush()
 	hud.unpop()
@@ -517,7 +538,7 @@ func choose(i: int, aloud := true):
 	hud.choose(i)
 	if aloud:
 		sound.play("tick", -6)
-		say_name("Garage!" if i else ("Play again!" if scene == "done" else "Play!"))
+		say_name(["Play again!" if scene == "done" else "Play!", "Garage!", "Stunt jobs!"][i])
 
 
 ## Names wait a moment, so that going past several quickly says only the last
@@ -533,13 +554,60 @@ func say_name(t: String):
 func pressed():
 	name_id += 1
 	sound.play("pop", -3)
-	if sel:
+	if sel == 1:
 		open_garage()
+	elif sel == 2 or jobs:
+		curtain(start_jobs)
 	elif scene == "done":
 		save.new_show()
 		curtain(start_word)
 	else:
 		start_word()
+
+
+# ---------------------------------------------------------------- the stunt jobs: see stunts.gd
+
+func start_jobs():
+	jobs = true
+	lay_out(0, 0)
+	go("job")
+	hud.menu("")
+	hud.board.visible = false
+	hud.cards.visible = false
+	hud.stop_flying()
+	hud.count(save.coins)
+	hud.back_btn.visible = true
+	show_pads()
+	swoop(1.5)
+	roar(2.0)
+	last_in = clock
+	stunts.open(save.job)
+	after(1.3, func():
+		speech.run([{text = "Read the job, then do it!"}, {text = ok_or("Press OK to hear the sounds.", "Tap a word to hear its sounds."), gap = 0.4}]))
+
+
+## One is done: the coins and the place are saved at once
+func job_done(i: int):
+	var end: bool = i + 1 >= Stunts.Jobs.JOBS.size()
+	save.job = 0 if end else i + 1
+	save.coins += PAY * (2 if end else 1)
+	save.write()
+	after(1.0, func(): hud.fly_coins(_on_page(truck.position + Vector3(0, 2.0, 0)), PAY))
+
+
+## Stop the truck where it is, while somebody listens. In the air it comes down first.
+func halt():
+	vx = 0.0
+	vy = 0.0
+	target = {}
+	brief.clear()
+	tri_up()
+
+
+## A firework over the far stand
+func salute():
+	fx.firework(Vector3(randf_range(-22, 22), randf_range(9, 13), -20), [Color("ffce3a"), Color("ff6a45"), Color("7fe0d0"), Color("f3a0d0")][randi() % 4])
+	sound.play("bang", -12, randf_range(0.85, 1.2))
 
 
 # ---------------------------------------------------------------- the garage
@@ -699,7 +767,7 @@ func _aim(dt: float):
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.66, -1.0, -0.20) if scene in LOW or scene == "boot" else Vector3(0.42, -1.0, -0.72))
 	sun.light_energy = (0.56 if scene in LOW or scene == "boot" else 0.47) * quality.now.sun
 	# shadows only as far as this shot needs, so they stay sharp
-	sun.directional_shadow_max_distance = 110.0 if scene in ["play", "cut"] else 46.0
+	sun.directional_shadow_max_distance = 110.0 if scene in ["play", "job", "cut"] else 46.0
 
 
 # ---------------------------------------------------------------- keys and controllers
@@ -741,7 +809,7 @@ func using(controller: bool, finger := false):
 
 func show_pads():
 	if hud:
-		hud.pads.visible = pad_on and scene == "play"
+		hud.pads.visible = pad_on and scene == "play"   # the stunt jobs' sentence needs the room
 
 
 ## The game isn't listening while it's getting ready or the intro is on: see start.gd
@@ -838,7 +906,7 @@ func _pointer(e: InputEventMouse):
 		back()
 	elif scene in ["title", "done"]:
 		if what:
-			choose(1 if what == "garage" else 0, false)
+			choose({garage = 1, jobs = 2}.get(what, 0), false)
 			pressed()
 	elif scene == "garage":
 		if what:
@@ -849,6 +917,14 @@ func _pointer(e: InputEventMouse):
 				look_at_item(int(rc[1]), int(rc[2]))
 	elif scene in ["ready", "party"]:
 		ok()
+	elif scene == "job":
+		var w: int = hud.sentence.hit(at)
+		if w >= 0 and stunts.phase == "do":
+			stunts.help(w)
+		else:
+			if stunts.helping():
+				stunts.close()
+			_aim_at(at)
 	elif scene == "play":
 		# a tap on the truck, or up in the stands, is OK
 		if cam.unproject_position(truck.position + Vector3(0, 1.6, 0)).distance_to(at) < 74 or not _aim_at(at):
@@ -885,10 +961,8 @@ func _notification(what):
 func arrow_key(d: Vector2):
 	match scene:
 		"title", "done":
-			if d.x < 0 and sel == 1:
-				choose(0)
-			elif d.x > 0 and sel == 0:
-				choose(1)
+			if d.x and sel + int(d.x) >= 0 and sel + int(d.x) < hud.focus.size():
+				choose(sel + int(d.x))
 		"garage":
 			if d.x:
 				var c := col + int(d.x)
@@ -898,6 +972,9 @@ func arrow_key(d: Vector2):
 				look_at_item(row + int(d.y), worn(row + int(d.y)))
 		"play":
 			target = {}
+		"job":
+			target = {}
+			stunts.arrow(d)
 		"ready":
 			if since > 0.7:
 				launch()
@@ -910,6 +987,7 @@ func ok():
 		"title", "done": pressed()
 		"garage": buy()
 		"play": honk()
+		"job": stunts.ok()
 		"ready":
 			if since > 0.7:
 				launch()
@@ -937,6 +1015,7 @@ func back():
 	match scene:
 		"title": get_tree().quit()
 		"garage": close_garage()
+		"job" when stunts.helping(): stunts.close()
 		_:
 			sound.play("pop", -6)
 			home()
@@ -960,11 +1039,11 @@ func tri_up():
 
 ## Circle and triangle are OK everywhere but in play. The shoulder buttons and triggers only ever do tricks.
 func trick(k: String, or_ok := true):
-	if scene != "play":
+	if not scene in ["play", "job"]:
 		if or_ok:
 			ok()
 		return
-	if busy or flip or spin:
+	if busy or flip or spin or stunts.helping():
 		return
 	last_in = clock
 	var g := ground_h(sx, sy)
@@ -1055,6 +1134,9 @@ func assist(d: Vector2) -> float:
 			things.append([c.x, c.y, 80.0])
 	for r in RAMPS:
 		things.append([r.x, r.y, 90.0])
+	for o in stunts.things:            # all alike, so that it gives nothing away
+		if not o.gone:
+			things.append([o.x, o.y, 129.0])
 	var l = need()
 	if l:
 		things.append([l.x, l.y, 129.0])
@@ -1070,7 +1152,7 @@ func assist(d: Vector2) -> float:
 
 
 func drive(dt: float):
-	var way := [Vector2.ZERO, false] if busy else steer()
+	var way := [Vector2.ZERO, false] if busy or stunts.helping() else steer()
 	var d: Vector2 = way[0]
 	var going := d != Vector2.ZERO
 	if going:
@@ -1269,6 +1351,8 @@ func _meet(speed: float):
 			if not c.crushed and absf(sx - c.x) < 104 and absf(sy - c.y) < 72 and (speed > 40 or air):
 				crush(c)
 				break
+	if scene == "job" and not stunts.helping():
+		stunts.meet()
 	for l in letters:
 		if l.gone or l.mode == "car":
 			continue
@@ -1635,6 +1719,8 @@ func stand_trophy():
 	props.visible = false
 	stage.visible = false
 	prize.visible = true
+	stunts.clear()
+	hud.sentence.visible = false
 	cars.clear()
 	letters.clear()
 	truck.wear(save.look)
@@ -1650,7 +1736,7 @@ func trophy():
 	go("trophy")
 	stand_trophy()
 	speech.hush()
-	hud.deal_cards(save.words)
+	hud.deal_cards([] if jobs else save.words)
 	hud.cards.visible = true
 	cam_t = 1.0
 	sound.play("fanfare", -2)
@@ -1673,14 +1759,14 @@ func trophy():
 	fx.confetti(Vector3(0, 9, -6), Vector3(12, 2, 4), 60)
 	after(1.9, func(): fx.confetti(Vector3(0, 9, -6), Vector3(12, 2, 4), 50))
 	after(0.7, func(): speech.say("You won the trophy!"))
-	for i in Save.PER:
+	for i in (0 if jobs else Save.PER):
 		when_quiet(2.6 + i * 1.1, func():
 			hud.show_card(i)
 			sound.play("note%d" % i, -3)
 			roar(1.5)
 			speech.say(save.words[i] + "."))
-	after(5.7, func(): hud.fly_coins(_on_page(prize.position + Vector3(0, 3.0, 0)), PAY))
-	when_quiet(7.0, func():
+	after(3.0 if jobs else 5.7, func(): hud.fly_coins(_on_page(prize.position + Vector3(0, 3.0, 0)), PAY))
+	when_quiet(4.5 if jobs else 7.0, func():
 		go("done")
 		hud.menu("done")
 		sel = 0
@@ -1705,7 +1791,7 @@ func _rockets(n: int):
 ## Flames or sparks from the exhausts, for a truck painted that way, whenever it's showing off
 func _exhaust(dt: float, flying: bool):
 	lick_t += dt
-	var hot := flip or spin or wheelie or (scene == "play" and air and sz > 60) or (scene == "jump" and flying)
+	var hot := flip or spin or wheelie or (scene in ["play", "job"] and air and sz > 60) or (scene == "jump" and flying)
 	if lick_t < 0.14 or not hot or not save.look.pattern in ["flames", "lightning"]:
 		return
 	lick_t = 0.0
@@ -1725,7 +1811,7 @@ func _process(dt: float):
 	var flying := air
 	var nose := 0.0
 	match scene:
-		"play", "cut":
+		"play", "job", "cut":
 			drive(dt)
 			at = here()
 			v = Vector2(vx, vy) * U
@@ -1771,7 +1857,7 @@ func _process(dt: float):
 		speed = maxf(speed, 9.0)
 	var turning := 0.5 if spin else wrapf(want_yaw - yaw, -PI, PI)
 	truck.pose(dt, at, yaw, flying, speed, clampf(acc.x, -40, 40), clampf(acc.y, -30, 30), nose, turning, v.length() < 0.5 and not flying)
-	sound.rev(0.95 if spin or wheelie else clampf(v.length() / 14.0, 0.0, 1.0), flying, scene in ["play", "cut", "ready", "jump", "party"])
+	sound.rev(0.95 if spin or wheelie else clampf(v.length() / 14.0, 0.0, 1.0), flying, scene in ["play", "job", "cut", "ready", "jump", "party"])
 	_exhaust(dt, flying)
 	# letters bob, and shrink out of the way when the truck goes behind one
 	if scene == "play":

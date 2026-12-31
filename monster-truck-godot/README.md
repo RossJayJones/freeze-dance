@@ -3,7 +3,8 @@
 A spelling game, made with Godot 4.7. Drive a monster truck round a 3D arena,
 jump the ramps, crush the old cars, and collect the letters of a word in order.
 Three words make a show, and a show wins the trophy. There's no timer, score or
-way to lose.
+way to lose. In the stunt jobs, the player reads a short sentence and does what it says
+with the truck.
 
 It began as a web page. That version is in git history, in `monster-truck/`, up to
 commit da54010.
@@ -27,6 +28,7 @@ isn't on the PATH.
 | --- | --- | --- | --- |
 | Drive, choose | Arrows | Stick or D-pad | Press or hold where to go |
 | OK: play, buy, the big jump; while driving, the horn and the word again | OK, Enter | ✕, Start | Tap; while driving, tap the truck or the scoreboard |
+| In a stunt job: hear a word's sounds | OK, then left and right | ✕, then left and right | Tap the word |
 | Back; on the title it quits | Back, Escape | □ | The arrow |
 | Donut | C or D | ○, L1, L2 | |
 | Wheelie: tap for a second, hold for up to three | T | △ | |
@@ -74,9 +76,42 @@ isn't on the PATH.
   comes back until all have been used. Back, or closing the app, carries on later
   from the same word.
 
+## The stunt jobs
+
+The third button on the title. A sentence such as "Get the frog in the mud." stays at the
+top of the screen, and the player drives and does it. There are eight, from three words to
+six, and the last is an easy one.
+
+- **The game never reads the sentence out before it's done**, and nothing points to the
+  answer: reading it is the game. This is on purpose, and unlike the rest of the game. All
+  it says is "Read the job, then do it!", again if nobody drives for a while.
+- Something wrong usually stands nearby, such as a frog on a box. Driving into it sends
+  it up in the air, turning over, and it comes back. Nothing else happens.
+- The things stand in different places each time.
+- When it's done, the truck does a high backflip and the game says the whole sentence.
+  What it had to get rides along on the truck. Ten seconds of free driving follow, and
+  OK goes on sooner.
+- **Help:** OK stops the truck and picks out a word, and each letter lights up as it says
+  its sound. The word isn't said. Left and right move along the words, and OK sounds the
+  word again. Up, down or Back drives on.
+- "the" doesn't sound out, so help says the whole word.
+- Each job earns 5 coins, and the last 5 more. Back, or closing the app, carries on later
+  from the same job. Spelling has its own place.
+
+### Adding a job
+
+Edit the list in `scripts/jobs.gd`. The notes there say how a line is made. The shapes are
+in `scripts/stuff.gd`: drum, tub, ham, hat, nut, nuts, red van, blue van, red bus, green
+bus, box, mud, frog, pig, hen, pins and tins. Something new needs a shape there, in
+`ALL` and in `make`, and then `tools/bake.sh`.
+
+Use at most four things in a job. Leave out words with sh, ch, th, ck, ng and the like,
+because their letters don't sound alone. To have the praise in the parent's voice, add the
+sentence and " You did it!" to `letter-sounds/phrases.json` as one line, and record it.
+
 ## Coins and the garage
 
-Each finished word earns 5 coins, and the trophy 5 more. Only buying takes them
+Each finished word or stunt job earns 5 coins, and the trophy 5 more. Only buying takes them
 away. The garage is the second button on the title and the trophy screen.
 
 - There are three rows: pattern, paint and wheels. Up and down change the row,
@@ -92,7 +127,7 @@ away. The garage is the second button on the title and the trophy screen.
 Items, prices and colours are in `scripts/looks.gd`. The patterns are shapes on
 the truck's body, in `_paintwork` in `scripts/models.gd`.
 
-The show, coins and garage are saved in `monster-truck.json` in Godot's user
+The show, the next stunt job, coins and garage are saved in `monster-truck.json` in Godot's user
 folder. On the TV that's the app's own storage. Missing or broken data falls back
 to a plain red truck, keeping whatever still makes sense.
 
@@ -204,6 +239,8 @@ fonts and Funny Monkey come from this repo.
   at 700 the truck crosses the arena in 4 seconds. Cars, ramps and letter places are
   `CARS`, `RAMPS` and `PLANS`. Don't put a ground letter straight behind a ramp: the
   truck jumps over it.
+- `scripts/stunts.gd`: the stunt jobs. `jobs.gd` lists them, `stuff.gd` has the shapes, and
+  `sentence.gd` is the board with the words.
 - `scripts/truck.gd`: the suspension and body lean. It only affects looks.
 - `scripts/models.gd`, `kit.gd`: every shape, in code. `looks.gd`: what the garage sells.
 - `scripts/store.gd`: hands out the shapes and sounds that `tools/bake.sh` saved in
@@ -224,7 +261,12 @@ godot --path . res://test/show.tscn -- level=low out=/tmp       # a whole show, 
 godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=/tmp    # every word, layout and order
 ```
 
-Also `words` (pictures of each added word, and how words are dealt out), `voice` (what is said for every word, and when), `spoken` (a show and the garage,
+Also `stunts` (every stunt job, with the wrong things and the help), `things` (pictures of
+the stunt jobs' things), `words` (pictures of each added word, and how words are dealt
+out), `voice` (what is said for every word, and when), `spoken` (a show and the garage,
 listed line by line), `garage`, `intro`, `look` (pictures of screens), `start` (start-up times),
 `first` (does anything freeze on a first run) and
 `levels` (frame times).
+
+`test/pack.sh first level=medium` runs a test on what's really in the APK, away from this
+folder, so that nothing missing can be found here by accident.

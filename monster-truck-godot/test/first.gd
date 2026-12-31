@@ -45,6 +45,32 @@ func _ready():
 	for k in [KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_ENTER]:
 		await tap(k)
 		await wait(0.5)
+	await tap(KEY_ESCAPE)
+	await tap(KEY_ESCAPE)
+	# three stunt jobs: one that's hit, one that's fetched after a wrong one, and one that's flattened
+	await until(func(): return game.scene == "title")
+	await tap(KEY_RIGHT)
+	await tap(KEY_RIGHT)
+	await tap(KEY_ENTER)
+	await until(func(): return game.scene == "job")
+	for i in [0, 1, 3]:
+		if i:
+			game.stunts.open(i)
+		await wait(2.0)
+		await tap(KEY_ENTER)
+		await wait(1.0)
+		await tap(KEY_UP)
+		var ts: Array = game.stunts.things.duplicate()
+		ts.reverse()
+		for o in ts:
+			put(o.x, o.y + (-300.0 if o.y > 1250 else 300.0))
+			await wait(0.2)
+			hold([KEY_DOWN if o.y > 1250 else KEY_UP])
+			await until(func(): return o.gone or o.up >= 0.0, 2.5)
+			hold([])
+			await wait(0.6)
+		check(game.stunts.phase == "won", "stunt job %d done" % (i + 1))
+		await wait(2.5)
 	on = false
 	print("%d frames, longest %.0f ms" % [frames, worst])
 	await finish()

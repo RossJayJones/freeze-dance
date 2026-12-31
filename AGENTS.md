@@ -26,7 +26,8 @@ Each game has its own top-level folder:
 - `helicopter-rescue-godot/`: fly a helicopter, lift animals who need help on a
   rescue line, and carry them to a shelter.
 - `golf-godot/`: counting golf. Count the squares to the flag and pick a club.
-- `monster-truck-godot/`: spell words by driving a monster truck to the letters.
+- `monster-truck-godot/`: spell words by driving a monster truck to the letters, or read a
+  sentence and do what it says.
 - `pirate-treasure-godot/`: a reading game. Sail to the island each clue
   describes, collecting treasure on the way to the X.
 - `letter-sounds/`: records a parent's voice for all the games. See "Privacy".
@@ -42,8 +43,9 @@ files moves, change `LIVE` in that game's `scripts/game.gd`.
 The players are small children, most of whom can't read yet, and a parent often
 holds the remote.
 
-- Every instruction is spoken as well as shown. The one exception is Pirate
-  Treasure's clues: reading them is the game, so they're never read out.
+- Every instruction is spoken as well as shown. There are two exceptions, where reading is
+  the game: Pirate Treasure's clues are never read out, and the sentences in Monster
+  truck's stunt jobs only once they've been done.
 - Text on screen is short and large.
 - There's no failure state, scoring against the child, or time pressure. Praise
   freely.
@@ -166,6 +168,10 @@ adb install -r build/<name>.apk
 - After changing what a game loads, run what's really in the APK, away from the project,
   where nothing missing can be found by accident. `golf-godot/test/pack.sh` does this.
 - Tests use a save file of their own. Never touch the real one.
+- Games stop drawing when the computer's screens sleep, and then tests fail or never end. This
+  runs them anyway, and faster: `vblank_mode=0 godot --display-driver x11 --windowed
+  --resolution 1280x720 --disable-vsync --fixed-fps 60 --path . res://test/<name>.tscn`. Don't
+  measure speed that way.
 
 ## Starting a new game
 

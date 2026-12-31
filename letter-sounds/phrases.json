@@ -126,6 +126,30 @@
       ]
     },
     {
+      "title": "Stunt jobs",
+      "note": "Bright and inviting.",
+      "phrases": [
+        {"id": "jobs-name", "game": "monster-truck-godot", "text": "Stunt jobs!"},
+        {"id": "jobs-read", "game": "monster-truck-godot", "text": "Read the job, then do it!"},
+        {"id": "jobs-ok", "game": "monster-truck-godot", "text": "Press OK to hear the sounds."},
+        {"id": "jobs-tap", "game": "monster-truck-godot", "text": "Tap a word to hear its sounds."}
+      ]
+    },
+    {
+      "title": "A stunt job done",
+      "note": "Read the sentence clearly, then really cheer!",
+      "phrases": [
+        {"id": "job-drum", "game": "monster-truck-godot", "text": "Hit the drum. You did it!"},
+        {"id": "job-ham", "game": "monster-truck-godot", "text": "Get the ham. You did it!"},
+        {"id": "job-nuts", "game": "monster-truck-godot", "text": "Get the nuts. You did it!"},
+        {"id": "job-red-van", "game": "monster-truck-godot", "text": "Hit the red van. You did it!"},
+        {"id": "job-red-bus", "game": "monster-truck-godot", "text": "Hit the big red bus. You did it!"},
+        {"id": "job-frog", "game": "monster-truck-godot", "text": "Get the frog in the mud. You did it!"},
+        {"id": "job-pig", "game": "monster-truck-godot", "text": "Get the pig in the tub. You did it!"},
+        {"id": "job-pins", "game": "monster-truck-godot", "text": "Hit the pins! You did it!"}
+      ]
+    },
+    {
       "title": "Playing the game",
       "note": "Cheerful and friendly.",
       "phrases": [

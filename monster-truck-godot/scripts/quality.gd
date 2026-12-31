@@ -189,6 +189,10 @@ func _place_blobs():
 		if is_instance_valid(c.node) and c.node.is_visible_in_tree() and i < BLOBS:
 			_blob(i, c.node.global_position * Vector3(1, 0, 1), c.node.rotation.y, 3.3, 2.1)
 			i += 1
+	for o in game.stunts.things:
+		if is_instance_valid(o.node) and not o.gone and i < BLOBS:
+			_blob(i, o.node.position, 0.0, (o.rx - 50.0) * 0.024, (o.ry - 34.0) * 0.024)
+			i += 1
 	blobs.multimesh.visible_instance_count = i
 
 

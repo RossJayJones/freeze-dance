@@ -4,6 +4,7 @@ extends SceneTree
 
 const Store := preload("res://scripts/store.gd")
 const Models := preload("res://scripts/models.gd")
+const Stuff := preload("res://scripts/stuff.gd")
 const Pictures := preload("res://scripts/pictures.gd")
 const Sound := preload("res://scripts/sound.gd")
 
@@ -12,6 +13,8 @@ func _init():
 	var t := Time.get_ticks_msec()
 	Store.opened = true   # start from nothing
 	var all := Models.all(Pictures.WORDS)
+	for id in Stuff.ALL:
+		all["stuff_" + id] = Stuff.make.bind(id)
 	var corners := 0
 	for id in all:
 		var m: Array = Store.thing(id, func(): return all[id].call().meshes())

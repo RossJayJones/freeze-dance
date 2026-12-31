@@ -4,6 +4,7 @@ extends RefCounted
 
 const Looks := preload("res://scripts/looks.gd")
 const Pictures := preload("res://scripts/pictures.gd")
+const Jobs := preload("res://scripts/jobs.gd")
 const PER := 3                           # words in a show
 const MOST := 99999
 
@@ -13,6 +14,7 @@ var words := []                          # this show's words
 var n := 0                               # how many are done
 var left := []                           # words still to come before any is used again
 var coins := 0
+var job := 0                             # which of the stunt jobs comes next
 var own := {}
 var look := {}
 
@@ -26,6 +28,8 @@ func _init():
 	if not d is Dictionary:
 		d = {}
 	_read_garage(d.get("garage"))
+	var j_ = d.get("job")
+	job = int(j_) if j_ is float and j_ >= 0 and j_ < Jobs.JOBS.size() else 0
 	if not _read_show(d.get("show")) or n >= PER:
 		new_show()
 
@@ -70,7 +74,7 @@ func write():
 	var f := FileAccess.open(t, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({show = {words = words, n = n, left = left, known = Pictures.WORDS}, garage = {coins = coins, own = own, look = look}}))
+	f.store_string(JSON.stringify({show = {words = words, n = n, left = left, known = Pictures.WORDS}, garage = {coins = coins, own = own, look = look}, job = job}))
 	f.close()
 	DirAccess.rename_absolute(t, path)   # so a power cut never leaves half a file
 
