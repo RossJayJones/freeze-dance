@@ -207,13 +207,14 @@ come from this repo.
   Chromium and ffmpeg), then `tools/bake.sh`.
 - `tools/art.mjs`: copies the intro's pictures from `shared/funny-monkey/`.
 
-Three animals, the fox cub, the baby owl and the baby camel, are drawn a newer way, to try it
-out. They're in `wild.gd`, each as one smooth skin made by `skin.gd`, and they move more: ears,
-tail, neck, legs, and both arms up on the hook. `REDRAWN` in `animal_facts.gd` lists them with
-how each moves. Take one out of there and run `tools/bake.sh`, and its old drawing in
-`animals.gd` is back.
+Each animal is one smooth skin made by `skin.gd`, so there are no joins to see. It sits, stands or
+perches as the real one does, and everything that moves is one of its 16 bones: head, neck, ears,
+tail, legs and both arms, which go up on the hook. `MOVES` in `animal_facts.gd` says how each moves.
+Animals of a kind share a drawing in other colours, and stay easy to tell apart. Look at them with
+`test/zoo.tscn` (`only=fox,fennec turn=0.4` for a few, larger) and, in the game's own picture,
+`test/animals.tscn`.
 
-To add an animal: draw it in `animals.gd`, add it to `WHO` in `animal_facts.gd` and to `THEMES` in
+To add an animal: draw it in `animals.gd`, add it to `WHO` and `MOVES` in `animal_facts.gd` and to `THEMES` in
 `game.gd`, add its lines to `letter-sounds/phrases.json`, and run `tools/bake.sh`.
 
 `test/` has scripts that play the game with real key presses, with a save of their own.
@@ -223,6 +224,7 @@ The game never loads them, and they aren't in the app.
 godot --path . res://test/rounds.tscn -- level=low        # every place, until every animal is safe
 godot --path . res://test/controls.tscn -- theme=forest out=/tmp
 godot --path . res://test/android.tscn -- log             # speech, with a stand-in for the Android app
+test/pack.sh first level=medium                           # a test on what's really in build/helicopter-rescue-3d.apk
 ```
 
 Also `sky` (everything that flies past, bumped and dodged), `voice` (with recordings; make

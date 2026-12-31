@@ -4,7 +4,7 @@ extends RefCounted
 ## made here the first time it's wanted.
 
 const PATH := "res://baked/things.res"
-const FROM := ["kit", "skin", "animals", "wild", "machines", "scenery", "animal_facts", "machine_facts", "place_facts", "pictures", "sound", "fx"]
+const FROM := ["kit", "skin", "animals", "machines", "scenery", "animal_facts", "machine_facts", "place_facts", "pictures", "sound", "fx"]
 
 static var things := {}
 static var opened := false
@@ -25,7 +25,8 @@ static func open():
 	if not ResourceLoader.exists(PATH):
 		return
 	var r: Resource = load(PATH)
-	if OS.has_feature("editor") and FileAccess.file_exists("res://scripts/kit.gd") and r.get_meta("stamp", "") != stamp():
+	# an exported game doesn't have the code as text, so there's nothing to compare
+	if FileAccess.file_exists("res://scripts/kit.gd") and r.get_meta("stamp", "") != stamp():
 		print("baked/things.res is out of date: run tools/bake.sh. Making everything now instead.")
 		return
 	things = r.get_meta("things")
@@ -41,5 +42,7 @@ static func maker(file: String, what: String, args := []) -> Callable:
 static func thing(id: String, make: Callable):
 	open()
 	if not things.has(id):
+		if from_file or not FileAccess.file_exists("res://scripts/kit.gd"):
+			print("not baked: " + id)
 		things[id] = make.call()
 	return things[id]

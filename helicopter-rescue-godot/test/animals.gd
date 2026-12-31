@@ -30,6 +30,7 @@ func _show(id: String):
 	var heli: Node3D = game.heli
 	heli.reset()
 	heli.length = game.CARRY
+	heli.rope.body.extra_cull_margin = 2000.0         # or the line goes when the camera's close to the animal
 	var all := []
 	for i in 3:
 		var c: Node3D = Creature.new(id)
@@ -58,7 +59,7 @@ func _show(id: String):
 	await get_tree().process_frame
 	await snap("animal-" + id)
 	for k in 3:
-		var at: Vector3 = all[k].global_position + Vector3(0, 0.15, 0)
+		var at: Vector3 = heli.tip + Vector3(-0.1, -0.95, 0) if k == 1 else all[k].global_position + Vector3(0, 0.15, 0)
 		var eye: Vector3 = at + (game.eye - at).normalized() * 9.0
 		game.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		game.cam.near = 1.0

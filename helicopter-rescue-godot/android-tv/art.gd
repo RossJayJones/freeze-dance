@@ -15,9 +15,9 @@ const HOOK := 30.0
 ## real length.  back: where the forest is put; without it there's nothing behind.
 const SHOTS := {
 	banner = {size = Vector2i(2560, 1440), at = Vector3(-0.8, 0.02, 0), yaw = 42.0, bank = -14.0, nose = 9.0, spin = 0.45, line = 104.0, hang = Vector3(1.0, 0.2, 0.35),
-		who = "bunny", arm = 0.72, lean = 46.0, big = 1.15, eye = Vector3(0, -1.5, 7.6), to = Vector3(0.1, 0.0, 0), fov = 36.0, back = Vector3(5.8, -7.0, -14), fat = 1.6},
-	icon = {size = Vector2i(1728, 1728), at = Vector3(-0.12, 0.76, 0), yaw = 46.0, bank = -10.0, nose = 5.0, spin = 0.75, blades = 0.66, line = 0.0, hang = Vector3(0.25, -1, 0.5),
-		who = "bunny", arm = 0.62, lean = 14.0, big = 1.4, eye = Vector3(0, -1.5, 11.0), to = Vector3(0.0, -0.1, 0), fov = 42.0, fat = 2.3}}
+		who = "bunny", arm = 0.84, low = 0.0, lean = 46.0, big = 1.15, eye = Vector3(0, -1.5, 7.6), to = Vector3(0.1, 0.0, 0), fov = 36.0, back = Vector3(5.8, -7.0, -14), fat = 1.6},
+	icon = {size = Vector2i(1728, 1728), at = Vector3(-0.12, 0.84, 0), yaw = 46.0, bank = -10.0, nose = 5.0, spin = 0.75, blades = 0.66, line = 0.0, hang = Vector3(0.25, -1, 0.5),
+		who = "bunny", arm = 0.82, low = 0.0, lean = 14.0, big = 1.36, eye = Vector3(0, -1.5, 11.0), to = Vector3(0.0, -0.1, 0), fov = 42.0, fat = 2.3}}
 
 ## What's behind the icon: plain, so that the helicopter stands out from across the room. 432 across, of which launchers show
 ## a circle 288 across in the middle.
@@ -112,11 +112,14 @@ func _shot(s: Dictionary, title: bool) -> SubViewport:
 	c.a.mat.set_shader_parameter("fat", s.fat / s.big * 1.1)
 	c.who = c.who.duplicate(true)
 	c.who.hang[1] *= s.arm
+	c.rig = c.rig.duplicate(true)
+	c.rig.grip[1] = s.low
 	c.smile()
 	c.wave = true
 	c.hanging = 1.0
 	c.look = Vector2(-0.2, 0)
-	c.step(0.3)
+	for i in 20:
+		c.step(0.1)
 	c.warp = 0.0
 	c.step(0.01)
 	var b := Basis(Vector3.BACK, deg_to_rad(s.lean))

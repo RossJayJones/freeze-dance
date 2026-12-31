@@ -1,6 +1,6 @@
 extends Node3D
 ## Test only: every animal in a row of pictures, worried and then happy.
-## godot --path . res://test/zoo.tscn -- out=/tmp [turn=0.5]
+## godot --path . res://test/zoo.tscn -- out=/tmp [turn=0.5] [only=fox,owl row=4]
 
 const Actor := preload("res://scripts/actor.gd")
 const Animals := preload("res://scripts/animals.gd")
@@ -24,7 +24,7 @@ func _ready():
 	if opt.has("only"):
 		get_viewport().msaa_3d = Viewport.MSAA_4X
 		ids = opt.only.split(",")
-		cam.position = Vector3(3.4, -1.05, far / 2.4)
+		cam.position = Vector3(4.48, -2.1, far / 1.75)
 	var tris := 0
 	for id in ids:
 		var t := Time.get_ticks_msec()
