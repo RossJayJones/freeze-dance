@@ -214,10 +214,11 @@ func _make() -> Dictionary:
 	for i in 14:
 		_noise(b, 0.18 + randf() * 0.6, 0.04, 0.5, 5000, 3000, true)
 	_done("bang", b)
-	for i in 3:
+	for i in 4:
 		b = _buf(0.7)
-		_tone(b, 0, 0.6, [523, 659, 784][i], [523, 659, 784][i], 1, 0.4)
-		_tone(b, 0, 0.6, [523, 659, 784][i] * 2, [523, 659, 784][i] * 2, 0, 0.18)
+		var hz: int = [523, 659, 784, 1047][i]
+		_tone(b, 0, 0.6, hz, hz, 1, 0.4)
+		_tone(b, 0, 0.6, hz * 2, hz * 2, 0, 0.18)
 		_done("note%d" % i, b)
 	b = _buf(0.12)
 	_tone(b, 0, 0.09, 1000, 240, 0, 0.6)

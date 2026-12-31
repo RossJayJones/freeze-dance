@@ -3,6 +3,7 @@ extends "res://test/kit.gd"
 
 
 func _ready():
+	plain = true
 	# a damaged save must never stop the game
 	Save.path = "user://test-%s.json" % name.to_lower()
 	for junk in ['{"show', '[]', '{"show":{"words":["mud","xyz","cat"],"n":1,"left":[]},"garage":{"coins":-5,"own":{"paint":["gold"]},"look":{"paint":"blue","pattern":7}}}', '{"show":5,"garage":{"coins":1e300,"own":3,"look":[]}}']:

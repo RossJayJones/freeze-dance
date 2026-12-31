@@ -20,7 +20,7 @@ func _process(_dt):
 
 
 func _ready():
-	await open()
+	await open({show = {words = ["frog", "his", "in"], n = 0.0, left = []}})
 	await wait(0.6)
 	on = true
 	await tap(KEY_ENTER)
@@ -29,7 +29,7 @@ func _ready():
 	await wait(1.5)
 	await tap(KEY_F)
 	await wait(1.5)
-	for i in 3:
+	for i in game.word.length():
 		await visit(game.letters[i])
 	await until(func(): return game.scene == "ready")
 	await wait(1.0)

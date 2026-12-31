@@ -1,19 +1,23 @@
 extends "res://test/kit.gd"
 ## Test only: a whole show, played with the keys from a fresh save to the trophy, with a wrong letter and every trick on
-## the way, then closing the game and carrying on.  -- out=<folder> level=medium
+## the way, then closing the game and carrying on.  -- out=<folder> level=medium [words=in,frog,his]
 
 
 func _ready():
+	plain = true
 	seed(int(opt.get("seed", "5")))
-	await open()
+	if opt_words():
+		await open({show = {words = opt_words(), n = 0.0, left = []}})
+	else:
+		await open()
 	var had := []
-	check(game.scene == "title" and game.save.words[0] == "mud", "a fresh game starts on the title, and its first word is mud: %s" % [game.save.words])
+	check(game.scene == "title" and game.save.words[0] == (opt_words()[0] if opt_words() else "mud"), "a fresh game starts on the title, and its first word is mud: %s" % [game.save.words])
 	await wait(0.5)
 	await snap("t_title_first")
 	await tap(KEY_ENTER)
 	for w in 3:
 		check(game.scene == "play" and game.word == game.save.words[w], "word %d is %s, layout %d, order %d" % [w + 1, game.word, game.layout, game.order])
-		check(game.letters.size() == 3 and game.letters.all(func(l): return l.node.visible), "all three letters are in the arena")
+		check(game.letters.size() == game.word.length() and game.letters.all(func(l): return l.node.visible), "all its letters are in the arena")
 		check(game.hud.slots.all(func(s): return s[1].text == ""), "and the scoreboard shows only blanks")
 		had.append(game.word)
 		await wait(2.4)
@@ -80,13 +84,20 @@ func _ready():
 	await finish()
 
 
+func opt_words() -> Array:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("words="):
+			return Array(a.trim_prefix("words=").split(","))
+	return []
+
+
 ## Letters in order, with a wrong one first
 func spell(w: int):
-	for i in 3:
+	for i in game.word.length():
 		if game.got > i:
 			continue
 		if i == 0:
-			var other: Dictionary = game.letters[2]
+			var other: Dictionary = game.letters[-1]
 			var heard: int = ear.heard.size()
 			await visit(other)
 			check(game.got == 0 and not other.gone and other.node.visible, "a wrong letter (%s, %s) stays" % [other.ch, other.mode])

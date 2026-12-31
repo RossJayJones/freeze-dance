@@ -15,7 +15,17 @@
         {"id": "word-box", "game": "monster-truck-godot", "text": "Box."},
         {"id": "word-hat", "game": "monster-truck-godot", "text": "Hat."},
         {"id": "word-bus", "game": "monster-truck-godot", "text": "Bus."},
-        {"id": "word-sun", "game": "monster-truck-godot", "text": "Sun."}
+        {"id": "word-sun", "game": "monster-truck-godot", "text": "Sun."},
+        {"id": "word-frog", "game": "monster-truck-godot", "text": "Frog."},
+        {"id": "word-band", "game": "monster-truck-godot", "text": "Band."},
+        {"id": "word-ham", "game": "monster-truck-godot", "text": "Ham."},
+        {"id": "word-nut", "game": "monster-truck-godot", "text": "Nut."},
+        {"id": "word-nuts", "game": "monster-truck-godot", "text": "Nuts."},
+        {"id": "word-the", "game": "monster-truck-godot", "text": "The."},
+        {"id": "word-is", "game": "monster-truck-godot", "text": "Is."},
+        {"id": "word-his", "game": "monster-truck-godot", "text": "His."},
+        {"id": "word-puts", "game": "monster-truck-godot", "text": "Puts."},
+        {"id": "word-in", "game": "monster-truck-godot", "text": "In."}
       ]
     },
     {
@@ -33,7 +43,17 @@
         {"id": "spell-box", "game": "monster-truck-godot", "text": "Let's spell box!"},
         {"id": "spell-hat", "game": "monster-truck-godot", "text": "Let's spell hat!"},
         {"id": "spell-bus", "game": "monster-truck-godot", "text": "Let's spell bus!"},
-        {"id": "spell-sun", "game": "monster-truck-godot", "text": "Let's spell sun!"}
+        {"id": "spell-sun", "game": "monster-truck-godot", "text": "Let's spell sun!"},
+        {"id": "spell-frog", "game": "monster-truck-godot", "text": "Let's spell frog!"},
+        {"id": "spell-band", "game": "monster-truck-godot", "text": "Let's spell band!"},
+        {"id": "spell-ham", "game": "monster-truck-godot", "text": "Let's spell ham!"},
+        {"id": "spell-nut", "game": "monster-truck-godot", "text": "Let's spell nut!"},
+        {"id": "spell-nuts", "game": "monster-truck-godot", "text": "Let's spell nuts!"},
+        {"id": "spell-the", "game": "monster-truck-godot", "text": "Let's spell the!"},
+        {"id": "spell-is", "game": "monster-truck-godot", "text": "Let's spell is!"},
+        {"id": "spell-his", "game": "monster-truck-godot", "text": "Let's spell his!"},
+        {"id": "spell-puts", "game": "monster-truck-godot", "text": "Let's spell puts!"},
+        {"id": "spell-in", "game": "monster-truck-godot", "text": "Let's spell in!"}
       ]
     },
     {
@@ -51,7 +71,17 @@
         {"id": "spelled-box", "game": "monster-truck-godot", "text": "You spelled box! Hooray!"},
         {"id": "spelled-hat", "game": "monster-truck-godot", "text": "You spelled hat! Hooray!"},
         {"id": "spelled-bus", "game": "monster-truck-godot", "text": "You spelled bus! Hooray!"},
-        {"id": "spelled-sun", "game": "monster-truck-godot", "text": "You spelled sun! Hooray!"}
+        {"id": "spelled-sun", "game": "monster-truck-godot", "text": "You spelled sun! Hooray!"},
+        {"id": "spelled-frog", "game": "monster-truck-godot", "text": "You spelled frog! Hooray!"},
+        {"id": "spelled-band", "game": "monster-truck-godot", "text": "You spelled band! Hooray!"},
+        {"id": "spelled-ham", "game": "monster-truck-godot", "text": "You spelled ham! Hooray!"},
+        {"id": "spelled-nut", "game": "monster-truck-godot", "text": "You spelled nut! Hooray!"},
+        {"id": "spelled-nuts", "game": "monster-truck-godot", "text": "You spelled nuts! Hooray!"},
+        {"id": "spelled-the", "game": "monster-truck-godot", "text": "You spelled the! Hooray!"},
+        {"id": "spelled-is", "game": "monster-truck-godot", "text": "You spelled is! Hooray!"},
+        {"id": "spelled-his", "game": "monster-truck-godot", "text": "You spelled his! Hooray!"},
+        {"id": "spelled-puts", "game": "monster-truck-godot", "text": "You spelled puts! Hooray!"},
+        {"id": "spelled-in", "game": "monster-truck-godot", "text": "You spelled in! Hooray!"}
       ]
     },
     {

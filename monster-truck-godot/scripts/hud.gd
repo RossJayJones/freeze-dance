@@ -16,6 +16,7 @@ var abc: Font        # Andika
 var root := Control.new()
 var board := Panel.new()
 var picture: TextureRect
+var flash := Control.new()     # the word itself, for one with no picture
 var slots := []
 var prog := Panel.new()
 var lamps := []
@@ -129,7 +130,8 @@ func _ready():
 	card.add_theme_stylebox_override("panel", plate(CREAM, INK, 0, 18, 0))
 	board.add_child(card)
 	picture = image(card, null, Rect2(6, 4, 158, 124))
-	for i in 3:
+	card.add_child(flash)
+	for i in 4:
 		var s := Panel.new()
 		s.position = Vector2(214 + i * 142, 20)
 		s.size = Vector2(130, 132)
@@ -306,8 +308,28 @@ func deal_cards(words: Array):
 		c.add_theme_stylebox_override("panel", plate(CREAM, INK, 7, 34, 9))
 		c.visible = false
 		cards.add_child(c)
+		if words[i] in Pictures.PLAIN:
+			_written(c, words[i], Rect2(22, 40, 318, 236), 150)
+			continue
 		image(c, Pictures.word(words[i]), Rect2(72, 10, 218, 170))
 		text(c, words[i], abc, 108, Rect2(0, 146, 362, 150), INK)
+
+
+## A word with no picture, written big between two lines, as on writing paper
+func _written(into: Control, w: String, at: Rect2, most: int):
+	var size := most
+	while abc.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > at.size.x - 16:
+		size -= 2
+	var base := at.position.y + at.size.y * 0.5 + most * 0.27
+	for l in [[base, 4.0, Color("6fa3b5")], [base - size * 0.53, 3.0, Color("6fa3b5", 0.5)]]:
+		var r := ColorRect.new()
+		r.color = l[2]
+		r.position = Vector2(at.position.x, l[0])
+		r.size = Vector2(at.size.x, l[1])
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		into.add_child(r)
+	var t := text(into, w, abc, size, Rect2(at.position.x, base - abc.get_ascent(size), at.size.x, abc.get_height(size)), INK)
+	t.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
 
 func show_card(i: int):
@@ -326,6 +348,13 @@ func warm(on: bool):
 		return
 	var i := 0
 	for w in Pictures.WORDS:
+		if w in Pictures.PLAIN:
+			for big in [[Rect2(10, 8, 150, 116), 84], [Rect2(22, 40, 318, 236), 150]]:
+				var c := Control.new()
+				c.set_meta("warm", 1)
+				root.add_child(c)
+				_written(c, w, big[0], big[1])
+			continue
 		image(root, Pictures.word(w), Rect2(i * 40, 0, 40, 40)).set_meta("warm", 1)
 		i += 1
 	for l in [["Let's spell! Jump! Press OK to jump! Tap to You spelled %s" % "abcdefghijklmnopqrstuvwxyz", 150, loud, 34], ["Press OK to jump! Tap", 120, loud, 34], ["You spelled %s!" % "abcdefghijklmnopqrstuvwxyz", 130, loud, 34],
@@ -334,13 +363,23 @@ func warm(on: bool):
 
 
 func wipe():
-	for i in 3:
+	for i in slots.size():
 		fill(i, "")
 	mark(0)
 
 
 func set_word(w: String):
 	picture.texture = Pictures.word(w)
+	for c in flash.get_children():
+		c.free()
+	if w in Pictures.PLAIN:
+		_written(flash, w, Rect2(10, 8, 150, 116), 84)
+	# as many slots as letters, with the board in the middle of the screen
+	for i in slots.size():
+		slots[i][0].visible = i < w.length()
+	board.size.x = 234 + w.length() * 142
+	board.position.x = 960 - board.size.x / 2
+	prog.position.x = (board.size.x - prog.size.x) / 2
 	wipe()
 
 
@@ -357,7 +396,7 @@ func fill(i: int, ch: String):
 
 ## Which empty slot is next
 func mark(i: int):
-	if i < 3:
+	if i < slots.size():
 		slots[i][0].add_theme_stylebox_override("panel", plate(Color("1d1410"), MUST, 8, 24, 0))
 
 

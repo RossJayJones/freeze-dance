@@ -24,7 +24,7 @@ func _ready():
 				game.nag_at = game.last_in
 				await wait(0.1)
 				await until(func(): return not ear.busy())
-		for i in 3:
+		for i in game.word.length():
 			await visit(game.letters[i])
 		await until(func(): return game.scene == "ready")
 		await wait(3.2)

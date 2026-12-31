@@ -27,11 +27,12 @@ func word_(w: String, all: bool):
 	game.start_word()
 	await wait(2.6)
 	var n: int = ear.log_.size()
-	await visit(game.letters[2])
+	await visit(game.letters[-1])
 	var wrong := said(n)
-	check(game.got == 0 and wrong.map(func(e): return [e[1], e[2]]).has([kind, w[2] if all else ear.SOUNDS[w[2]]]), "%s: the wrong letter: %s" % [w, wrong.map(func(e): return e[2])])
+	check(game.got == 0 and wrong.map(func(e): return [e[1], e[2]]).has([kind, w[-1] if all else ear.SOUNDS[w[-1]]]), "%s: the wrong letter: %s" % [w, wrong.map(func(e): return e[2])])
 	n = ear.log_.size()
-	for i in 3:
+	var many := w.length()
+	for i in many:
 		if game.got <= i:
 			await visit(game.letters[i])
 	await until(func(): return game.scene == "ready")
@@ -43,18 +44,18 @@ func word_(w: String, all: bool):
 	await tap(KEY_ENTER)
 	var t := get_process_delta_time()
 	while game.scene == "jump":
-		if over.size() < 3 and game.jump.x >= (over.size() - 1) * 4.6:
+		if over.size() < many and game.jump.x >= game.spot(over.size()):
 			over.append(ear.clock)
 		await get_tree().process_frame
 	await wait(0.7)
 	var j := said(n)
 	var off := []
-	for i in 3:
+	for i in many:
 		off.append(snappedf(j[i][0] + (j[i][3] / 2.0 if all else 0.1) - over[i], 0.01))
-	check(j.size() >= 4 and j.slice(0, 3).map(func(e): return e[2]) == Array(w.split("")).map(func(c): return c if all else ear.SOUNDS[c]) and ear.key(j[3][2]) == w,
+	check(j.size() > many and j.slice(0, many).map(func(e): return e[2]) == Array(w.split("")).map(func(c): return c if all else ear.SOUNDS[c]) and ear.key(j[many][2]) == w,
 		"%s: the jump says %s" % [w, j.map(func(e): return "%s at %.2f for %.2f" % [e[2], e[0] - j[0][0], e[3]])])
-	check(off.all(func(o): return absf(o) < 0.12), "%s: each sound's middle is this far from its letter: %s s" % [w, off])
-	check(j[2][0] + j[2][3] < j[3][0] or not all, "%s: and the whole word comes after the last sound" % w)
+	check(off.all(func(o): return absf(o) < (0.12 if many < 4 else 0.2)), "%s: each sound's middle is this far from its letter: %s s" % [w, off])
+	check(j[many - 1][0] + j[many - 1][3] < j[many][0] or not all, "%s: and the whole word comes after the last sound" % w)
 	await until(func(): return game.scene == "play")
 
 

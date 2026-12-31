@@ -2,6 +2,7 @@ extends "res://scripts/speech.gd"
 ## Test only: writes down what is spoken and when. It stands in for the machine's voice, which this computer may not have,
 ## and takes as long as one would; recordings are really played. It complains if two things are ever heard at once.
 
+var plain := false   # see kit.gd
 var heard := []      # just what was said
 var log_ := []       # [time, kind, what, seconds]
 var clashes := []
@@ -11,6 +12,8 @@ var mouth := 0.0     # when the machine's voice will have finished
 
 func _ready():
 	super()
+	if plain:
+		lines = {}
 	voice = "" if OS.get_cmdline_user_args().has("silent") else "test"
 	began.connect(func(kind, what, secs):
 		if kind != "text" and mouth > clock:

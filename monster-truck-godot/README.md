@@ -44,11 +44,13 @@ isn't on the PATH.
 
 ## How a round goes
 
-- The game says the word. The scoreboard shows its picture and three empty slots,
-  but never the spelling.
+- The game says the word. The scoreboard shows its picture and an empty slot for each
+  letter, but not the spelling. "the", "is", "his", "puts" and "in" can't be drawn, so
+  for those it shows the word itself, on lines like writing paper.
 - Every letter is in plain view from the start: one on the ground, one floating
-  over a ramp (jump to catch it), and one on top of an old car. The other cars are
-  just for crushing.
+  over a ramp (jump to catch it), and one on top of an old car. A word of two letters
+  leaves one of those places out, and a fourth letter goes on a second car. The other
+  cars are just for crushing.
 - The next letter of the word flies to its slot and says its sound. Any other
   letter hops, says its sound and stays put.
 - Crushing the car with a letter on it collects the letter if it's the next one.
@@ -64,6 +66,8 @@ isn't on the PATH.
 - The next word follows by itself after about five seconds, or on OK. A star
   lights up under the scoreboard for each word.
 - After the third word there's a trophy, with the three pictures and words.
+- No show has two words without a picture, or two that start with the same letter, if
+  that can be helped.
 - There are three layouts, and the letters can go in any order, so a letter's
   place says nothing about its turn.
 - The first show starts with "mud". After that the words are shuffled, and none
@@ -94,10 +98,14 @@ to a plain red truck, keeping whatever still makes sense.
 
 ## Adding a word
 
-Use a word of three different letters. Add it to `WORDS` in `scripts/pictures.gd`,
-and its picture as `art/words/<word>.svg`: 150 by 118, with no writing in it. Then
-run `tools/bake.sh`. The files in `art/words` and `art/icons` are the originals, so
-edit them directly.
+Use a word of two, three or four letters, all different. Add it to `WORDS` in
+`scripts/pictures.gd`, but not to `FIRST`, and its picture as `art/words/<word>.svg`:
+150 by 118, with no writing in it. If it can't be drawn, add it to `PLAIN` there
+instead of making a picture. Then run `tools/bake.sh`. The files in `art/words` and
+`art/icons` are the originals, so edit them directly.
+
+A saved game gets the new words straight away: they're mixed in with those still to
+come.
 
 To have it in the parent's voice, add its `word-`, `spell-` and `spelled-` lines to
 `letter-sounds/phrases.json` and record them.
@@ -216,7 +224,7 @@ godot --path . res://test/show.tscn -- level=low out=/tmp       # a whole show, 
 godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=/tmp    # every word, layout and order
 ```
 
-Also `voice` (what is said for every word, and when), `spoken` (a show and the garage,
+Also `words` (pictures of each added word, and how words are dealt out), `voice` (what is said for every word, and when), `spoken` (a show and the garage,
 listed line by line), `garage`, `intro`, `look` (pictures of screens), `start` (start-up times),
 `first` (does anything freeze on a first run) and
 `levels` (frame times).

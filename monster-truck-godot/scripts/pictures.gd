@@ -3,13 +3,17 @@ extends RefCounted
 ## words/ and icons/ are edited directly, and tools/art.mjs makes intro/ from shared/funny-monkey/. They're turned into pictures once, by bake/bake.gd.
 
 const Store := preload("res://scripts/store.gd")
-const WORDS := ["mud", "pig", "tub", "cup", "cat", "dog", "hen", "bag", "box", "hat", "bus", "sun"]
+const FIRST := ["mud", "pig", "tub", "cup", "cat", "dog", "hen", "bag", "box", "hat", "bus", "sun"]   # those in the first version: see save.gd
+const WORDS := FIRST + ["frog", "band", "ham", "nut", "nuts", "the", "is", "his", "puts", "in"]
+const PLAIN := ["the", "is", "his", "puts", "in"]   # nobody can draw these, so the word itself is shown instead
 const ICONS := ["trophy", "coin", "garage", "tick", "play", "again", "lamp", "lamp_off", "badge_spin", "badge_wheelie", "badge_flip",
 	"pattern_plain", "pattern_flames", "pattern_lightning", "pattern_stripes", "pattern_stars",
 	"paint_red", "paint_blue", "paint_green", "paint_orange", "paint_purple", "paint_black", "rims_yellow", "rims_silver", "rims_red", "rims_blue"]
 
 
 static func word(w: String) -> Texture2D:
+	if w in PLAIN:
+		return null
 	return Store.thing("word_" + w, func(): return draw("words/" + w, 330))
 
 

@@ -57,6 +57,11 @@ func _read_show(s) -> bool:
 	words = s.words
 	n = int(s.n)
 	left = s.left.filter(good)
+	# words that have been added to the game since are mixed in with those still to come, rather than waiting for the end
+	var knew = s.get("known")
+	var fresh := Pictures.WORDS.filter(func(w): return not (w in (knew if knew is Array else Pictures.FIRST) or w in words or w in left))
+	if fresh:
+		left = _best(left + fresh, [], words[-1], false)
 	return true
 
 
@@ -65,7 +70,7 @@ func write():
 	var f := FileAccess.open(t, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({show = {words = words, n = n, left = left}, garage = {coins = coins, own = own, look = look}}))
+	f.store_string(JSON.stringify({show = {words = words, n = n, left = left, known = Pictures.WORDS}, garage = {coins = coins, own = own, look = look}}))
 	f.close()
 	DirAccess.rename_absolute(t, path)   # so a power cut never leaves half a file
 
@@ -75,41 +80,48 @@ func word() -> String:
 
 
 ## The next three words. Every word is used before any comes again, no word comes twice running, and if it can be helped
-## no show has two that start with the same letter. The very first show starts with mud.
+## no show has two that start with the same letter, or two without a picture. The very first show starts with mud.
 func new_show():
 	var first := words.is_empty()
 	var prev: String = "" if first else words[-1]
 	if left.size() < PER:
-		var best := []
-		var bad := 1 << 30
-		for go in 600:
-			var a := Pictures.WORDS.duplicate()
-			a.shuffle()
-			if first:
-				a.erase("mud")
-				a.push_front("mud")
-			var q: Array = left + a
-			var b := 50 if q[0] == prev else 0
-			for i in range(0, q.size() - PER + 1, PER):
-				var three := {}
-				var starts := {}
-				for w in q.slice(i, i + PER):
-					three[w] = 1
-					starts[w[0]] = 1
-				b += 50 * (PER - three.size()) + PER - starts.size()
-			for i in range(1, q.size()):
-				if q[i] == q[i - 1]:
-					b += 50
-			if b < bad:
-				bad = b
-				best = q
-			if bad == 0:
-				break
-		left = best
+		left = _best(Pictures.WORDS, left, prev, first)
 	words = left.slice(0, PER)
 	left = left.slice(PER)
 	n = 0
 	write()
+
+
+## Shuffle some words to follow those in `before`, a few hundred times if need be, and keep the best
+func _best(some: Array, before: Array, prev: String, first: bool) -> Array:
+	var best := []
+	var bad := 1 << 30
+	for go in 300:
+		var a := some.duplicate()
+		a.shuffle()
+		if first:
+			a.erase("mud")
+			a.push_front("mud")
+		var q: Array = before + a
+		var b := 50 if q[0] == prev else 0
+		for i in range(0, q.size() - PER + 1, PER):
+			var three := {}
+			var starts := {}
+			var plain := 0
+			for w in q.slice(i, i + PER):
+				three[w] = 1
+				starts[w[0]] = 1
+				plain += int(w in Pictures.PLAIN)
+			b += 50 * (PER - three.size()) + PER - starts.size() + maxi(0, plain - 1)
+		for i in range(1, q.size()):
+			if q[i] == q[i - 1]:
+				b += 50
+		if b < bad:
+			bad = b
+			best = q
+		if bad == 0:
+			break
+	return best
 
 
 ## Swap one part of a look, for trying on

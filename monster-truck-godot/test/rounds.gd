@@ -1,12 +1,17 @@
 extends "res://test/kit.gd"
 ## Test only: every word, layout and order; every letter, right and wrong; Back from every screen; hints; the controller.
-## godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=<folder> level=low    (runs as fast as it can)
+## godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=<folder> level=low    (runs as fast as it can; words=is,frog for only those rounds, words=none for all but the rounds)
 
 
 func _ready():
+	plain = true
 	await open()
 	await wait(0.5)
-	await every_round()
+	if opt.get("words") != "none":
+		await every_round()
+	if opt.get("words", "none") != "none":
+		await finish()
+		return
 	await flips()
 	await hints()
 	await backs()
@@ -16,19 +21,25 @@ func _ready():
 
 func every_round():
 	var n := 0
-	for w in 12:
+	var all := 0
+	var words: Array = game.Save.Pictures.WORDS
+	# every word in every layout; and between the words of each length, every order too
+	for name_ in (Array(opt.words.split(",")) if opt.has("words") else words):
+		var size: int = name_.length()
+		var same := words.filter(func(w): return w.length() == size)
+		var orders := 24 if size == 4 else 6
 		for l in 3:
-			for o in 6:
-				if w != (l * 6 + o) % 12 and w != (l * 6 + o + 7) % 12:   # each layout and order with two words; each word three times
+			for o in orders:
+				if o % mini(same.size(), 6) != (same.find(name_) + l) % mini(same.size(), 6):
 					continue
-				var name_: String = game.Save.Pictures.WORDS[w]
+				all += 1
 				game.save.words = [name_, "cat", "dog"]
 				game.save.n = 0
 				game.start_word(l, o)
 				await wait(1.6)
 				var fine := true
-				for i in 3:
-					for j in range(2, i, -1):      # every later letter first: it must stay
+				for i in size:
+					for j in range(size - 1, i, -1):      # every later letter first: it must stay
 						var other: Dictionary = game.letters[j]
 						var before: int = ear.heard.size()
 						await visit(other)
@@ -44,7 +55,7 @@ func every_round():
 					fine = false
 					check(false, "%s, layout %d, order %d: no big jump" % [name_, l, o])
 				n += int(fine)
-	check(n == 36, "%d of 36 rounds spelled, over all 12 words, 3 layouts and 6 orders" % n)
+	check(n == all, "%d of %d rounds spelled" % [n, all])
 
 
 ## Is any of the truck hidden behind a letter while it flips past one?

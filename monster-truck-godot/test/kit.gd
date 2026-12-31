@@ -10,6 +10,7 @@ var opt := {}
 var album := {}
 var held := []
 var bad := 0
+var plain := false     # leave out the recorded lines, so that what is said can be compared as it was written
 
 
 func open(save = null, skip := true):
@@ -33,6 +34,7 @@ func start(skip := true):
 		await get_tree().process_frame
 	game = main.game
 	ear = load("res://test/ear.gd").new()
+	ear.plain = plain
 	add_child(ear)
 	game.speech = ear
 	if skip:

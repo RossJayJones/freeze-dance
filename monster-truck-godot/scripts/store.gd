@@ -41,6 +41,8 @@ static func has(id: String) -> bool:
 static func thing(id: String, make: Callable):
 	open()
 	if not things.has(id):
+		if from_file or not OS.has_feature("editor"):
+			print("not baked: " + id)
 		things[id] = make.call()
 	return things[id]
 

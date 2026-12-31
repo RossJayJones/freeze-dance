@@ -28,10 +28,10 @@ const RTB := 50.0
 const RH := 66.0
 const CARS := [[1400, 610, 0, 0.25], [480, 1290, 1, -0.4], [2400, 650, 3, 2.75], [1500, 1350, 4, 0.12], [520, 640, 2, 1.25], [2540, 1010, 1, 1.9], [370, 960, 0, -1.1]]
 const RAMPS := [Vector2(930, 930), Vector2(1980, 970)]
-const PLANS := [
-	[["ground", Vector2(2390, 1340)], ["air", 0], ["car", 2]],
-	[["car", 1], ["ground", Vector2(1960, 1390)], ["air", 1]],
-	[["air", 1], ["car", 0], ["ground", Vector2(970, 1370)]]]
+const PLANS := [                       # the fourth place is only for words of four letters
+	[["ground", Vector2(2390, 1340)], ["air", 0], ["car", 2], ["car", 1]],
+	[["car", 1], ["ground", Vector2(1960, 1390)], ["air", 1], ["car", 0]],
+	[["air", 1], ["car", 0], ["ground", Vector2(970, 1370)], ["car", 2]]]
 const ORDERS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 const FLIP_T := 0.8
 const SPIN_T := 1.0
@@ -370,7 +370,7 @@ func lay_out(which := -1, what_order := -1):
 	while l < 0 or (which < 0 and l == layout):
 		l = randi() % PLANS.size()
 	while o < 0 or (what_order < 0 and o == order):
-		o = randi() % ORDERS.size()
+		o = randi() % (ORDERS.size() * (4 if word.length() > 3 else 1))
 	layout = l
 	order = o
 	for r in RAMPS:
@@ -386,8 +386,12 @@ func lay_out(which := -1, what_order := -1):
 		n.scale = Vector3.ONE * 1.12
 		props.add_child(n)
 		cars.append({x = float(c[0]), y = float(c[1]), yaw = c[3], node = n, colour = Color(Models.CAR_PAINT[c[2]]), crushed = false, letter = null})
-	for i in 3:
-		var plan: Array = PLANS[layout][ORDERS[order][i]]
+	# which of the layout's places each letter has. Two letters have any two of the first three; a fourth can come anywhere.
+	var places: Array = ORDERS[order % ORDERS.size()].duplicate()
+	if word.length() > 3:
+		places.insert(order / ORDERS.size(), 3)
+	for i in word.length():
+		var plan: Array = PLANS[layout][places[i]]
 		var t := Models.tile(word[i], plan[0] == "air")
 		var let := {ch = word[i], i = i, mode = plan[0], gone = false, away = true, node = t, thin = false, back = 0.0, h = 0.0, y3 = 0.0, up = 0.0}
 		match plan[0]:
@@ -1404,6 +1408,11 @@ const JUMP_T := 2.5
 const TOP := 4.6
 
 
+## Where the finished word's letters stand, from the middle: closer together if there are four
+func spot(i: int, apart := 4.6, four := 4.0) -> float:
+	return (i - (word.length() - 1) / 2.0) * (four if word.length() > 3 else apart)
+
+
 ## Go dark, change the scene, light up again
 func curtain(change: Callable):
 	go("cut")
@@ -1434,9 +1443,9 @@ func finale():
 		l.node.queue_free()
 	letters.clear()
 	_clear_stage()
-	for i in 3:
+	for i in word.length():
 		var t := Models.tile(word[i])
-		t.position = Vector3((i - 1) * 4.6, 1.55, BIG_Z)
+		t.position = Vector3(spot(i), 1.55, BIG_Z)
 		t.rotation.x = -0.08
 		t.scale = Vector3.ONE * 1.3
 		stage.add_child(t)
@@ -1494,13 +1503,13 @@ func _jump(dt: float):
 		1:
 			j.t += dt
 			var u := minf(1.0, j.t / JUMP_T)
-			if j.said < 3 and j.t >= j.when[j.said]:
+			if j.said < word.length() and j.t >= j.when[j.said]:
 				speech.letter(word[j.said])
 				j.said += 1
 			j.x = lerpf(j.x0, GAP + 1.6, u)
 			j.h = lerpf(BIG_H, BIG_H * (1 - 1.6 / BIG_L), u) + 4 * TOP * u * (1 - u)
 			j.v = 9.0
-			if j.passed < 3 and j.x > (j.passed - 1) * 4.6 - 0.8:
+			if j.passed < word.length() and j.x > spot(j.passed) - 0.8:
 				var l: Dictionary = letters[j.passed]
 				j.passed += 1
 				sound.play("note%d" % l.i, -1)
@@ -1537,10 +1546,10 @@ func _jump(dt: float):
 ## moved a little if a long one would run into the next
 func _time_letters():
 	var when := []
-	for i in 3:
-		when.append(JUMP_T * ((i - 1) * 4.6 - jump.x0) / (GAP + 1.6 - jump.x0) - speech.length(word[i]) / 2.0)
+	for i in word.length():
+		when.append(JUMP_T * (spot(i) - jump.x0) / (GAP + 1.6 - jump.x0) - speech.length(word[i]) / 2.0)
 	for go_ in 4:
-		for i in 2:
+		for i in when.size() - 1:
 			var over: float = when[i] + speech.length(word[i]) + 0.05 - when[i + 1]
 			if over > 0:
 				when[i] -= over / 2.0
@@ -1567,11 +1576,11 @@ func party():
 	truck.kick(1.5)
 	# the landing ramp drops away and the word hops up beside the truck
 	big[1].create_tween().tween_property(big[1], "position:y", -4.0, 0.6).set_ease(Tween.EASE_IN)
-	for i in 3:
+	for i in letters.size():
 		var n: Node3D = letters[i].node
 		var tw := n.create_tween()
 		tw.tween_interval(0.35 + i * 0.16)
-		tw.tween_property(n, "position:x", 5.2 + i * 4.3, 0.55).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(n, "position:x", (8.5 if letters.size() > 3 else 9.5) + spot(i, 4.3, 4.1), 0.55).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(n, "scale", Vector3.ONE * 1.55, 0.55)
 		tw.parallel().tween_property(n, "position:y", 5.0, 0.27).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 		tw.parallel().tween_property(n, "position:y", 1.85, 0.27).set_delay(0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
