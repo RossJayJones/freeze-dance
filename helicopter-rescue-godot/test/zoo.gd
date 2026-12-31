@@ -24,7 +24,7 @@ func _ready():
 	if opt.has("only"):
 		get_viewport().msaa_3d = Viewport.MSAA_4X
 		ids = opt.only.split(",")
-		cam.position = Vector3(8, -4.5, far) / float(opt.get("zoom", "3"))
+		cam.position = Vector3(3.4, -1.05, far / 2.4)
 	var tris := 0
 	for id in ids:
 		var t := Time.get_ticks_msec()

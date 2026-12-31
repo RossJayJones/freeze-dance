@@ -14,6 +14,8 @@ const BILL := "e0782a"
 const LIP := "6b231b"
 
 static func make(id: String) -> Kit:
+	if REDRAWN.has(id):
+		return load("res://scripts/wild.gd").make(id)
 	var k := Kit.new()
 	var fur := ""
 	match id:

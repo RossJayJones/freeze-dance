@@ -34,3 +34,8 @@ static func bezier(t: float, b: Array) -> float:
 			hi = m
 	var u := (lo + hi) / 2
 	return 3 * (1 - u) * (1 - u) * u * b[1] + 3 * (1 - u) * u * u * b[3] + u * u * u
+
+
+## Part of the way from one place to another, k being 0 to 1
+static func mix(a: Transform3D, b: Transform3D, k: float) -> Transform3D:
+	return Transform3D(a.basis.x.lerp(b.basis.x, k), a.basis.y.lerp(b.basis.y, k), a.basis.z.lerp(b.basis.z, k), a.origin.lerp(b.origin, k))

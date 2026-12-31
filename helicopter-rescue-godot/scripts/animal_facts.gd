@@ -10,6 +10,31 @@ const PUPILS := 3
 const WORRY := 4
 const JOY := 5
 const HEAD := 6
+# and more, for those in REDRAWN
+const TAIL := 7
+const EAR_L := 8
+const EAR_R := 9
+const PAW_L := 10
+const HAND := 11
+const HAND_L := 12
+const LEG_L := 13
+const LEG_R := 14
+const NECK := 15
+
+## The animals drawn afresh in wild.gd, and how each moves; animals.gd still has the old ones, so taking one out of here
+## brings its old drawing back. x, y as in the drawing, y down.
+## neck, head: what the neck bends about and the head turns about.  turn: how the head is held, [nod, turn, tilt] in degrees.
+## ears, legs: [left, right].  arms: right then left, [shoulder, tip].  wave: how far up the right one goes, and how far it
+## swings, in degrees.  still: the same for the left one, which only birds move.  lean: how far it tips when it hangs, in
+## degrees.  across: how far apart its hands are on the hook.  drop: how much longer its legs are then.  eye: how high the
+## eyes are, how far the pupils move, and how high the mouth is.  mid: the middle of the face.
+const REDRAWN := {
+	fox = {neck = [0, 4], head = [0, -7], turn = [0, 0, 0], ears = [[-9, -27], [9, -27]], tail = [-12, 38], legs = [[-13, 30], [13, 30]],
+		arms = [[Vector3(7.5, 16, 8), Vector3(7.2, 43, 12)], [Vector3(-7.5, 16, 8), Vector3(-7.2, 43, 12)]], wave = [138, 16], still = [0, 0], lean = 0, across = 5, drop = 1.25, eye = [-19.5, 0.7, -10]},
+	owl = {neck = [0, 8], head = [0, 0], turn = [0, 0, 0], ears = [[-14, -28], [14, -28]], tail = [0, 38], legs = [[-8, 40], [8, 40]],
+		arms = [[Vector3(19, 3, 1), Vector3(24, 36, 1)], [Vector3(-19, 3, 1), Vector3(-24, 36, 1)]], wave = [120, 22], still = [6, 4], lean = 0, across = 2, drop = 1.1, eye = [-12, 1.5, -6]},
+	camel = {neck = [17, 6], head = [18, -16], turn = [0, 6, 0], ears = [[8, -33], [24, -33]], tail = [-28, 8], legs = [[-24, 17], [-15, 17]],
+		arms = [[Vector3(14, 15, 4), Vector3(15, 41.5, 5)], [Vector3(2, 16, 8), Vector3(3, 42.5, 9)]], wave = [122, 13], still = [0, 0], lean = 34, across = 5, drop = 1.0, eye = [-28, 0.8, -18], mid = 16}}
 
 ## name: what it's called.  cry: its sound.  eye: [x, y, rx, ry] of the right eye.  my: the mouth.  neck: what the head
 ## turns round.  paw: the shoulder, and the paw's tip.  hang: where the hook is when it hangs from the line.

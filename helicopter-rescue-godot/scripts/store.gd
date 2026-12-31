@@ -4,7 +4,7 @@ extends RefCounted
 ## made here the first time it's wanted.
 
 const PATH := "res://baked/things.res"
-const FROM := ["kit", "animals", "machines", "scenery", "animal_facts", "machine_facts", "place_facts", "pictures", "sound", "fx"]
+const FROM := ["kit", "skin", "animals", "wild", "machines", "scenery", "animal_facts", "machine_facts", "place_facts", "pictures", "sound", "fx"]
 
 static var things := {}
 static var opened := false

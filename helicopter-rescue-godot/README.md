@@ -207,6 +207,12 @@ come from this repo.
   Chromium and ffmpeg), then `tools/bake.sh`.
 - `tools/art.mjs`: copies the intro's pictures from `shared/funny-monkey/`.
 
+Three animals, the fox cub, the baby owl and the baby camel, are drawn a newer way, to try it
+out. They're in `wild.gd`, each as one smooth skin made by `skin.gd`, and they move more: ears,
+tail, neck, legs, and both arms up on the hook. `REDRAWN` in `animal_facts.gd` lists them with
+how each moves. Take one out of there and run `tools/bake.sh`, and its old drawing in
+`animals.gd` is back.
+
 To add an animal: draw it in `animals.gd`, add it to `WHO` in `animal_facts.gd` and to `THEMES` in
 `game.gd`, add its lines to `letter-sounds/phrases.json`, and run `tools/bake.sh`.
 
@@ -221,5 +227,6 @@ godot --path . res://test/android.tscn -- log             # speech, with a stand
 
 Also `sky` (everything that flies past, bumped and dodged), `voice` (with recordings; make
 beeps to stand in for them with `clips.py`), `look` (pictures of a round), `levels` (frame
-times), `first` (does anything freeze on a first run), and `zoo`, `fleet` and `place` (the
-animals, machines and places on show).
+times), `first` (does anything freeze on a first run), `animals` (every animal
+waiting, on the line and at the shelter, as played and close up), and `zoo`, `fleet` and
+`place` (the animals, machines and places on show).
