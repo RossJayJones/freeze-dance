@@ -170,6 +170,10 @@ The icon and banner are photographs of the game's own models:
 `godot --path . res://android-tv/art.tscn`. The TV cuts icons to a circle, so the
 bulldozer stands inside one.
 
+The Play Store's icon, feature graphic and TV banner, in `store/`, are made the same way:
+`godot --path . --windowed --resolution 1920x1080 res://store/art.tscn`. The screenshots come
+from `test/store.tscn`.
+
 ## How much the picture costs
 
 Three levels, in `scripts/quality.gd`: `full` on a computer, `medium` on the TV, and

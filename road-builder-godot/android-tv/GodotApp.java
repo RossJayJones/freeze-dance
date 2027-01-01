@@ -12,6 +12,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -23,6 +24,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 
 import androidx.activity.EdgeToEdge;
@@ -63,7 +65,22 @@ public class GodotApp extends GodotActivity {
 		setVolumeControlStream(AudioManager.STREAM_MUSIC);      // the volume keys always change the game's sound
 		startVoice();
 		super.onCreate(state);
+		if (!isTv() && Build.VERSION.SDK_INT >= 28) {
+			WindowManager.LayoutParams p = getWindow().getAttributes();
+			p.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+					: WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+			getWindow().setAttributes(p);
+		}
 		if (state == null) showCover();
+	}
+
+	/** On a phone the picture goes right under the camera: otherwise Godot leaves a black strip there. scripts/screen.gd keeps the
+	 *  buttons clear of it. This is the same as Godot's export setting "edge to edge", but the TV is left as it was. */
+	@Override
+	public List<String> getCommandLine() {
+		List<String> all = new ArrayList<>(super.getCommandLine());
+		if (!isTv() && !all.contains("--edge_to_edge")) all.add("--edge_to_edge");
+		return all;
 	}
 
 	@Override

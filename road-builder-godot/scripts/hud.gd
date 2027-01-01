@@ -316,9 +316,9 @@ func fill_garage(gems: int, voices: int):
 		step = minf(214.0, (most + apart) / kinds.size())
 		side = step - apart
 		top = screen.safe.position.y + (most - step * kinds.size() + apart) / 2
-		var wide := clampf((screen.safe.size.x - 196.0 - 490.0) / Looks.ALL.paint.size(), 174.0, 200.0)
+		var wide := clampf((screen.safe.size.x - 212.0 - 490.0) / Looks.ALL.paint.size(), 174.0, 200.0)
 		room = wide * Looks.ALL.paint.size()
-		label = screen.safe.end.x + apart - room - 196.0
+		label = screen.safe.end.x + apart - room - 212.0
 		stand_wide = label - screen.safe.position.x
 		stand = screen.safe.position.x + (label - screen.safe.position.x) / 2
 		head.position = Vector2(stand - 960, 122)
@@ -332,7 +332,7 @@ func fill_garage(gems: int, voices: int):
 		var many: int = voices if k == "voice" else Looks.ALL[k].size()
 		var gap := minf(maxf(side + apart, room / 7) if small else side + apart, room / many)
 		for i in many:
-			var b := _panel(shelf, Rect2(label + 196 + i * gap, y, gap - apart, side))
+			var b := _panel(shelf, Rect2(label + (212 if small else 196) + i * gap, y, gap - apart, side))
 			if k == "voice":
 				image(b, Pictures.icon("voice"), Rect2(8, 8, b.size.x - 16, side - 16)).modulate = VOICES[i % 8]
 				text(b, str(i + 1), 56, Rect2(0, -6, b.size.x, side - 10), CREAM, 13)

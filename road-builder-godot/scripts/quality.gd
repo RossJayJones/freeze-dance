@@ -54,8 +54,9 @@ func _ready():
 		get_tree().process_frame.connect(_begin)
 		RenderingServer.frame_pre_draw.connect(_mark.bind(1))
 		RenderingServer.frame_post_draw.connect(_mark.bind(2))
-		print("%s start %s %s, %s, %s, window %s" % [TAG, OS.get_model_name(), Engine.get_architecture_name(), RenderingServer.get_video_adapter_name(),
-			RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size()])
+		print("%s start %s %s, %s, %s, window %s, safe %s, %d MB" % [TAG, OS.get_model_name(), Engine.get_architecture_name(), RenderingServer.get_video_adapter_name(),
+			RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size(),
+			DisplayServer.get_display_safe_area(), OS.get_memory_info().get("physical", 0) / 1048576])
 	level = opt.get("level", "full" if app == null or strong() else "medium")
 	steps = game.screen.hand and not opt.has("level")
 	tweak = opt.get("tweak", "")

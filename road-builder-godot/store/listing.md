@@ -102,9 +102,19 @@ A privacy policy is needed even so. It can say just this.
 
 Does the app use an advertising ID? **No.**
 
-## Pictures still to make
+## Pictures
 
-- Icon, 512 × 512, a 32-bit PNG. It should be drawn at that size: the one in the app is 432.
-- Feature graphic, 1024 × 500, without transparency.
-- TV banner, 1280 × 720, without transparency.
-- Screenshots: phone, tablet and TV ones are ready. They aren't kept in this repo.
+Made by `store/art.tscn` from the game's own models, to Google's sizes as of January 2027:
+
+- `icon-512.png`: the app's icon, 512 × 512, a 32-bit PNG. Google rounds the corners and adds
+  the shadow itself.
+- `feature-1024x500.png`: the feature graphic, 24-bit, without transparency.
+- `tv-banner-1280x720.png`: the TV banner, 24-bit, without transparency. It matches the app's own.
+
+Alt text for the feature graphic (140 characters at most):
+"A cheerful builder drives a yellow bulldozer, laying a winding road past a pond to a little house."
+
+Screenshots for phones, tablets and TV are ready, and aren't kept in this repo.
+`test/store.tscn` takes them again.
+
+Nothing is left to draw.

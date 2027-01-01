@@ -386,8 +386,8 @@ func _stand():
 	if not screen.small:
 		return
 	var p := stage.show_place
-	var far := maxf(1.0, 540.0 / hud.stand_wide)
-	stage.see(Stage.eye(p + Vector3(1.14, 0.60, 0.0) + Vector3(0, 1.18, 5.0) * far, p + Vector3(1.14, 0.60, 0.0)), 34.0)
+	var far := maxf(1.14, 615.0 / hud.stand_wide)
+	stage.see(Stage.eye(p + Vector3(1.14, 0.63, 0.0) + Vector3(0, 1.18, 5.0) * far, p + Vector3(1.14, 0.63, 0.0)), 34.0)
 	var it := p + Vector3(0, 0.6, 0)
 	var x: float = stage.cam.unproject_position(it).x
 	var a := stage.cam.project_position(Vector2(x, screen.size.y / 2), 5.0 * far)

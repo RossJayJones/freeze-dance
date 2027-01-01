@@ -33,6 +33,26 @@ func _save(im: Image, name_: String, size: Vector2i):
 # ---------------------------------------------------------------- the icon
 
 func _icon():
+	var im := await _photo()
+	# into the middle of the circle: what's furthest out, all round, should be as far from the edge as can be
+	var used := im.get_used_rect()
+	print("      it covers %s of %d" % [used, BIG])
+	var front := _centred(im, used, 0.605)
+	var back := _plain()
+	_save(front, "icon_front", Vector2i(432, 432))
+	_save(back, "icon_back", Vector2i(432, 432))
+	# the old kind of icon, for launchers that don't cut it: just the circle's middle
+	_save(_middle(front, back), "icon", Vector2i(192, 192))
+
+
+func _middle(front: Image, back: Image) -> Image:
+	var whole := back.duplicate()
+	whole.blend_rect(front, Rect2i(0, 0, BIG, BIG), Vector2i.ZERO)
+	return whole.get_region(Rect2i(BIG / 6, BIG / 6, BIG * 2 / 3, BIG * 2 / 3))
+
+
+## The bulldozer by itself, cut out
+func _photo() -> Image:
 	RenderingServer.global_shader_parameter_set("ink_px", 4.6)
 	var vp := SubViewport.new()
 	vp.size = Vector2i(BIG, BIG)
@@ -53,6 +73,7 @@ func _icon():
 	d.yaw = -0.80
 	d.look_at_us = 1.0
 	d.wave = 9.0
+	d.blink = 60.0                       # not caught with its eyes shut
 	await wait(0.6)
 	d.set_process(false)
 	var mid := Vector3(0.05, 0.47, 0.0)
@@ -62,20 +83,9 @@ func _icon():
 	var im := vp.get_texture().get_image()
 	im.convert(Image.FORMAT_RGBA8)
 	im.fix_alpha_edges()
-	# into the middle of the circle: what's furthest out, all round, should be as far from the edge as can be
-	var used := im.get_used_rect()
-	print("      it covers %s of %d" % [used, BIG])
-	var front := _centred(im, used, 0.605)
-	var back := _plain()
-	_save(front, "icon_front", Vector2i(432, 432))
-	_save(back, "icon_back", Vector2i(432, 432))
-	# the old kind of icon, for launchers that don't cut it: just the circle's middle
-	var whole := back.duplicate()
-	whole.blend_rect(front, Rect2i(0, 0, BIG, BIG), Vector2i.ZERO)
-	var part: Image = whole.get_region(Rect2i(BIG / 6, BIG / 6, BIG * 2 / 3, BIG * 2 / 3))
-	_save(part, "icon", Vector2i(192, 192))
 	vp.queue_free()
 	RenderingServer.global_shader_parameter_set("ink_px", 1.5)
+	return im
 
 
 ## Cut out, with the circle round everything that's drawn in the middle of the picture, and so much of its width
@@ -128,6 +138,29 @@ func _plain() -> Image:
 # ---------------------------------------------------------------- the banner
 
 func _banner():
+	await _scene()
+	var im := await _shot(Rect2(0, 6, 1920, 290), 236)
+	for w in [320, 480, 640]:
+		_save(im, "banner_%d" % w, Vector2i(w, w * 9 / 16))
+	if opt.has("out"):
+		im.save_png(at + "banner_full.png")
+
+
+## The window as it is, with the game's name over it
+func _shot(where: Rect2, tall: int) -> Image:
+	var over := Control.new()
+	game.hud.add_child(over)
+	game.hud.text(over, TITLE, tall, where, Color("fbf0d6"), 62)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	im.convert(Image.FORMAT_RGB8)
+	over.queue_free()
+	return im
+
+
+## The bulldozer at the end of the road it has laid, throwing up earth. In a wide picture the house is further along, clear of the name.
+func _scene(wide := false):
 	game.home(false)
 	game.later.clear()
 	game.hud.root.hide()
@@ -136,12 +169,12 @@ func _banner():
 	b.g.resize(b.cols * b.rows)
 	var id := func(x, y): return b.id(Vector2i(x, y))
 	b.start = id.call(10, 4)
-	b.goal = id.call(8, 0)
+	b.goal = id.call(10 if wide else 8, 0)
 	b.side = "t"
-	for q in [[3, 3, 1], [4, 1, 1], [9, 2, 2], [10, 2, 2], [10, 0, 1]]:
+	for q in [[3, 3, 1], [4, 1, 1], [9, 2, 2], [10, 2, 2], [8 if wide else 10, 0, 1]]:
 		b.g[id.call(q[0], q[1])] = q[2]
 	st.lay_out(b, b.g, 21)
-	var way := [[10, 4], [9, 4], [8, 4], [7, 4], [6, 4], [6, 3], [6, 2], [7, 2], [7, 1], [7, 0], [8, 0]]
+	var way := [[10, 4], [9, 4], [8, 4], [7, 4], [6, 4], [6, 3], [6, 2], [7, 2], [7, 1]] + ([[8, 1], [9, 1], [10, 1], [10, 0]] if wide else [[7, 0], [8, 0]])
 	for i in way.size() - 1:
 		st.lay(id.call(way[i][0], way[i][1]), id.call(way[i + 1][0], way[i + 1][1]))
 	for i in st.road:
@@ -156,25 +189,15 @@ func _banner():
 	d.yaw = 0.0
 	d.look_at_us = 0.55
 	d.wave = 9.0
+	d.blink = 60.0                       # not caught with its eyes shut
 	d.posing = true
 	await wait(0.6)
 	d.set_process(false)
 	var p: Vector3 = d.at
+	seed(5)                              # the same earth every time
 	for i in 26:
 		var one: Array = [p + Vector3(0.62, 0.16, randf_range(-0.40, 0.40)), Vector3(randf_range(0.5, 1.6), randf_range(1.0, 2.6), randf_range(-0.7, 1.4))]
 		game.fx.clods(one[0], Vector3(1, 0, 0), 1)
 	await wait(0.16)
 	st.see(Stage.eye(p + Vector3(2.12, 1.40, 2.22), p + Vector3(-0.02, 0.60, 0.0)), 34.0)
 	st.env.environment.background_color = Color("8fc2bb")
-	var over := Control.new()
-	game.hud.add_child(over)
-	game.hud.text(over, TITLE, 236, Rect2(0, 6, 1920, 290), Color("fbf0d6"), 62)
-	var im: Image
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	im = get_viewport().get_texture().get_image()
-	im.convert(Image.FORMAT_RGB8)
-	for w in [320, 480, 640]:
-		_save(im, "banner_%d" % w, Vector2i(w, w * 9 / 16))
-	if opt.has("out"):
-		im.save_png(at + "banner_full.png")
