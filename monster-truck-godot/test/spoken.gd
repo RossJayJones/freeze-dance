@@ -36,9 +36,9 @@ func _ready():
 	await wait(1.5)
 	await tap(KEY_ENTER)
 	await wait(3.6)
-	for r in 3:
+	for r in game.hud.shelf.items.size():
 		for c in game.hud.shelf.items[r].size():
-			game.save.coins = 50
+			game.save.coins = 999
 			game.look_at_item(r, c)
 			await wait(1.7)
 			if c == 1:
@@ -55,5 +55,13 @@ func _ready():
 	await wait(1.0)
 	check(ear.clashes.is_empty(), "never two things at once: %s" % [ear.clashes])
 	check(ear.cut.is_empty(), "no line cut short: %s" % [ear.cut])
-	check(ear.log_.all(func(e): return e[1] != "text"), "nothing left to the machine's voice")
+	# a new thing's name is said by the machine until somebody has recorded it
+	var waiting := []
+	for part in game.Looks.SHOP:
+		for it in part[1]:
+			if ear.parts(it[1] + "!").is_empty():
+				waiting.append(it[1])
+	print("      not recorded yet: %s" % [waiting])
+	var rest: Array = ear.log_.filter(func(e): return e[1] == "text" and not waiting.any(func(w): return e[2].begins_with(w)))
+	check(rest.is_empty(), "nothing else left to the machine's voice: %s" % [rest])
 	await finish()

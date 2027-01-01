@@ -36,7 +36,7 @@ func _ready():
 	var pm := ShaderMaterial.new()
 	pm.shader = load("res://shaders/puff.gdshader")
 	pm.set_shader_parameter("lump", _lump())
-	_pool("puff", q, pm, 80, true)
+	_pool("puff", q, pm, 130, true)
 	var flat := ShaderMaterial.new()
 	flat.shader = load("res://shaders/flat.gdshader")
 	var k := Kit.new()
@@ -52,6 +52,16 @@ func _ready():
 	k.paint("ffffff")
 	k.decal([Vector2(0.15, 1.0), Vector2(-0.65, -0.12), Vector2(-0.10, -0.08), Vector2(-0.32, -1.0), Vector2(0.65, 0.22), Vector2(0.12, 0.20), Vector2(0.45, 1.0)], Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3.BACK)
 	_pool("bolt", k.mesh(), flat, 10)
+	k = Kit.new()
+	k.paint("ffffff")
+	for i in 18:         # a soap bubble: a thin ring, and a glint
+		var a0 := TAU * i / 18
+		var a1 := TAU * (i + 1) / 18
+		var d0 := Vector2(cos(a0), sin(a0))
+		var d1 := Vector2(cos(a1), sin(a1))
+		k.decal([d0 * 0.76, d0, d1, d1 * 0.76], Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3.BACK)
+	k.decal([Vector2(-0.58, 0.20), Vector2(-0.20, 0.58), Vector2(-0.12, 0.42), Vector2(-0.42, 0.12)], Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3.BACK)
+	_pool("bubble", k.mesh(), flat, 40)
 	k = Kit.new()
 	k.paint("ffffff", 0.4, 0.2)
 	k.taper(Vector3(-0.5, -0.14, -0.3), Vector3(0.5, 0.14, 0.3), Vector3(-0.3, -0.14, -0.35), Vector3(0.42, 0.14, 0.2), 0.04)
@@ -105,6 +115,25 @@ func lick(at: Vector3, vel: Vector3, zap: bool):
 			var b := _add("puff", at, vel, 0.34, c[1], c[1] * 0.35, Color(c[0]))
 			b.col.a = 1.0
 			b.drag = 1.5
+
+
+## What the garage's trails leave behind the truck
+func bubble(at: Vector3, vel: Vector3):
+	var big := randf_range(0.45, 0.95)
+	var b := _add("bubble", at, vel + Vector3(randf_range(-1.2, 1.2), randf_range(1.2, 2.6), randf_range(-1.2, 1.2)), randf_range(1.2, 2.0), big * 0.5, big, [Color("d9f6ff"), Color("a8e4ff"), Color("ffd2f0"), Color("ffffff")][randi() % 4])
+	b.drag = 1.4
+
+
+func twinkle(at: Vector3, vel: Vector3):
+	var b := _add("star", at, vel + Vector3(randf_range(-1.4, 1.4), randf_range(0.8, 2.6), randf_range(-1.4, 1.4)), randf_range(0.8, 1.3), randf_range(0.7, 1.15), 0.0, [Color("ffd83a"), Color("fff6c8"), Color("ff9ad0"), Color("8fe4ff")][randi() % 4])
+	b.drag = 1.8
+	b.spin.z = randf_range(-3, 3)
+
+
+func smoke(at: Vector3, vel: Vector3, hue: float):
+	var b := _add("puff", at, vel + Vector3(randf_range(-0.4, 0.4), randf_range(0.4, 1.0), randf_range(-0.4, 0.4)), randf_range(1.2, 1.6), 0.6, 1.6, Color.from_hsv(fposmod(hue, 1.0), 0.72, 1.0))
+	b.col.a = 0.95
+	b.drag = 2.2
 
 
 func clear():
@@ -216,7 +245,7 @@ func _process(dt: float):
 			var bs: Basis
 			match id:
 				"puff": bs = Basis.IDENTITY.scaled(Vector3.ONE * s)
-				"star", "bolt": bs = (cam.global_basis * Basis(Vector3.BACK, b.rot.z)).scaled(Vector3.ONE * maxf(s, 0.001))
+				"star", "bolt", "bubble": bs = (cam.global_basis * Basis(Vector3.BACK, b.rot.z)).scaled(Vector3.ONE * maxf(s, 0.001))
 				_: bs = Basis.from_euler(b.rot).scaled(Vector3.ONE * s)
 			p.mm.set_instance_transform(i, Transform3D(bs, b.p))
 			p.mm.set_instance_color(i, b.col)

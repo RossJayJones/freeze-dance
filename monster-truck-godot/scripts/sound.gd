@@ -162,6 +162,11 @@ func _make() -> Dictionary:
 		for f in [233.0, 294.0, 117.0]:
 			_tone(b, h[0], h[1], f, f * 1.01, 2, 0.24, 0.012, 0.0, 6.0, 0.35)
 	_done("horn", b)
+	b = _buf(1.25)           # the siren: nee-naw, nee-naw
+	for i in 4:
+		for f in ([740.0, 1110.0] if i % 2 == 0 else [555.0, 832.0]):
+			_tone(b, i * 0.28, 0.42, f, f, 3, 0.20, 0.012, 0.0, 6.0, 0.30)
+	_done("siren", b)
 	b = _buf(1.0)
 	_tone(b, 0, 0.4, 96, 34, 0, 1.0)
 	_noise(b, 0, 0.6, 0.9, 3200, 260)

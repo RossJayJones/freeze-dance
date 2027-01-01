@@ -78,7 +78,7 @@ func _next():
 		_stand(all[i], i == 0, spots[i], i * 0.14)
 	if game.quality:
 		game.quality.dress()
-	game.sound.play("horn", -6)
+	game.horn(-6)
 
 
 ## One thing drops in from above

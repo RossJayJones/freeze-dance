@@ -1,10 +1,13 @@
 extends "res://test/kit.gd"
 ## Test only: frame times standing still, then with everything happening at once: the wall, a celebration, confetti and
-## fireworks. Run it with nothing else going on.  -- level=medium
+## fireworks. Run it with nothing else going on.  -- level=medium [dressed]   (dressed: in all the heaviest things from the garage)
 
 
 func _ready():
 	await open({show = {words = ["mud", "hat", "box"], n = 0.0, left = []}})
+	if opt.has("dressed"):
+		game.save.look = {pattern = "dragon", paint = "gold", rims = "spikes", top = "crown", trail = "rainbow"}
+		game.home()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	game.start_word(1, 0)

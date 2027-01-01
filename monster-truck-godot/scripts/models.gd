@@ -3,6 +3,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/kit.gd")
 const Store := preload("res://scripts/store.gd")
+const Extras := preload("res://scripts/extras.gd")
 
 const INK := Color("2b1d16")
 const CREAM := Color("fbf0d6")
@@ -39,7 +40,8 @@ static func star(r: float, inner := 0.45, points := 5) -> Array:
 
 # ---------------------------------------------------------------- what the game asks for
 
-const PATTERNS := ["plain", "flames", "lightning", "stripes", "stars"]
+const PATTERNS := ["plain", "flames", "lightning", "stripes", "stars", "blocks", "shark", "dragon"]
+const WHEELS := ["wheel", "wheel_spikes", "wheel_glow"]
 const BIG := Vector3(3.5, 2.6, 3.0)      # the finishing jump's ramps: half the length, half the width, the height
 const RAMP := [2.08, 2.12, 1.0, 1.0, 1.32]   # the arena's: half the base, half the top, and the height
 
@@ -48,6 +50,10 @@ const RAMP := [2.08, 2.12, 1.0, 1.0, 1.32]   # the arena's: half the base, half 
 static func all(words: Array) -> Dictionary:
 	var d := {wheel = _wheel, shock = _shock, axle = _axle, pennant = _pennant, ramp = _ramp.bindv(RAMP), big_ramp = _big_ramp.bind(BIG.x, BIG.y, BIG.z),
 		stadium = _stadium, sky = _sky, arrow = _arrow, room = _room, turntable = _turntable, cup = _cup, plinth = _plinth}
+	d.wheel_spikes = _wheel.bind("spikes")
+	d.wheel_glow = _wheel.bind("glow")
+	for id in Extras.all():
+		d[id] = Extras.make.bind(id)
 	for p in PATTERNS:
 		d["truck_" + p] = _truck_body.bind(p)
 	for i in 5:
@@ -172,23 +178,14 @@ static func _truck_body(pattern: String) -> Kit:
 			k.tube(a, a + Vector3(-0.10, 0.10, s * 0.24), 0.045, 7)
 			k.tube(a + Vector3(-0.10, 0.10, s * 0.24), a + Vector3(-0.30, 0.38, s * 0.32), 0.048, 7, 0.06)
 	# grille, lamps and bumper
-	k.paint("1d1718", 0.4)
-	k.box(Vector3(2.12, 1.40, -0.56), Vector3(2.215, 1.74, 0.56), 0.02)
+	var face: bool = not pattern in Extras.CREATURES       # they have jaws there instead
+	if face:
+		_grille(k)
 	k.paint(STEEL, 1.0, 0.7)
-	for i in 7:
-		k.box(Vector3(2.17, 1.42, -0.42 + i * 0.14 - 0.022), Vector3(2.24, 1.72, -0.42 + i * 0.14 + 0.022), 0.01)
-	k.tube(Vector3(2.32, 1.22, -0.80), Vector3(2.32, 1.22, 0.80), 0.085, 10)
-	k.tube(Vector3(2.30, 1.52, -0.36), Vector3(2.30, 1.52, 0.36), 0.05)
 	for s in [-1.0, 1.0]:
-		k.tube(Vector3(2.32, 1.22, s * 0.36), Vector3(2.30, 1.54, s * 0.36), 0.05)
-		k.tube(Vector3(1.85, 1.10, s * 0.46), Vector3(2.32, 1.22, s * 0.46), 0.05)
 		k.tube(Vector3(-2.10, 1.24, s * 0.50), Vector3(-2.34, 1.24, s * 0.50), 0.05)
 	k.tube(Vector3(-2.34, 1.24, -0.72), Vector3(-2.34, 1.24, 0.72), 0.075, 10)
 	for s in [-1.0, 1.0]:
-		k.paint(STEEL, 1.0, 0.7)
-		k.lathe([Vector2(0, 0), Vector2(0.15, 0), Vector2(0.15, 0.05), Vector2(0.115, 0.05)], 14, Transform3D(Basis(Z, -PI / 2), Vector3(2.17, 1.58, s * 0.68)))
-		k.paint("fff3c4", 0.9, 0.0, 1.0)
-		k.lathe([Vector2(0.115, 0.03), Vector2(0.06, 0.07), Vector2(0, 0.08)], 14, Transform3D(Basis(Z, -PI / 2), Vector3(2.17, 1.58, s * 0.68)))
 		k.paint("e02818", 0.8, 0.0, 0.6)
 		k.box(Vector3(-2.215, 1.52, s * 0.66 - 0.10), Vector3(-2.14, 1.74, s * 0.66 + 0.10), 0.02)
 	# light bar on the roof
@@ -201,7 +198,26 @@ static func _truck_body(pattern: String) -> Kit:
 		k.paint("ffe9a0", 0.9, 0.0, 1.0)
 		k.lathe([Vector2(0.092, 0.12), Vector2(0, 0.15)], 10, at)
 	_paintwork(k, pattern)
+	Extras.bodywork(k, pattern)
 	return k
+
+
+static func _grille(k):
+	k.paint("1d1718", 0.4)
+	k.box(Vector3(2.12, 1.40, -0.56), Vector3(2.215, 1.74, 0.56), 0.02)
+	k.paint(STEEL, 1.0, 0.7)
+	for i in 7:
+		k.box(Vector3(2.17, 1.42, -0.42 + i * 0.14 - 0.022), Vector3(2.24, 1.72, -0.42 + i * 0.14 + 0.022), 0.01)
+	k.tube(Vector3(2.32, 1.22, -0.80), Vector3(2.32, 1.22, 0.80), 0.085, 10)
+	k.tube(Vector3(2.30, 1.52, -0.36), Vector3(2.30, 1.52, 0.36), 0.05)
+	for s in [-1.0, 1.0]:
+		k.tube(Vector3(2.32, 1.22, s * 0.36), Vector3(2.30, 1.54, s * 0.36), 0.05)
+		k.tube(Vector3(1.85, 1.10, s * 0.46), Vector3(2.32, 1.22, s * 0.46), 0.05)
+	for s in [-1.0, 1.0]:
+		k.paint(STEEL, 1.0, 0.7)
+		k.lathe([Vector2(0, 0), Vector2(0.15, 0), Vector2(0.15, 0.05), Vector2(0.115, 0.05)], 14, Transform3D(Basis(Z, -PI / 2), Vector3(2.17, 1.58, s * 0.68)))
+		k.paint("fff3c4", 0.9, 0.0, 1.0)
+		k.lathe([Vector2(0.115, 0.03), Vector2(0.06, 0.07), Vector2(0, 0.08)], 14, Transform3D(Basis(Z, -PI / 2), Vector3(2.17, 1.58, s * 0.68)))
 
 
 ## A square bar between two points, for the cab's pillars
@@ -243,6 +259,32 @@ static func _paintwork(k, pattern: String):
 			side = [[at.call(-0.02, 1.54, 0.31), 3, 0.004], [at.call(-2.0, 1.60, 0.15), 3, 0.004], [at.call(2.0, 1.60, 0.12), 3, 0.004], [at.call(-0.40, 1.80, 0.09), 3, 0.004], [at.call(0.40, 1.80, 0.09), 3, 0.004]]
 			var lying := func(x: float, y: float, r: float) -> Array: return star(r).map(func(p): return Vector2(p.y + x, p.x + y))
 			hood = [[lying.call(1.72, 0.61, 0.17), 3, 0.0], [lying.call(1.05, 0.59, 0.13), 3, 0.0]]
+		"blocks":
+			# the wall's own blocks, fitted to the panels
+			var panel := [Vector2(-2.10, 1.34), Vector2(-1.94, 1.36)] + arc(-WHEELBASE, 1.0, 0.81, 153, 27, 8) + [Vector2(-0.46, 1.24), Vector2(0.46, 1.24)] + arc(WHEELBASE, 1.0, 0.81, 153, 27, 8) + [Vector2(1.96, 1.34), Vector2(2.10, 1.40), Vector2(2.10, 1.76), Vector2(1.60, 1.845), Vector2(0.72, 1.92), Vector2(-2.10, 1.89)]
+			for i in 8:
+				for j in 3:
+					var x := -2.12 + i * 0.53
+					var y := 1.22 + j * 0.235
+					for bit in Geometry2D.intersect_polygons(PackedVector2Array([Vector2(x, y), Vector2(x + 0.53, y), Vector2(x + 0.53, y + 0.235), Vector2(x, y + 0.235)]), PackedVector2Array(panel)):
+						if absf(_area(bit)) > 0.002:
+							side.append([Array(bit), 3 + (i + j) % 2, 0.004])
+			for i in 4:
+				var x := 0.76 + i * 0.32
+				hood.append([[Vector2(x, 0.46), Vector2(x + 0.32, 0.46), Vector2(x + 0.32, 0.77), Vector2(x, 0.77)], 3 + i % 2, 0.0])
+		"shark":
+			side = [[[Vector2(-0.46, 1.25), Vector2(0.46, 1.25), Vector2(0.38, 1.47), Vector2(0.12, 1.42), Vector2(-0.12, 1.47), Vector2(-0.38, 1.44)], 3, 0.004]]
+			for i in 3:
+				var x := -0.22 + i * 0.20
+				side.append([[Vector2(x, 1.56), Vector2(x + 0.06, 1.56), Vector2(x - 0.01, 1.72), Vector2(x + 0.06, 1.87), Vector2(x, 1.87), Vector2(x - 0.07, 1.72)], 2, 0.006])
+		"dragon":
+			for i in 3:
+				side.append([[Vector2(-0.46, 1.25 + i * 0.10), Vector2(0.46, 1.25 + i * 0.10), Vector2(0.43, 1.32 + i * 0.10), Vector2(-0.43, 1.32 + i * 0.10)], 3, 0.004])
+			for p in [Vector2(-0.30, 1.70), Vector2(0.0, 1.70), Vector2(0.30, 1.70), Vector2(-0.15, 1.82), Vector2(0.15, 1.82), Vector2(-2.0, 1.70), Vector2(-2.0, 1.52)]:
+				side.append([[p + Vector2(-0.10, 0), p + Vector2(0, -0.065), p + Vector2(0.10, 0), p + Vector2(0, 0.065)], 4, 0.004])
+			for i in 3:
+				var x := 0.86 + i * 0.26
+				hood.append([[Vector2(x, 0.62), Vector2(x + 0.10, 0.54), Vector2(x + 0.20, 0.62), Vector2(x + 0.10, 0.70)], 4, 0.0])
 		_:
 			# a cream flash along the side, with a mustard line under it
 			side = [[[Vector2(2.09, 1.72), Vector2(2.06, 1.79), Vector2(1.5, 1.84), Vector2(0.55, 1.80), Vector2(-0.55, 1.70), Vector2(-2.14, 1.86), Vector2(-2.14, 1.74), Vector2(-1.7, 1.70), Vector2(-0.55, 1.52), Vector2(0.55, 1.62), Vector2(0.75, 1.72)], 3, 0.004],
@@ -264,7 +306,12 @@ static func _paintwork(k, pattern: String):
 		k.tint(3, 0.7, 0.0, 0.08)
 		for s in [-1.0, 1.0]:
 			k.decal([Vector2(0.09, 0.10 * s), Vector2(0.09, 0.34 * s), Vector2(-0.46, 0.34 * s), Vector2(-0.46, 0.10 * s)], Vector3(0, 2.606, 0), X, Z, Y)
-	else:
+	elif pattern == "blocks":
+		for i in 9:
+			k.tint(3 + i % 2, 0.5)
+			var o := Vector2(-0.47 + (i % 3) * 0.185, -0.54 + (i / 3) * 0.36)
+			k.decal([o, o + Vector2(0.185, 0), o + Vector2(0.185, 0.36), o + Vector2(0, 0.36)], Vector3(0, 2.606, 0), X, Z, Y)
+	elif not pattern in Extras.CREATURES:
 		if pattern == "stars":
 			k.tint(3, 0.8, 0.0, 0.1)
 		else:
@@ -273,7 +320,7 @@ static func _paintwork(k, pattern: String):
 
 
 
-static func _wheel() -> Kit:
+static func _wheel(kind := "") -> Kit:
 	var k := Kit.new()
 	var r := WHEEL_R
 	var turn := Transform3D(Basis(X, PI / 2), Vector3.ZERO)   # the lathe's axis becomes z
@@ -281,8 +328,10 @@ static func _wheel() -> Kit:
 	k.lathe([Vector2(0.40, -0.27), Vector2(0.52, -0.33), Vector2(0.64, -0.32), Vector2(0.70, -0.24), Vector2(0.715, 0.0), Vector2(0.70, 0.24), Vector2(0.64, 0.32), Vector2(0.52, 0.33), Vector2(0.40, 0.27)], 22, turn, 0.6)
 	# tread: two rows of big chevron lugs that wrap over the shoulder
 	k.paint("423a39", 0.1)
+	if kind == "glow":
+		k.paint("8dff3c", 0.3, 0.0, 0.75)
 	k.ink = false
-	var N := 16
+	var N := 16 if kind != "spikes" else 0
 	for i in N:
 		for s in [-1.0, 1.0]:
 			var a: float = TAU * (i + (0.5 if s > 0 else 0.0)) / N
@@ -299,6 +348,19 @@ static func _wheel() -> Kit:
 			k.hexa(P, 0.018)
 	k.xf = Transform3D.IDENTITY
 	k.ink = true
+	if kind == "spikes":
+		# on the tread, and big ones on the outside, which is +z: truck.gd turns the left wheels round
+		k.paint("e2e6e8", 1.0, 0.5)
+		for i in 13:
+			var a := TAU * i / 13.0
+			var out := Vector3(cos(a), sin(a), 0)
+			for s in [-1.0, 1.0]:
+				var o := out if s > 0 else out.rotated(Z, PI / 13.0)
+				k.tube(o * 0.69 + Z * s * 0.17, o * 0.88 + Z * s * 0.20, 0.085, 6, 0.008)
+		for i in 7:
+			var a := TAU * i / 7.0
+			k.tube(Vector3(cos(a) * 0.53, sin(a) * 0.53, 0.30), Vector3(cos(a) * 0.60, sin(a) * 0.60, 0.62), 0.10, 7, 0.008)
+		k.tube(Vector3(0, 0, 0.20), Vector3(0, 0, 0.74), 0.17, 9, 0.008)
 	# rim: a deep dish with six spokes and a hub, the same both sides
 	for s in [-1.0, 1.0]:
 		var f := Transform3D(Basis(X, s * PI / 2), Vector3.ZERO)

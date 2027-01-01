@@ -14,6 +14,7 @@ const Hud := preload("res://scripts/hud.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Save := preload("res://scripts/save.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Extras := preload("res://scripts/extras.gd")
 const Stunts := preload("res://scripts/stunts.gd")
 const Sand := preload("res://scripts/sand.gd")
 const Wall := preload("res://scripts/wall.gd")
@@ -96,8 +97,10 @@ var row := 0                           # the garage: which row, which thing
 var col := 0
 var came_from := "title"
 var turn := 0.0                        # the turntable
+var tall := 0.0                        # 1 when there's something high on the truck, and the garage's camera stands back
 var close := 0.0                       # 0 the whole truck, 1 down by the wheels
 var lick_t := 0.0
+var trail_t := 0.0
 
 var truck: Node3D
 var ground: MeshInstance3D
@@ -229,6 +232,18 @@ func warm():
 			shelf_ += 1
 	hud.sentence.write(Stunts.Jobs.JOBS[0][0], 1, 2)
 	hud.sentence.visible = true
+	# everything the garage sells, as it's worn
+	var rack := []
+	for p in Models.PATTERNS.slice(1):
+		rack.append(Models.truck_body(p, truck.paint))
+	for id in Models.WHEELS + ["wing_l", "wing_r"]:
+		rack.append(Models.made(id, truck.paint))
+	for h in Extras.HATS:
+		rack.append(Models.made("hat_" + h))
+	for i in rack.size():
+		rack[i].position = Vector3(-8.0 + (i % 5) * 4.0, 0, -2.0 - (i / 5) * 3.0)
+		rack[i].add_to_group("warm")
+		workshop.add_child(rack[i])
 	# out in their own places they'd be beside the picture: the camera shows the title's view meanwhile
 	sand.position = Vector3(0, 0, 2)
 	wall.position = Vector3(3, 0, -3)
@@ -242,6 +257,9 @@ func warm():
 		fx.clods(low, Vector3.ZERO)
 		fx.lick(low, Vector3.ZERO, true)
 		fx.splash(low, 3, 1.0)
+		fx.bubble(low, Vector3.ZERO)
+		fx.twinkle(low, Vector3.ZERO)
+		fx.smoke(low, Vector3.ZERO, 0.3)
 		for i in 2:
 			await RenderingServer.frame_post_draw
 	hud.warm(false)
@@ -538,7 +556,7 @@ func start_word(which := -1, what_order := -1):
 	hud.create_tween().tween_property(hud.board, "position:y", 18.0, 0.7).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	show_pads()
 	swoop(1.5)
-	sound.play("horn", -6)
+	horn(-6)
 	roar(2.0)
 	last_in = clock
 	nag_at = clock
@@ -707,14 +725,16 @@ func buy():
 	save.write()
 	hud.shelf.draw(row, col)
 	sound.play("good", -5)
-	sound.play("wrench" if part == "rims" else "spray", -6)
+	sound.play("wrench" if part in ["rims", "top"] else "spray", -6)
+	if it[0] == "siren" or it[0] == "dragon":
+		horn(-9)
 	# it hops on its springs in a ring of stars and dust
 	truck.kick(4.6)
 	truck.pitch[1] += 1.0
 	fx.ring(Vector3(0, 0.35, 0), 14, 3.4, 0.9, 2.6)
 	fx.stars(Vector3(0, 2.0, 1.6), 16, 9.0, 0.3)
 	if own:
-		speech.say("%s! Looking good!" % it[1] if on else "%s on!" % it[1])
+		speech.say("%s! Looking good!" % it[1] if on else ("%s!" if it[0] == "none" else "%s on!") % it[1])
 	else:
 		speech.say("You got %s!" % it[1].to_lower())
 
@@ -759,8 +779,8 @@ func shot() -> Array:
 			var r := lerpf(12.0, 15.6, k)
 			return [Vector3(sin(a) * r, 3.0, -7.0 + cos(a) * r), Vector3(0, lerpf(2.3, 0.0, k), -7), 40.0]
 		"garage":
-			var from := Vector3(0.7, 3.9, 12.2).lerp(Vector3(1.4, 2.2, 10.4), close)
-			return [from, Vector3(0.5, 0.72, 0).lerp(Vector3(0.6, 0.72, 0), close), 38.0]
+			var from := Vector3(0.7, 3.9, 12.2).lerp(Vector3(0.8, 4.6, 15.0), tall).lerp(Vector3(1.4, 2.2, 10.4), close)
+			return [from, Vector3(0.5, lerpf(0.72, 1.24, tall), 0).lerp(Vector3(0.6, 0.72, 0), close), 38.0]
 	return [Vector3(0, 52.2, 47.6), Vector3(0, 0, -2.05), 29.0]
 
 
@@ -943,7 +963,9 @@ func _pointer(e: InputEventMouse):
 	elif scene == "garage":
 		if what:
 			var rc := what.split(" ")
-			if int(rc[1]) == row and int(rc[2]) == col:
+			if rc[0] == "more":
+				arrow_key(Vector2(0, int(rc[1])))
+			elif int(rc[1]) == row and int(rc[2]) == col:
 				buy()
 			else:
 				look_at_item(int(rc[1]), int(rc[2]))
@@ -1001,7 +1023,7 @@ func arrow_key(d: Vector2):
 				var c := col + int(d.x)
 				if c >= 0 and c < Looks.SHOP[row][1].size():
 					look_at_item(row, c)
-			elif row + int(d.y) in [0, 1, 2]:
+			elif row + int(d.y) >= 0 and row + int(d.y) < Looks.SHOP.size():
 				look_at_item(row + int(d.y), worn(row + int(d.y)))
 		"play":
 			target = {}
@@ -1034,7 +1056,7 @@ func honk():
 	if busy:
 		return
 	last_in = clock
-	sound.play("horn", -4)
+	horn(-4)
 	truck.kick(1.6)
 	roar(0.6, 0.6)
 	honk_id += 1
@@ -1389,7 +1411,7 @@ func _dirt(dt: float, speed: float):
 	dust_t += dt * (speed / 230.0 + sliding * 4.0)
 	if speed > 150 and dust_t > 0.10:
 		dust_t = 0.0
-		for s in [-1.0, 1.0]:
+		for s in ([-1.0, 1.0] if truck.look.trail != "rainbow" else []):     # the smoke takes the dust's place
 			var p: Vector2 = c - f * 1.9 + r * s * 1.3
 			fx.dust(Vector3(p.x, height_at(p.x, p.y), p.y), Vector3(-f.x, 0.1, -f.y) * speed * 0.004, 0.55 + speed / 1100.0 + sliding * 0.5, 0.75, 0.85)
 		if (absf(acc.x) > 9 or sliding > 0.35) and randf() < 0.7:
@@ -1612,7 +1634,7 @@ func launch():
 	hud.unpop()
 	hud.create_tween().tween_property(hud.board, "position:y", -260.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	speech.hush()
-	sound.play("horn", -4)
+	horn(-4)
 	fx.ring(here_jump() - Vector3(1.5, 0, 0), 7, 3.0, 1.2)
 
 
@@ -1845,12 +1867,41 @@ func _rockets(n: int):
 func _exhaust(dt: float, flying: bool):
 	lick_t += dt
 	var hot := flip or spin or wheelie or (scene in ["play", "job"] and air and sz > 60) or (scene == "jump" and flying)
-	if lick_t < 0.14 or not hot or not save.look.pattern in ["flames", "lightning"]:
+	if lick_t < 0.14 or not hot or not save.look.pattern in ["flames", "lightning", "dragon"]:
 		return
 	lick_t = 0.0
 	var b: Transform3D = truck.body.global_transform
 	for s in [-1.0, 1.0]:
 		fx.lick(b * Vector3(0.72, 2.42, s * 0.80), b.basis * Vector3(-1.6, 2.6, s * 0.8) + Vector3(vx, 0, vy) * U * 0.6, save.look.pattern == "lightning")
+
+
+## The horn: a siren has its own, and a dragon breathes fire as well
+func horn(db: float):
+	sound.play("siren" if save.look.top == "siren" else "horn", db)
+	if truck.look.pattern == "dragon":
+		var b: Transform3D = truck.body.global_transform
+		for i in 6:
+			fx.lick(b * Vector3(2.7 + i * 0.22, 1.45, 0), b.basis * Vector3(3.0 + i * 1.6, 0.5, randf_range(-0.8, 0.8)), false)
+
+
+## Bubbles, stars or coloured smoke from behind the truck, if it has any. In the garage they show at a standstill.
+func _trail(dt: float, v: Vector2, f: Vector2):
+	var kind: String = truck.look.trail
+	trail_t += dt
+	var still := scene == "garage"
+	if kind == "none" or sand.stuck or trail_t < {bubbles = 0.09, stars = 0.06, rainbow = 0.055}[kind]:
+		return
+	if not still and not (scene in ["play", "job", "cut", "jump", "party"] and v.length() > 3.0):
+		return
+	trail_t = 0.0
+	var at: Vector3 = truck.body.global_transform * Vector3(-2.5, 0.9, randf_range(-0.8, 0.8))
+	var back_ := Vector3(-f.x, 0, -f.y) * (4.5 if still else 1.5)
+	match kind:
+		"bubbles": fx.bubble(at, back_)
+		"stars": fx.twinkle(at, back_)
+		"rainbow":
+			for s in [-0.7, 0.7]:
+				fx.smoke(truck.body.global_transform * Vector3(-2.5, 0.9, s), back_, clock * 0.55)
 
 
 # ---------------------------------------------------------------- every frame
@@ -1889,7 +1940,8 @@ func _process(dt: float):
 			yaw = -turn
 			want_yaw = yaw
 			table.rotation.y = turn
-			close = lerpf(close, 1.0 if row == 2 else 0.0, 1.0 - exp(-dt * 4.0))
+			tall = lerpf(tall, 1.0 if truck.hat or truck.pattern in Extras.CREATURES else 0.0, 1.0 - exp(-dt * 4.0))
+			close = lerpf(close, 1.0 if Looks.SHOP[row][0] == "rims" else 0.0, 1.0 - exp(-dt * 4.0))
 	var f := Vector2(cos(yaw), sin(yaw))
 	var a := (v - was_v) / dt
 	was_v = v
@@ -1914,6 +1966,7 @@ func _process(dt: float):
 	truck.pose(dt, at, yaw, flying, speed, clampf(acc.x, -40, 40), clampf(acc.y, -30, 30), nose, turning, v.length() < 0.5 and not flying)
 	sound.rev(0.95 if spin or wheelie else 0.4 + absf(sand.wheels) / 25.0 if sand.stuck else clampf(v.length() / 14.0, 0.0, 1.0), flying, scene in ["play", "job", "cut", "ready", "jump", "party"])
 	_exhaust(dt, flying)
+	_trail(dt, v, f)
 	# letters bob, and shrink out of the way when the truck goes behind one
 	if scene == "play":
 		for l in letters:

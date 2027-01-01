@@ -20,7 +20,7 @@ func _process(_dt):
 
 
 func _ready():
-	await open({show = {words = ["frog", "his", "in"], n = 0.0, left = []}})
+	await open({show = {words = ["frog", "his", "in"], n = 0.0, left = []}, garage = {coins = 999.0}})
 	await wait(0.6)
 	on = true
 	await tap(KEY_ENTER)
@@ -45,8 +45,33 @@ func _ready():
 	for k in [KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_ENTER]:
 		await tap(k)
 		await wait(0.5)
+	# everything there is, tried on, and then each new thing worn in the arena
+	var shop: Array = game.Looks.SHOP
+	for r in shop.size():
+		for c in shop[r][1].size():
+			game.look_at_item(r, c)
+			await wait(0.3)
 	await tap(KEY_ESCAPE)
 	await tap(KEY_ESCAPE)
+	for r in shop.size():
+		for it in shop[r][1]:
+			if it[2] < 20:
+				continue
+			game.save.look = game.Looks.FIRST.duplicate()
+			game.save.look[shop[r][0]] = it[0]
+			game.home()
+			game.save.n = 0
+			game.start_word(1, 0)
+			await wait(1.3)
+			put(1000, 1180)
+			hold([KEY_RIGHT])
+			await wait(0.5)
+			await tap(KEY_ENTER)
+			await wait(0.3)
+			hold([])
+	# and from here on, as much as it can wear
+	game.save.look = {pattern = "dragon", paint = "gold", rims = "spikes", top = "crown", trail = "rainbow"}
+	game.home()
 	# three stunt jobs: one that's hit, one that's fetched after a wrong one, and one that's flattened
 	await until(func(): return game.scene == "title")
 	await tap(KEY_RIGHT)

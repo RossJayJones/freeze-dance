@@ -137,18 +137,48 @@ sentence and " You did it!" to `letter-sounds/phrases.json` as one line, and rec
 Each finished word or stunt job earns 5 coins, and the trophy 5 more. Only buying takes them
 away. The garage is the second button on the title and the trophy screen.
 
-- There are three rows: pattern, paint and wheels. Up and down change the row,
-  left and right the item, and OK buys it or puts it on. With touch, tap once to
-  try and again to buy.
+- There are five rows: bodywork, paint, wheels, the roof, and the trail behind the truck.
+  Three show at a time, and an arrow at the side says there are more above or below. Up and
+  down change the row, left and right the item, and OK buys it or puts it on. With touch,
+  tap once to try and again to buy.
 - The truck on the turntable wears whatever is in focus, so you can try before
   buying. Owned things have a tick and are free to swap.
 - If there aren't enough coins, it says "Spell more words to get this one!" and
   shows how many more it takes.
-- Colours and wheels cost 5, stripes and stars 10, flames and lightning 15.
-- With flames or lightning on, the exhausts flick a little during tricks and jumps.
+- A bar under the price fills up with the player's coins. Full and green means there are
+  enough.
+- The first things are cheap: colours and wheels 5, stripes and stars 10, flames and
+  lightning 15. Then there's a ladder to save up for:
+
+| | |
+| --- | --- |
+| Pink paint | 10 |
+| Bubbles | 20 |
+| Pirate flag | 30 |
+| Siren, with its own horn | 50 |
+| Red and blue blocks | 70 |
+| Spiky wheels | 100 |
+| Star trail | 120 |
+| Glowing wheels | 150 |
+| Gold paint | 200 |
+| Shark | 250 |
+| Rainbow smoke | 400 |
+| Crown, which floats and turns | 500 |
+| Dragon, with wings that flap | 800 |
+
+- A show earns 20 coins and a round of stunt jobs 45, so ten minutes of play is worth
+  about 60. Keep prices to three digits.
+- Everything is only for looks and sounds. Nothing changes how the truck drives or what it
+  can hit, and nothing stands in the bed, where a stunt job's prize rides.
+- With flames, lightning or the dragon on, the exhausts flick a little during tricks and
+  jumps. The dragon also breathes fire with the horn.
 
 Items, prices and colours are in `scripts/looks.gd`. The patterns are shapes on
-the truck's body, in `_paintwork` in `scripts/models.gd`.
+the truck's body, in `_paintwork` in `scripts/models.gd`. The shark, dragon, wings and
+roof things are in `scripts/extras.gd`, and the trails are in `_trail` in `scripts/game.gd`.
+A new item also needs a picture, `art/icons/<row>_<id>.svg`, named in `ICONS` in
+`scripts/pictures.gd`, its name in `letter-sounds/phrases.json`, and its shape in `warm()`.
+Never change or reuse an `id`: saves remember what was bought by it.
 
 The show, the next stunt job, coins and garage are saved in `monster-truck.json` in Godot's user
 folder. On the TV that's the app's own storage. Missing or broken data falls back
@@ -268,7 +298,7 @@ fonts and Funny Monkey come from this repo.
 - `scripts/sand.gd`, `wall.gd`: the quicksand, and the wall to bash through. The blocks' paths
   are worked out there, with no physics engine.
 - `scripts/truck.gd`: the suspension and body lean. It only affects looks.
-- `scripts/models.gd`, `kit.gd`: every shape, in code. `looks.gd`: what the garage sells.
+- `scripts/models.gd`, `kit.gd`: every shape, in code. `looks.gd`: what the garage sells. `extras.gd`: its dearer shapes.
 - `scripts/store.gd`: hands out the shapes and sounds that `tools/bake.sh` saved in
   `baked/`, which git ignores. If the code has changed since, it makes them afresh.
 - `scripts/hud.gd`, `shelf.gd`, `pictures.gd`: the scoreboard, menus, garage shelf.
@@ -291,7 +321,7 @@ Also `busy` (frame times with everything happening at once), `cost` (what the qu
 the wall take to work out), `arena` (the quicksand and the wall, and whether either is in the way), `stunts` (every stunt job, with the wrong things and the help), `things` (pictures of
 the stunt jobs' things), `words` (pictures of each added word, and how words are dealt
 out), `voice` (what is said for every word, and when), `spoken` (a show and the garage,
-listed line by line), `garage`, `intro`, `look` (pictures of screens), `start` (start-up times),
+listed line by line), `garage`, `shop` (pictures of everything the garage sells, worn in the arena), `intro`, `look` (pictures of screens), `start` (start-up times),
 `first` (does anything freeze on a first run) and
 `levels` (frame times).
 

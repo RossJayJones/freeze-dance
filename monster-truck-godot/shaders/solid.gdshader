@@ -5,13 +5,17 @@ render_mode ambient_light_disabled;
 // Everything solid that the sun and its shadows fall on. One shader for all of it, wrecks included, because each extra
 // one takes the TV a second or more to get ready.
 uniform vec3 tint[7]; // the truck's colours from the garage; UV2.x picks one, and 0 means the shape's own colour
+uniform float gild = 0.0; // how much the truck's paint shines like metal
 varying vec3 at;
 varying float dent;
 
 void vertex() {
 	finish = UV;
 	steel = 1.0 - COLOR.a;
-	if (UV2.x > 0.5) { COLOR.rgb = tint[int(UV2.x + 0.5)]; }
+	if (UV2.x > 0.5) {
+		COLOR.rgb = tint[int(UV2.x + 0.5)];
+		if (UV2.x < 2.5) { steel = gild; }
+	}
 	dent = 0.0;
 	if (crush > 0.0) { VERTEX = squash(VERTEX, dent); }
 	at = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;

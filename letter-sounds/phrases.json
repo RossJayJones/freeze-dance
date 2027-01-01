@@ -122,7 +122,22 @@
         {"id": "rims-red", "game": "monster-truck-godot", "text": "Red wheels!"},
         {"id": "rims-blue", "game": "monster-truck-godot", "text": "Blue wheels!"},
         {"id": "looking-good", "game": "monster-truck-godot", "text": "Looking good!"},
-        {"id": "got-it", "game": "monster-truck-godot", "text": "You got it!", "note": "Pleased for them: they've just bought something."}
+        {"id": "got-it", "game": "monster-truck-godot", "text": "You got it!", "note": "Pleased for them: they've just bought something."},
+        {"id": "pattern-blocks", "game": "monster-truck-godot", "text": "Blocks!"},
+        {"id": "pattern-shark", "game": "monster-truck-godot", "text": "Shark!"},
+        {"id": "pattern-dragon", "game": "monster-truck-godot", "text": "Dragon!"},
+        {"id": "paint-pink", "game": "monster-truck-godot", "text": "Pink!"},
+        {"id": "paint-gold", "game": "monster-truck-godot", "text": "Gold!"},
+        {"id": "rims-spikes", "game": "monster-truck-godot", "text": "Spiky wheels!"},
+        {"id": "rims-glow", "game": "monster-truck-godot", "text": "Glowing wheels!"},
+        {"id": "top-none", "game": "monster-truck-godot", "text": "Nothing on top!"},
+        {"id": "top-flag", "game": "monster-truck-godot", "text": "Pirate flag!"},
+        {"id": "top-siren", "game": "monster-truck-godot", "text": "Siren!"},
+        {"id": "top-crown", "game": "monster-truck-godot", "text": "Crown!"},
+        {"id": "trail-none", "game": "monster-truck-godot", "text": "Just dust!"},
+        {"id": "trail-bubbles", "game": "monster-truck-godot", "text": "Bubbles!"},
+        {"id": "trail-stars", "game": "monster-truck-godot", "text": "Star trail!"},
+        {"id": "trail-rainbow", "game": "monster-truck-godot", "text": "Rainbow smoke!"}
       ]
     },
     {
@@ -786,7 +801,8 @@
         {"id": "road-next-builder", "game": "road-builder-godot", "text": "Next builder!", "note": "Bright: it's somebody else's go. The opening of the map follows straight on, in the same voice."},
         {"id": "road-drive", "game": "road-builder-godot", "text": "Drive the bulldozer to the house!", "note": "Bright and inviting: this opens every map, and other lines follow straight on. Keep the same voice for all of them."},
         {"id": "road-win", "game": "road-builder-godot", "text": "Hooray! You did it!", "note": "Really cheer! Move back a little so it isn't too loud for the microphone."},
-        {"id": "road-new-road", "game": "road-builder-godot", "text": "Press OK for a new road.", "note": "Friendly: it comes just after the cheer."}
+        {"id": "road-new-road", "game": "road-builder-godot", "text": "Press OK for a new road.", "note": "Friendly: it comes just after the cheer."},
+        {"id": "road-new-road-tap", "game": "road-builder-godot", "text": "Tap for a new road.", "note": "Only for playing by touch. Friendly: it comes just after the cheer."}
       ]
     },
     {
@@ -838,7 +854,9 @@
         {"id": "road-great-try", "game": "road-builder-godot", "text": "Great try, builder!", "note": "Warm and proud: they did well. The next two lines follow straight on."},
         {"id": "road-your-turn", "game": "road-builder-godot", "text": "That's your turn.", "note": "Light and kind, not sad."},
         {"id": "road-next-press", "game": "road-builder-godot", "text": "Next builder, press OK.", "note": "Bright and inviting."},
-        {"id": "road-nag", "game": "road-builder-godot", "text": "Use the arrows to drive the bulldozer to the house.", "note": "Gentle: nobody has driven for a while."}
+        {"id": "road-next-tap", "game": "road-builder-godot", "text": "Next builder, tap to play.", "note": "Only for playing by touch. Bright and inviting."},
+        {"id": "road-nag", "game": "road-builder-godot", "text": "Use the arrows to drive the bulldozer to the house.", "note": "Gentle: nobody has driven for a while."},
+        {"id": "road-nag-tap", "game": "road-builder-godot", "text": "Tap the ground to drive the bulldozer to the house.", "note": "Only for playing by touch. Gentle: nobody has driven for a while."}
       ]
     },
     {

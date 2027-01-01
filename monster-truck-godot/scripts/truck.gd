@@ -4,6 +4,7 @@ extends Node3D
 
 const Models := preload("res://scripts/models.gd")
 const Looks := preload("res://scripts/looks.gd")
+const Extras := preload("res://scripts/extras.gd")
 const SCALE := 1.25
 const PIVOT := Vector3(0, 1.45, 0)      # what a backflip turns about
 
@@ -30,6 +31,10 @@ var ground_at: Callable                  # metres in, metres of height out
 var clock := 0.0
 var paint: ShaderMaterial                # the garage's colours, shared by the body and the wheels
 var pattern := ""
+var look := {}                           # what it has on, which in the garage may not be bought yet
+var hat: MeshInstance3D                  # the thing on the roof, or null
+var wings := []                          # the dragon's
+var flap := 0.0
 
 
 func _ready():
@@ -56,13 +61,45 @@ func _ready():
 
 
 ## Dress it: the colours are only numbers for the shader, and a pattern is another body shape, already made
-func wear(look: Dictionary):
+func wear(l: Dictionary):
+	var was := look
+	look = l
 	paint.set_shader_parameter("tint", Looks.tints(look))
+	paint.set_shader_parameter("gild", 0.45 if look.paint == "gold" else 0.0)
 	if look.pattern != pattern:
 		pattern = look.pattern
-		var b := Models.truck_body(pattern, paint)
-		body.mesh = b.mesh
-		b.free()
+		_swap(body, Models.truck_body(pattern, paint))
+		for w in wings:
+			w.free()
+		wings = []
+		if pattern == "dragon":
+			for side in ["wing_l", "wing_r"]:
+				var w := Models.made(side, paint)
+				w.scale = Vector3.ONE * 1.25
+				w.position = Vector3(-0.66, 2.02, -0.84 if side == "wing_l" else 0.84)
+				body.add_child(w)
+				wings.append(w)
+	if was.get("rims") != look.rims:
+		for w in wheels:
+			_swap(w, Models.made("wheel_" + look.rims if "wheel_" + look.rims in Models.WHEELS else "wheel", paint))
+	if was.get("top", "none") != look.top:
+		if hat:
+			hat.free()
+		hat = null
+		if look.top != "none":
+			hat = Models.made("hat_" + look.top)
+			hat.scale = Vector3.ONE * (1.0 if look.top == "crown" else 1.25)
+			body.add_child(hat)
+	if hat:
+		hat.position = Extras.seat(pattern)
+	flag.visible = look.top != "flag"        # one flag is enough
+
+
+## Another shape, with its outline, in the same place
+func _swap(o: MeshInstance3D, by: MeshInstance3D):
+	o.mesh = by.mesh
+	o.get_node("Ink").mesh = by.get_node("Ink").mesh
+	by.free()
 
 
 func kick(v: float):
@@ -120,6 +157,8 @@ func pose(dt: float, at: Vector3, yaw: float, air: bool, speed: float, fwd: floa
 		var w: Node3D = wheels[i]
 		w.position = Vector3(wx, Models.WHEEL_R + wheel_y[i], wz)
 		w.basis = Basis(Vector3.UP, -steer if i < 2 else steer * 0.55) * Basis(Vector3.BACK, spin)
+		if i % 2 == 0 and look.rims == "spikes":
+			w.basis *= Basis(Vector3.UP, PI)    # its spikes are only on the outside
 	# the body on its springs
 	spring(heave, 0.0, 210.0, 9.5, dt)
 	heave[0] = clampf(heave[0], -0.30, 0.34)
@@ -130,6 +169,18 @@ func pose(dt: float, at: Vector3, yaw: float, air: bool, speed: float, fwd: floa
 	body.transform = Transform3D(Basis(Vector3.BACK, pitch[0] + sin(clock * 41.0) * (0.003 if idle else 0.0)) * Basis(Vector3.RIGHT, roll[0]), Vector3(0, heave[0] - avg * 0.15 + shake, 0))
 	spring(whip, clampf(fwd * 0.02, -0.7, 0.7) + sin(clock * 9.0) * 0.05 + absf(speed) * 0.02, 90.0, 4.0, dt)
 	flag.rotation = Vector3(sin(clock * 7.0) * 0.05, 0, whip[0])
+	match look.top:
+		"flag": hat.rotation = Vector3(sin(clock * 5.0) * 0.06, sin(clock * 3.4) * 0.16, whip[0] * 0.25)
+		"siren": hat.rotation.y = clock * 2.6
+		"crown":
+			hat.rotation.y = clock * 1.5
+			hat.position.y = Extras.seat(pattern).y + 0.06 + sin(clock * 2.4) * 0.05
+	if wings:
+		# slowly at rest, and hard in the air
+		flap += dt * (13.0 if air else 2.4 + minf(absf(speed), 14.0) * 0.35)
+		var up := 0.48 + sin(flap) * (0.42 if air else 0.16)
+		wings[0].rotation.x = up
+		wings[1].rotation.x = -up
 	# axles and coil-overs join them up
 	for i in 2:
 		var a: Vector3 = wheels[i * 2].position
