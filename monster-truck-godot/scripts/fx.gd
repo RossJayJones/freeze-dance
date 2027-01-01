@@ -133,6 +133,27 @@ func clods(at: Vector3, vel: Vector3, n := 2):
 		b.spin = Vector3(randf(), randf(), randf()) * 14.0
 
 
+## Wet lumps of quicksand
+func sand(at: Vector3, vel: Vector3, n := 2, size := 0.4):
+	for i in n:
+		var b := _add("chunk", at, vel + Vector3(randf_range(-1.5, 1.5), randf_range(1.5, 5.5) if vel.y >= 0.0 else 0.0, randf_range(-1.5, 1.5)), 0.8, size * randf_range(0.7, 1.3), size * 0.4, Color("ecd096") if randf() < 0.7 else Color("cfac6c"))
+		b.g = 20.0
+		b.floor_y = 0.05
+		b.spin = Vector3(randf(), randf(), randf()) * 9.0
+
+
+## A ring of them thrown up and out, with a pale spray
+func splash(at: Vector3, n: int, speed: float):
+	for i in n:
+		var a := TAU * (i + randf() * 0.7) / n
+		var out := Vector3(cos(a), 0, sin(a))
+		sand(at + out * 1.7, out * speed * randf_range(0.5, 1.0) + Vector3(0, speed * 0.5, 0), 1, 0.55)
+		if i % 2:
+			var b := _add("puff", at + out * 1.6 + Vector3(0, 0.3, 0), out * speed * 0.5 + Vector3(0, speed * 0.35, 0), randf_range(0.45, 0.7), 0.4, 1.1, Color("f1dba8"))
+			b.drag = 2.4
+			b.col.a = 0.9
+
+
 func wreckage(at: Vector3, n: int, colour: Color, push: Vector3):
 	var cols := [colour, colour.darkened(0.3), Color("c4c8ca"), Color("2f2a2b"), Color("7c4224"), Color("cfe3e4")]
 	for i in n:

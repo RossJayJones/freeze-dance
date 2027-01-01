@@ -103,10 +103,12 @@ func _stand(id: String, right: bool, p: Vector2, wait: float):
 		tw.tween_property(part.node, "position", part.home, 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(part.node, "scale", part.size * Vector3(1.15, 0.72, 1.15), 0.07)
 		tw.tween_property(part.node, "scale", part.size, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var n := node.get_instance_id()
+	var where := node.position
 	game.after(0.67 + wait, func():
-		if is_instance_valid(node):
+		if is_instance_id_valid(n):
 			game.sound.play("thud", -8)
-			game.fx.ring(node.position, 8, 4.5, 1.1, 1.6))
+			game.fx.ring(where, 8, 4.5, 1.1, 1.6))
 
 
 ## Put a thing together from its shapes. Returns the parts that fly about: {node, home, size, base}
@@ -335,7 +337,7 @@ func _process(dt: float):
 			game.last_in = game.clock
 			game.speech.say("Read the job, then do it!")
 			game.hud.sentence.nudge()
-	elif phase == "won" and clock > FREE and not game.air and not game.speech.busy():
+	elif phase == "won" and clock > FREE and not game.air and not game.sand.stuck and not game.speech.busy():
 		onward()
 
 

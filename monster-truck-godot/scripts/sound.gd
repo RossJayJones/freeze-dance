@@ -240,4 +240,33 @@ func _make() -> Dictionary:
 		_noise(b, i * 0.036, 0.04, 0.6, 3800, 1500, true)
 		_tone(b, i * 0.036, 0.035, 210, 150, 3, 0.10)
 	_done("wrench", b)
+	# quicksand: a deep gulp, a wet slurp, and the pop as the truck comes out
+	b = _buf(0.8)
+	for h in [[0.0, 210.0, 70.0], [0.16, 170.0, 60.0], [0.33, 240.0, 80.0], [0.5, 150.0, 55.0]]:
+		_tone(b, h[0], 0.24, h[1], h[2], 0, 0.6, 0.02, 14.0, 22.0)
+	_noise(b, 0, 0.6, 0.5, 700, 200)
+	_done("glug", b)
+	b = _buf(0.36)
+	_tone(b, 0, 0.16, 130, 330, 0, 0.5, 0.02, 20.0, 30.0)
+	_tone(b, 0.13, 0.18, 300, 110, 0, 0.45, 0.01, 20.0, 26.0)
+	_noise(b, 0.02, 0.3, 0.45, 500, 1900, true, 0.05)
+	_done("slurp", b)
+	b = _buf(0.7)
+	_tone(b, 0, 0.20, 130, 760, 0, 0.8, 0.004)
+	_noise(b, 0.05, 0.6, 0.8, 2600, 350, false, 0.01)
+	_tone(b, 0.05, 0.3, 90, 40, 0, 0.6)
+	_done("burst", b)
+	# the wall: a deep crunch with blocks knocking together, and one block set down
+	b = _buf(1.3)
+	_tone(b, 0, 0.5, 84, 28, 0, 1.0)
+	_noise(b, 0, 0.7, 1.0, 1900, 140)
+	for i in 13:
+		var from := 0.03 + i * 0.07 + randf() * 0.04
+		_tone(b, from, 0.10, 190 + randf() * 170, 110, 1, 0.42)
+		_noise(b, from, 0.05, 0.6, 1800, 600, true)
+	_done("smash", b)
+	b = _buf(0.12)
+	_tone(b, 0, 0.09, 420, 260, 1, 0.5)
+	_noise(b, 0, 0.03, 0.6, 2600, 900, true)
+	_done("clack", b)
 	return sfx

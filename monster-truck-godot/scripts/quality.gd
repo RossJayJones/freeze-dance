@@ -14,7 +14,7 @@ const LEVELS := {
 	full = {scale = 1.0, smooth = 1, shadow = 2048, soft = 1, crowd = 1.0, ink = 2, dirt = 33, every = 1, msaa = 0, sun = 1.0},
 	medium = {scale = 0.6667, smooth = 0, shadow = 1024, soft = 0, crowd = 0.5, ink = 2, dirt = 24, every = 2, msaa = 0, sun = 1.0},
 	low = {scale = 0.5, smooth = 0, shadow = 0, soft = 0, crowd = 0.34, ink = 1, dirt = 16, every = 3, msaa = 0, sun = 2.7}}
-const BLOBS := 14
+const BLOBS := 16
 
 var game: Node3D
 var app: Object                         # the Android app (android-tv/GodotApp.java), or null on a computer
@@ -129,6 +129,7 @@ func dress():
 		if not keep and now.ink >= 1:
 			keep = game.truck.is_ancestor_of(n) or game.letters.any(func(l): return l.node.is_ancestor_of(n))
 		n.visible = keep
+	game.wall.ink.visible = now.ink >= 2
 
 
 # ---------------------------------------------------------------- soft round shadows, when there are no real ones
@@ -193,6 +194,9 @@ func _place_blobs():
 		if is_instance_valid(o.node) and not o.gone and i < BLOBS:
 			_blob(i, o.node.position, 0.0, (o.rx - 50.0) * 0.024, (o.ry - 34.0) * 0.024)
 			i += 1
+	if game.wall.visible and game.wall.standing() > 10 and i < BLOBS:
+		_blob(i, game.wall.position, game.wall.rotation.y, 4.6, 1.9)
+		i += 1
 	blobs.multimesh.visible_instance_count = i
 
 

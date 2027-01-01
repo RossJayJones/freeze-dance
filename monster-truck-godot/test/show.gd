@@ -123,7 +123,7 @@ func tricks():
 	await snap("t_donut")
 	await wait(0.9)
 	hold([])
-	put(700, 1190)
+	put(700, 520)
 	hold([KEY_RIGHT])
 	await wait(0.35)
 	key(KEY_T, true)

@@ -71,6 +71,37 @@ func _ready():
 			await wait(0.6)
 		check(game.stunts.phase == "won", "stunt job %d done" % (i + 1))
 		await wait(2.5)
+	# the quicksand, then the busiest moment there is: the wall, the celebration and the confetti together
+	game.home()
+	game.start_word(1, 0)
+	await wait(2.5)
+	put(game.sand.at.x + 280, game.sand.at.y)
+	hold([KEY_LEFT])
+	await until(func(): return game.sand.stuck, 3.0)
+	await until(func(): return not game.sand.stuck, 6.0)
+	hold([])
+	await wait(2.0)
+	game.home()
+	game.start_jobs()
+	await wait(1.0)
+	game.stunts.open(0)
+	await wait(1.5)
+	for o in game.stunts.things:
+		if o.right:
+			o.node.position = Vector3(game.metres(2150, 1290).x, 0, game.metres(2150, 1290).y)
+			o.x = 2150.0
+			o.y = 1290.0
+	put(1800, 1290)
+	hold([KEY_RIGHT])
+	await until(func(): return game.stunts.phase == "won", 3.0)
+	put(2250, 1290)
+	game.vx = 690.0
+	await until(func(): return game.wall.smashed > 0, 2.0)
+	hold([])
+	check(game.wall.smashed > 0 and game.stunts.phase == "won", "the wall in the middle of a celebration")
+	await wait(3.0)
+	await until(func(): return game.wall.standing() > 5, 12.0)
+	await wait(2.0)
 	on = false
 	print("%d frames, longest %.0f ms" % [frames, worst])
 	await finish()

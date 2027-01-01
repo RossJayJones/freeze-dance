@@ -150,6 +150,15 @@
       ]
     },
     {
+      "title": "Quicksand and the wall",
+      "note": "Playful and excited.",
+      "phrases": [
+        {"id": "arena-quicksand", "game": "monster-truck-godot", "text": "Quicksand! Wiggle, wiggle!", "note": "Giggly and excited: it's funny, not scary."},
+        {"id": "arena-out", "game": "monster-truck-godot", "text": "You got out!", "note": "Really cheer!"},
+        {"id": "arena-smash", "game": "monster-truck-godot", "text": "Smash!", "note": "Short and loud. Move back a little."}
+      ]
+    },
+    {
       "title": "Playing the game",
       "note": "Cheerful and friendly.",
       "phrases": [

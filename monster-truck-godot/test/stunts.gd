@@ -105,7 +105,7 @@ func job(i: int):
 func help(i: int):
 	var st = game.stunts
 	var words := Jobs.words(Jobs.JOBS[i][0])
-	put(700, 1180)
+	put(1100, 1130)
 	hold([KEY_RIGHT])
 	await wait(0.4)
 	await tap(KEY_ENTER)

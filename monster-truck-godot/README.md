@@ -76,6 +76,29 @@ isn't on the PATH.
   comes back until all have been used. Back, or closing the app, carries on later
   from the same word.
 
+## The quicksand and the wall
+
+Both are in the arena in spelling and in the stunt jobs, just for fun. Neither takes
+anything away.
+
+- **Quicksand:** a pale, swirling pool. The truck sinks to the tops of its wheels. Pushing
+  any way, OK or a trick button rocks it, and after about two and a half seconds of that it
+  bursts out and lands well clear. If nobody presses anything it comes out by itself after
+  six seconds. A jump goes over it, and landing in it makes a bigger splash.
+- While the truck is stuck, OK only rocks it, and goes on doing nothing until it has been
+  left alone for a moment, so pressing on doesn't open the help or sound the horn.
+- **The wall:** red and blue blocks that burst at any speed, further when it's hit faster.
+  The truck hardly slows. Hitting one end knocks out that end. The blocks sink away, and
+  after about nine seconds the wall builds itself again, but only while the truck is well
+  away from it.
+- "Quicksand! Wiggle, wiggle!", "You got out!" and "Smash!" are said at most twice each time
+  the game is opened, and never over something else.
+
+Each layout, and the stunt jobs, has its own place for them: `PLACES` in `scripts/sand.gd`
+and `scripts/wall.gd`. They're clear of every letter, thing, car and landing, and of the
+straight way between any two. If any of those move, `test/arena.tscn` says whether they're
+still clear.
+
 ## The stunt jobs
 
 The third button on the title. A sentence such as "Get the frog in the mud." stays at the
@@ -201,7 +224,8 @@ shaders, and Godot keeps the result for later starts. The Funny Monkey's picture
 shows meanwhile, with three hopping dots that Android draws itself, so they move
 even while the game can't. The game builds everything and draws it once behind
 that picture, then the intro plays. Add new effects, materials and sounds to
-`warm()` in `game.gd`, or their first use will freeze the picture.
+`warm()` in `game.gd`, or their first use will freeze the picture. The camera shows the
+title's view then, so put them near the middle: something off to the side isn't drawn.
 
 ### Picture quality
 
@@ -241,6 +265,8 @@ fonts and Funny Monkey come from this repo.
   truck jumps over it.
 - `scripts/stunts.gd`: the stunt jobs. `jobs.gd` lists them, `stuff.gd` has the shapes, and
   `sentence.gd` is the board with the words.
+- `scripts/sand.gd`, `wall.gd`: the quicksand, and the wall to bash through. The blocks' paths
+  are worked out there, with no physics engine.
 - `scripts/truck.gd`: the suspension and body lean. It only affects looks.
 - `scripts/models.gd`, `kit.gd`: every shape, in code. `looks.gd`: what the garage sells.
 - `scripts/store.gd`: hands out the shapes and sounds that `tools/bake.sh` saved in
@@ -261,7 +287,8 @@ godot --path . res://test/show.tscn -- level=low out=/tmp       # a whole show, 
 godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=/tmp    # every word, layout and order
 ```
 
-Also `stunts` (every stunt job, with the wrong things and the help), `things` (pictures of
+Also `busy` (frame times with everything happening at once), `cost` (what the quicksand and
+the wall take to work out), `arena` (the quicksand and the wall, and whether either is in the way), `stunts` (every stunt job, with the wrong things and the help), `things` (pictures of
 the stunt jobs' things), `words` (pictures of each added word, and how words are dealt
 out), `voice` (what is said for every word, and when), `spoken` (a show and the garage,
 listed line by line), `garage`, `intro`, `look` (pictures of screens), `start` (start-up times),

@@ -15,6 +15,8 @@ const Quality := preload("res://scripts/quality.gd")
 const Save := preload("res://scripts/save.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Stunts := preload("res://scripts/stunts.gd")
+const Sand := preload("res://scripts/sand.gd")
+const Wall := preload("res://scripts/wall.gd")
 
 const KY := 0.78
 const U := 0.02                        # metres in a truck unit
@@ -43,6 +45,9 @@ var scene := "boot"                    # boot, title, play, cut, ready, jump, pa
 var word := "mud"
 var jobs := false                      # the stunt jobs are on, rather than spelling
 var stunts: Node3D
+var sand: Node3D                       # the quicksand, and the wall to bash through
+var wall: Node3D
+var remarks := {}                      # how often each of their lines has been said since the game started
 var save: Save
 var since := 0.0                       # seconds in this scene
 var clock := 0.0
@@ -155,6 +160,12 @@ func _ready():
 	stunts = Stunts.new()
 	stunts.game = self
 	add_child(stunts)
+	sand = Sand.new()
+	sand.game = self
+	add_child(sand)
+	wall = Wall.new()
+	wall.game = self
+	add_child(wall)
 	truck = Truck.new()
 	truck.ground_at = height_at
 	add_child(truck)
@@ -218,6 +229,9 @@ func warm():
 			shelf_ += 1
 	hud.sentence.write(Stunts.Jobs.JOBS[0][0], 1, 2)
 	hud.sentence.visible = true
+	# out in their own places they'd be beside the picture: the camera shows the title's view meanwhile
+	sand.position = Vector3(0, 0, 2)
+	wall.position = Vector3(3, 0, -3)
 	var low := Vector3(0, 0, 0)
 	cars[0].node.material_override.set_shader_parameter("crush", 0.5)
 	for shot_ in [[Vector3(0, 52.2, 47.6), Vector3(0, 0, -2.05)], [Vector3(6, 4, 13), Vector3(0, 2, 0)]]:
@@ -227,6 +241,7 @@ func warm():
 		fx.confetti(low, Vector3.ONE, 2)
 		fx.clods(low, Vector3.ZERO)
 		fx.lick(low, Vector3.ZERO, true)
+		fx.splash(low, 3, 1.0)
 		for i in 2:
 			await RenderingServer.frame_post_draw
 	hud.warm(false)
@@ -336,6 +351,8 @@ func height_at(x: float, z: float) -> float:
 	var h := 0.0
 	if scene == "garage":
 		return 0.32
+	if sand.stuck:
+		return sand.floor_at(x, z)
 	if scene in ["trophy", "done"]:
 		return 0.0
 	if scene in ["ready", "jump", "party"]:
@@ -454,6 +471,8 @@ func lay_out(which := -1, what_order := -1):
 	spin_at = -9.0
 	tri_held = false
 	hud.set_word(word)
+	sand.place(PLANS.size() if jobs else layout)
+	wall.place(PLANS.size() if jobs else layout)
 	truck.settle(here())
 	if quality:
 		quality.dress()
@@ -482,6 +501,8 @@ func home():
 	for l in letters:
 		l.node.visible = false
 	letters.clear()
+	sand.off()
+	wall.off()
 	cars[3].node.visible = false   # it would stand in front of the camera
 	hud.board.visible = false
 	hud.back_btn.visible = false
@@ -772,6 +793,13 @@ func _aim(dt: float):
 
 # ---------------------------------------------------------------- keys and controllers
 
+## Something short about the quicksand or the wall, only the first two times. Ask first whether anything is being said.
+func remark(line: String):
+	remarks[line] = remarks.get(line, 0) + 1
+	if remarks[line] <= 2:
+		speech.say(line)
+
+
 ## Which way they want to go, and whether that came from the arrows or a stick rather than a pointer
 func steer() -> Array:
 	var d := Vector2.ZERO
@@ -904,6 +932,10 @@ func _pointer(e: InputEventMouse):
 	var what: String = hud.hit(at)
 	if what == "back":
 		back()
+	elif sand.stuck:
+		sand.push()
+		if _aim_at(at) and sand.in_pool(target):
+			target = {}
 	elif scene in ["title", "done"]:
 		if what:
 			choose({garage = 1, jobs = 2}.get(what, 0), false)
@@ -959,6 +991,7 @@ func _notification(what):
 
 
 func arrow_key(d: Vector2):
+	sand.push()
 	match scene:
 		"title", "done":
 			if d.x and sel + int(d.x) >= 0 and sel + int(d.x) < hud.focus.size():
@@ -981,7 +1014,7 @@ func arrow_key(d: Vector2):
 
 
 func ok():
-	if since < 0.4:
+	if since < 0.4 or sand.takes_ok():
 		return
 	match scene:
 		"title", "done": pressed()
@@ -1042,6 +1075,9 @@ func trick(k: String, or_ok := true):
 	if not scene in ["play", "job"]:
 		if or_ok:
 			ok()
+		return
+	if sand.stuck:
+		sand.push()
 		return
 	if busy or flip or spin or stunts.helping():
 		return
@@ -1152,6 +1188,9 @@ func assist(d: Vector2) -> float:
 
 
 func drive(dt: float):
+	if sand.stuck:
+		sand.hold(dt)
+		return
 	var way := [Vector2.ZERO, false] if busy or stunts.helping() else steer()
 	var d: Vector2 = way[0]
 	var going := d != Vector2.ZERO
@@ -1160,6 +1199,12 @@ func drive(dt: float):
 	var one: bool = way[1] and going and (d.x == 0 or d.y == 0)
 	var flying := air and sz > 30
 	var t := d * VMAX * (0.45 if spin else 1.0)
+	if sand.thrown:
+		# out of the quicksand: nothing changes its way until it has landed
+		d = Vector2.ZERO
+		going = false
+		t = Vector2(vx, vy)
+		sand.thrown = air
 	if one and not flying and not spin:
 		var a := assist(d)
 		if d.x:
@@ -1190,6 +1235,9 @@ func drive(dt: float):
 		yaw += clampf(dy, -1.0, 1.0) * minf(absf(dy), dt * minf(9.5, absf(dy) * 11.0 + 1.0))
 	# up and down
 	var g := ground_h(sx, sy)
+	if not air and sand.waiting():
+		sand.catch()
+		return
 	if not air:
 		sz = g
 		for i in 2:
@@ -1213,6 +1261,10 @@ func drive(dt: float):
 		vz -= G * dt
 		sz += vz * dt
 		if sz <= g and vz < 0:
+			if sand.waiting():
+				sand.catch(-vz)
+				return
+			sand.thrown = false
 			land(g)
 	if flip:
 		# it hurries if the ground is coming up sooner than it thought, as over a ramp
@@ -1229,6 +1281,7 @@ func drive(dt: float):
 			start_spin()
 		spin_at = -9.0
 	_dirt(dt, speed)
+	wall.meet()
 	if not busy:
 		_meet(speed)
 
@@ -1817,7 +1870,7 @@ func _process(dt: float):
 			v = Vector2(vx, vy) * U
 			flying = air
 			nose = clampf(vz * 0.0006, -0.28, 0.34)
-			if scene == "play":
+			if scene == "play" and not sand.stuck:
 				_hints()
 		"ready", "jump", "party":
 			if scene == "jump":
@@ -1855,9 +1908,11 @@ func _process(dt: float):
 	var speed := v.dot(f) if not spin else 16.0
 	if flying:
 		speed = maxf(speed, 9.0)
+	if sand.stuck:
+		speed = sand.wheels
 	var turning := 0.5 if spin else wrapf(want_yaw - yaw, -PI, PI)
 	truck.pose(dt, at, yaw, flying, speed, clampf(acc.x, -40, 40), clampf(acc.y, -30, 30), nose, turning, v.length() < 0.5 and not flying)
-	sound.rev(0.95 if spin or wheelie else clampf(v.length() / 14.0, 0.0, 1.0), flying, scene in ["play", "job", "cut", "ready", "jump", "party"])
+	sound.rev(0.95 if spin or wheelie else 0.4 + absf(sand.wheels) / 25.0 if sand.stuck else clampf(v.length() / 14.0, 0.0, 1.0), flying, scene in ["play", "job", "cut", "ready", "jump", "party"])
 	_exhaust(dt, flying)
 	# letters bob, and shrink out of the way when the truck goes behind one
 	if scene == "play":
