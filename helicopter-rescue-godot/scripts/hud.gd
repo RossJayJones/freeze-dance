@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Everything flat: the title, its two buttons, the hearts, the words that pop up and the "Help!" bubbles. Always drawn at
 ## the screen's own size, so it stays sharp however small the 3D is. Laid out on 1920 x 1080, 1.2 times the stage the game is counted on.
+## The title is kept in the middle of any other shape, and the counters go to the corner (screen.gd). A phone has bigger buttons:
+## a finger needs 9 mm, which is 160 units there.
 
 const Pictures := preload("res://scripts/pictures.gd")
 const INK := Color("2b1d16")
@@ -10,6 +12,9 @@ const RED := Color("cf4a2f")
 const ROUND := 5
 
 var font: Font
+var screen: Node
+var small := false                       # a phone
+var lower := 0.0                         # how far below the middle the stage is, on a squarer screen: game.gd's `up`
 var root := Control.new()
 var title := Control.new()
 var play := Panel.new()
@@ -85,7 +90,6 @@ func _init():
 
 
 func _ready():
-	root.size = Vector2(1920, 1080)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	for i in 2:
@@ -98,19 +102,15 @@ func _ready():
 		b.visible = false
 		bubbles.append(b)
 	# the title
-	title.size = root.size
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(title)
 	var name_ := text(title, "Helicopter rescue", 150, Rect2(0, 34, 1920, 180), CREAM, 40)
 	name_.pivot_offset = Vector2(960, 90)
 	name_.rotation_degrees = -2.0
-	_button(play, "Play", "play", Rect2(478, 768, 564, 192), 115, 96)
-	_button(music, "Music", "music", Rect2(1118, 817, 348, 132), 60, 55)
-	strike.position = Vector2(118, 66)
-	strike.size = Vector2(190, 7)
-	music.add_child(strike)
-	tip = text(title, "OK to play", 38, Rect2(0, 1002, 1920, 50), CREAM, 11)
+	title.add_child(play)
+	title.add_child(music)
+	_fill_title()
 	# hearts, and a way back for a mouse or a finger
-	bar.position = Vector2(19, 14)
 	root.add_child(bar)
 	bar.add_child(back)
 	var chev := Line2D.new()
@@ -132,26 +132,65 @@ func _ready():
 		image(pill, Pictures.icon("heart_off"), at)
 		full.append(image(pill, Pictures.icon("heart"), at))
 	_dress(caption, 134, CREAM, 36)
-	caption.position = Vector2(0, 440)
-	caption.size = Vector2(1920, 160)
-	caption.pivot_offset = Vector2(960, 80)
 	caption.modulate.a = 0.0
 	root.add_child(caption)
 	fade.color = INK
-	fade.position = Vector2(-600, -600)
-	fade.size = Vector2(3200, 2400)
 	fade.visible = false
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(fade)
-	using(false, false)
+	arrange()
+	using(false, screen.hand)
 	hearts(0)
+
+
+## The buttons and the words under them, which are bigger on a phone
+func _fill_title():
+	for b in [play, music]:
+		for c in b.get_children():
+			b.remove_child(c)
+			if c != strike:
+				c.queue_free()
+	if small:
+		_button(play, "Play", "play", Rect2(390, 752, 600, 200), 122, 102)
+		_button(music, "Music", "music", Rect2(1080, 766, 450, 172), 78, 72)
+		strike.position = Vector2(152, 86)
+		strike.size = Vector2(246, 9)
+	else:
+		_button(play, "Play", "play", Rect2(478, 768, 564, 192), 115, 96)
+		_button(music, "Music", "music", Rect2(1118, 817, 348, 132), 60, 55)
+		strike.position = Vector2(118, 66)
+		strike.size = Vector2(190, 7)
+	music.add_child(strike)
+	if tip:
+		title.remove_child(tip)
+		tip.queue_free()
+	tip = text(title, "OK to play", 60, Rect2(0, 970, 1920, 76), CREAM, 16) if small else text(title, "OK to play", 38, Rect2(0, 1002, 1920, 50), CREAM, 11)
+
+
+## Put everything where it belongs on this shape of screen
+func arrange():
+	root.size = screen.size
+	if small != screen.small:
+		small = screen.small
+		_fill_title()
+	screen.centre(title)
+	lower = 216.0 * (screen.spread - 1.0)
+	title.position.y += lower
+	bar.position = Vector2(screen.edge(0, 19), screen.edge(1, 14))
+	pill.scale = Vector2.ONE * (1.35 if small else 1.0)
+	for b in bubbles:
+		b.scale = Vector2.ONE * (1.6 if small else 1.0)
+	caption.size = Vector2(screen.size.x, 160)
+	caption.position.x = 0.0
+	caption.pivot_offset = caption.size / 2
+	fade.position = Vector2(-20, -20)
+	fade.size = screen.size + Vector2(40, 40)
 
 
 func _button(b: Panel, words: String, icon: String, at: Rect2, size: int, pic: float):
 	b.position = at.position
 	b.size = at.size
 	b.pivot_offset = at.size / 2
-	title.add_child(b)
 	var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var x := (at.size.x - w - pic - 16) / 2
 	image(b, Pictures.icon(icon), Rect2(x, (at.size.y - pic) / 2, pic, pic))
@@ -186,14 +225,14 @@ func show_title(on: bool):
 
 ## The way back shows the controller's button when one is in use, and is bigger for fingers
 func using(pad: bool, finger: bool):
-	var k := 1.7 if finger else 1.0
+	var k := (2.45 if small else 1.7) if finger else 1.0
 	back.scale = Vector2.ONE * k
 	back.size = Vector2(124 if pad else 67, 74 if pad else 67)
 	back.position = Vector2(0, 0 if pad or finger else 3.5)
 	back.add_theme_stylebox_override("panel", plate(Color(INK, 0.45), INK, 0, 37))
 	back.get_node("Chevron").position = Vector2(0, 3.5 if pad else 0.0)
 	pad_key.visible = pad
-	pill.position = Vector2(back.size.x * k + 17, (back.size.y * k - 74) / 2 if finger else 0.0)
+	pill.position = Vector2(back.size.x * k + 17, (back.size.y * k - 74 * pill.scale.y) / 2 if finger else 0.0)
 	tip.text = "Tap to play" if finger else "OK to play"
 
 
@@ -225,12 +264,12 @@ func send_heart(from: Vector2, n: int):
 	var h := image(root, Pictures.icon("heart"), Rect2(from - Vector2(46, 42), Vector2(92, 84)))
 	h.add_to_group("flying")
 	h.scale = Vector2.ONE * 0.2
-	var to: Vector2 = bar.position + pill.position + full[n - 1].position + full[n - 1].size / 2 - Vector2(46, 42)
+	var to: Vector2 = bar.position + pill.position + (full[n - 1].position + full[n - 1].size / 2) * pill.scale - Vector2(46, 42)
 	var tw := h.create_tween()
 	tw.tween_property(h, "scale", Vector2.ONE * 1.25, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(h, "position", h.position + Vector2(-30, -110), 0.25).set_ease(Tween.EASE_OUT)
 	tw.tween_property(h, "position", to, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.parallel().tween_property(h, "scale", Vector2.ONE * 0.65, 0.6)
+	tw.parallel().tween_property(h, "scale", Vector2.ONE * 0.65 * pill.scale.x, 0.6)
 	tw.tween_callback(func():
 		h.queue_free()
 		hearts(n, true))
@@ -246,7 +285,7 @@ func stop_flying():
 ## `y` is its middle, on the 1600 by 900 stage
 func say(words: String, y := 433.0):
 	unsay()
-	caption.position.y = y * 1.2 - 80
+	caption.position.y = (screen.size.y - 1080.0) / 2 + lower + y * 1.2 - 80
 	caption.text = words
 	caption.scale = Vector2(0.4, 1.5)
 	caption.modulate.a = 1.0
@@ -274,5 +313,5 @@ func warm(on: bool):
 	for k in Pictures.ICONS:
 		image(root, Pictures.icon(k), Rect2(i * 60, 0, 60, 60)).set_meta("warm", 1)
 		i += 1
-	for l in ["Fly! More animals! Press OK! Closer! Got it! Hooray!", "Look out! Whoa! Whoops! Good dodging! to the shelter"]:
+	for l in ["Fly! More animals! Press OK! Closer! Got it! Hooray! Tap the animal!", "Look out! Whoa! Whoops! Good dodging! to the shelter"]:
 		text(root, l, 134, Rect2(0, 100, 1920, 200), CREAM, 36).set_meta("warm", 1)

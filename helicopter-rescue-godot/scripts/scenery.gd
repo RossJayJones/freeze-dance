@@ -550,6 +550,60 @@ func land(theme: String) -> Array:
 	return [_mesh(v, c, uv), _mesh(hv, hc, huv) if hv.size() else null]
 
 
+## More of the same land for a phone or a tablet, which sees past the edges of a TV's picture: beyond both sides, and nearer.
+## Everything here is out of a TV's sight. It's in a mesh of its own, so that a TV has nothing more to draw.
+func wings(theme: String) -> ArrayMesh:
+	key = theme
+	rng.seed = 11
+	var xmas := key == "christmas"
+	var hill: String = {forest = "6f8c78", winter = "bccfda", desert = "e2b67c", christmas = "b4b9d6"}[key]
+	var vale_: String = {forest = "8d9250", winter = "d8e5ea", desert = "d8a96b", christmas = "dcdfee"}[key]
+	var g: Array = {forest = ["b5a35c", "a8964f", "9e8b47"], winter = ["eaf1f2", "d2e0e6", "c9d9e0"], desert = ["e8c584", "dbb575", "cfa767"],
+		christmas = ["eef0f6", "d6d9ea", "ccd0e4"]}[key]
+	_land(hill, vale_, g)
+	v.clear()
+	c.clear()
+	uv.clear()
+	var near_ := Color(g[2]).darkened(0.05)
+	var x := -700.0
+	while x < 2300.0:                    # the ground in front
+		quad(ground(x, 990, 0.01), ground(x + 100, 990, 0.01), ground(x + 100, 1300, 0.01), ground(x, 1300, 0.01), near_, near_, near_.darkened(0.06), near_.darkened(0.06))
+		x += 100.0
+	var blades := {forest = ["6f7037", "8f8c48"], winter = ["a8977a", "c4b594"], desert = ["a98f4e", "cdb56c"], christmas = ["a8977a", "c4b594"]}
+	for i in 150:                        # and something growing on it
+		var at := Vector2(rng.randf_range(-200, 1800), rng.randf_range(925, 1190))
+		var len := 14 + rng.randf() * 26
+		mark([at, at + Vector2(len * 0.5, -4.5), at + Vector2(len, -2.5), at + Vector2(len * 0.5, -0.8)], near_.darkened(0.09) if i % 3 else near_.lightened(0.14))
+		if i % (3 if key in ["forest", "desert"] else 6) == 0:
+			var p := ground(rng.randf_range(-200, 1800), rng.randf_range(935, 1180))
+			for b in 5:
+				var h := 0.42 * rng.randf_range(0.6, 1.15)
+				var w := (b - 2) * 0.06
+				tri(p + Vector3(w - 0.036, 0, 0), p + Vector3(w + 0.036, 0, 0), p + Vector3(w * 2.6, h, 0), Color(blades[key][0]), Color(blades[key][0]), Color(blades[key][1]), Vector3(0, 0, 0.5))
+	for s in [-1, 1]:
+		var at := func(far: float) -> float: return 800.0 + s * (800.0 + far)      # so far beyond the edge of the stage
+		match key:
+			"forest":
+				for q in 3:
+					fir(at.call(150 + q * 75 + rng.randf() * 20), rng.randf_range(23, 30), 0.66 + rng.randf() * 0.2, "557457", "668a63", "46634a", "", 10)
+				poplar(at.call(200), 17.5, 0.9, "49674f", "5b7d5d", "3a5441", 10)
+				fir(at.call(305), 17.0, 0.85, "49674f", "5b7d5d", "3a5441", "", 10)
+				fir(at.call(245), 12.8, 1.1, "3d5a48", "4f7058", "2f483a")
+			"desert":
+				for q in 2:
+					saguaro(at.call(165 + q * 110), rng.randf_range(21, 28), 0.5 + rng.randf() * 0.12, "7f9466", "91a676", "697d55", 7)
+				saguaro(at.call(235), 13.0, 0.9, "5f7d52", "73915f", "4c6643", 9)
+				rock(at.call(300), 15.0, 0.9, "c98d5e", "ad7448")
+			_:
+				var far: Array = ["3f6a68", "4f7d77", "33574f", "eef2f6"] if xmas else ["4f7273", "5f8683", "3f5f62", "eef4f5"]
+				var near: Array = ["335a56", "436e66", "284843", "f2f5f8"] if xmas else ["3b5d5e", "4b716c", "2f4b4d", "f3f7f7"]
+				for q in 3:
+					fir(at.call(150 + q * 75 + rng.randf() * 20), rng.randf_range(23, 30), 0.66 + rng.randf() * 0.2, far[0], far[1], far[2], far[3], 10)
+				fir(at.call(300), 17.0, 0.85, far[0], far[1], far[2], far[3], 10)
+				fir(at.call(235), 12.8, 1.1, near[0], near[1], near[2], near[3])
+	return _mesh(v, c, uv)
+
+
 static func _mesh(vv, cc, uu) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)

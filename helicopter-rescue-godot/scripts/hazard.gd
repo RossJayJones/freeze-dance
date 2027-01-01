@@ -22,6 +22,8 @@ const ALL := {
 	santa = {name = "Santa", sn = "Santa", size = [360, 180], box = [300, 150], v = 250, hw = 118, hh = 38, ox = -6, oy = 0, wave = [24, 2], tilt = true, rare = true}}
 const MAKE := {dustdevil = "devil", tumbleweed = "weed"}
 
+static var side := 0.0                   # how much further out a wide screen shows, on each side
+
 var kind := ""
 var h: Dictionary
 var a: Actor
@@ -49,7 +51,8 @@ func _init(k := "", dir_ := 1.0, y_ := 0.0):
 	h = ALL[k]
 	dir = dir_
 	y = y_
-	secs = (1600.0 + h.size[0]) / h.v
+	secs = (1600.0 + h.size[0]) / h.v    # across a 16:9 screen
+	t = -side / h.v
 	var unit: float = float(h.size[0]) / h.box[0] * U
 	a = Actor.new(k, maker(k), unit)
 	a.wide = h.size[0] * U * 0.55
@@ -59,13 +62,17 @@ func _init(k := "", dir_ := 1.0, y_ := 0.0):
 	step(0.0)
 
 
+func gone() -> bool:
+	return t >= secs + side / h.v
+
+
 func wave(p: float) -> float:
 	return h.wave[0] * sin(p * PI * h.wave[1])
 
 
 ## Where it is, in pixels
 func here() -> Vector2:
-	var p := minf(1.0, t / secs)
+	var p: float = minf(1.0 + side / (1600.0 + h.size[0]), t / secs)
 	var x0: float = -h.size[0] / 2.0 if dir > 0 else 1600.0 + h.size[0] / 2.0
 	return Vector2(lerpf(x0, 1600.0 - x0, p), y + wave(p))
 

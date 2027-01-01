@@ -5,8 +5,8 @@ Christmas village. Animals wave and call for help. Fly over one, press OK to let
 line down, and carry it to the shelter. Five animals make a party, and then the next
 place comes round. There's no score, no timer and no way to lose.
 
-It's for young children who can't read yet, with a TV remote or a game controller, so
-everything is spoken as well as shown. It looks like an old classic cartoon made solid:
+It's for young children who can't read yet, with a TV remote, a game controller or a finger,
+so everything is spoken as well as shown. It looks like an old classic cartoon made solid:
 inked characters, painted scenery in warm, muted colours, squash and stretch, dust puffs
 and speed lines. It's made with Godot 4.7, all in code.
 
@@ -40,9 +40,20 @@ Options go after `--`, for example `--path . -- theme=desert`:
 
 | | Remote or keyboard | Controller | Mouse or finger |
 | --- | --- | --- | --- |
-| Fly, choose | Arrows | Stick or D-pad | Press or drag where to go |
-| Play; let the line down | OK, Enter | ✕, ○, △, Start | Tap the button; tap the helicopter, or an animal below it |
+| Fly, choose | Arrows | Stick or D-pad | Tap where to go, or hold and it follows |
+| Play; let the line down | OK, Enter | ✕, ○, △, Start | Tap the button; tap the animal below it, or the helicopter |
 | Back; on the title it quits | Back, Escape | □ | The arrow |
+
+By touch there's nothing to aim at closely:
+
+- Tap anywhere and the helicopter flies there. From low down it only goes sideways, so a
+  tap on an animal flies over it.
+- Hold a finger down and the helicopter comes to it and follows it. Let go, or slide off the
+  screen, and it stops.
+- Once it's over an animal, a tap on the animal lets the line down. So does a tap on the
+  helicopter. One thumb can fly while the other taps.
+- With several fingers down, the one that last did something flies: it went down, or slid
+  6 mm. So a resting palm does no harm, and lifting one finger never puts another in charge.
 
 ## How a round goes
 
@@ -52,7 +63,7 @@ Options go after `--`, for example `--path . -- theme=desert`:
   bubble, makes its own cry, and is named: "The bunny needs help!" It calls again every
   ten seconds or so.
 - When the helicopter is near enough, the animal gets a big bouncing arrow and a glow, and
-  the first few times the game says "Press OK!" Near enough is generous: 2.8 m each way,
+  the first few times the game says "Press OK!", or "Tap the animal!" to a finger. Near enough is generous: 2.8 m each way,
   where an animal is about 2 m tall.
 - OK lets the rescue line down, from any height. The helicopter slides right over the
   animal, which grabs on and is reeled up to swing below it.
@@ -111,6 +122,8 @@ turning up. The list is `stand_ins` in `scripts/lines.gd`. If that isn't recorde
 either, the machine's voice says the line. If there's no such voice, the game goes on
 without waiting.
 
+- On a phone, or as soon as a finger is used, three lines speak of tapping instead of the
+  arrows and OK. They're the `TAP` ones in `scripts/lines.gd`.
 - Every line is in `scripts/lines.gd`. A recording is found by its words, so they must
   match `phrases.json`. `tools/voice.sh` says if any don't.
 - **An app with the recordings in it mustn't be published.** They're private and this
@@ -118,6 +131,34 @@ without waiting.
   `tools/voice.sh none`, or `android-tv/build.sh no-voice` for the app.
 - On Linux the machine's voice needs `speech-dispatcher` and a voice such as
   `espeak-ng`. On the TV it's Android's own.
+
+## Phones and tablets
+
+The same app runs on them, in landscape either way up. `scripts/screen.gd` knows the shape
+of the screen and which part is safe from the camera, rounded corners and edge swipes.
+
+- The stage is the same 1600 by 900, in the middle. A wider screen shows more land and sky
+  beside it, and a squarer one more above and below. What flies past comes in from the
+  screen's own edge. The extra land is `wings()` in `scripts/scenery.gd`, a mesh that a TV
+  never draws.
+- Everything flat is laid out for 1920 x 1080. The title stays in the middle, and the way
+  back and the hearts go to the corner.
+- On a phone or a little tablet, under 112 mm high, the buttons are at least 9 mm, and the
+  hearts and the "Help!" bubbles are bigger.
+- Put away, the game pauses and goes quiet, and lets go of whatever was pressed. Coming back,
+  the round goes on. It's lost only if Android closes the app meanwhile.
+- A strong phone starts on the `full` picture, and others on `medium`. Either goes down a
+  level between rounds if it's too slow. The TV never changes by itself.
+
+To see one on a computer, give the dots to an inch, and the dots the camera takes from the
+left, top, right and bottom:
+
+```
+godot --path . --windowed --resolution 2400x1080 -- phone=450 cut=90,0,0,0
+```
+
+Other shapes worth trying: `1280x720 phone=294`, `1280x800 phone=189` and `2048x1536 phone=264`.
+For a real phone, build it with `no-voice` unless the phone is the family's own.
 
 ## On the TV
 
@@ -224,8 +265,14 @@ The game never loads them, and they aren't in the app.
 godot --path . res://test/rounds.tscn -- level=low        # every place, until every animal is safe
 godot --path . res://test/controls.tscn -- theme=forest out=/tmp
 godot --path . res://test/android.tscn -- log             # speech, with a stand-in for the Android app
+godot --path . --windowed --resolution 2400x1080 res://test/touch.tscn -- phone=450 cut=90,0,0,0   # by touch alone
 test/pack.sh first level=medium                           # a test on what's really in build/helicopter-rescue-3d.apk
+APK=helicopter-rescue-3d-no-voice.apk test/pack.sh first level=medium
 ```
+
+`touch` plays a whole round with fingers only. It checks the buttons' sizes, fingers that
+slide off, rest or get in each other's way, the back gesture, and being put away in
+mid-flight. Give it a screen as in "Phones and tablets". `look` takes the same options.
 
 Also `sky` (everything that flies past, bumped and dodged), `voice` (with recordings; make
 beeps to stand in for them with `clips.py`), `look` (pictures of a round), `levels` (frame

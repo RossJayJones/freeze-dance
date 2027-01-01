@@ -17,6 +17,7 @@ const Place := preload("res://scripts/place.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Save := preload("res://scripts/save.gd")
 const Scenery := preload("res://scripts/place_facts.gd")
+const Shape := preload("res://scripts/screen.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Speech := preload("res://scripts/speech.gd")
 
@@ -34,12 +35,16 @@ const VMAX := 520.0
 const VYMAX := 300.0
 const ROUND := 5
 const CARRY := 70.0
+const WIDE := Vector3(0, 7.6, 18)        # what the camera sees of the stage: its middle, and how many metres, top to bottom
 const SLOTS := [Vector2(1410, 796), Vector2(1500, 796), Vector2(1584, 796), Vector2(1454, 840), Vector2(1544, 840)]
 const THEMES := {
 	forest = {animals = ["bunny", "fox", "deer", "hedgehog", "duckling", "bear", "owl"], hazards = ["cloud", "eagle", "geese"], songs = ["Woodland stroll", "Hop along"]},
 	winter = {animals = ["arcticFox", "polarBear", "seal", "penguin", "snowyOwl", "reindeer"], hazards = ["snowcloud", "flurry", "geese"], songs = ["Snowball skate"]},
 	desert = {animals = ["fennec", "meerkat", "camel", "tortoise", "jackrabbit", "lizard"], hazards = ["dustdevil", "buzzard", "tumbleweed"], songs = ["Cactus trot"]},
 	christmas = {animals = ["reindeerBell", "robin", "penguinScarf", "bunnyHat", "polarBearGift"], hazards = ["snowcloud", "flurry", "balloons", "santa"], songs = ["Jingle bells"]}}
+const MOUSE := 99                        # it counts as a finger, with this number
+const TAP := 0.5                         # a touch shorter than this, in seconds, and that doesn't slide, is a tap
+const SLID := 6.0                        # how many mm a finger has to move to mean it
 const ARROWS := {KEY_LEFT: "L", KEY_RIGHT: "R", KEY_UP: "U", KEY_DOWN: "D"}
 
 var scene := "boot"                      # boot, title, play
@@ -98,7 +103,12 @@ var until := {}                          # a quick tap still counts for a moment
 var stick_dir := ""
 var target_x = null                      # where a mouse or a finger wants it
 var target_y = null
-var dragging := false
+var fingers := {}                        # those on the screen: number -> {at, from, meant, t, slid, on}
+var pilot := -1                          # the one that's flying, or -1
+var screen: Node                         # its shape, and whether it's a TV or in the hand
+var up := 0.0                            # how far the camera looks up on a squarer screen: more sky than ground. A share of look.z
+var side := 0.0                          # how many pixels of the stage a wide screen shows beyond each side
+var tapping := false                     # playing with a finger, so nothing should mention OK or the arrows
 var sel := 0
 var music_on := true
 
@@ -124,6 +134,7 @@ var pointer_k := 0.0
 var bang_k := 0.0
 var way_until := 0.0
 var way_dir := 1.0
+var warming := false                     # everything is being drawn once: see warm()
 
 
 func _ready():
@@ -134,6 +145,11 @@ func _ready():
 	quality = Quality.new()
 	quality.app = app
 	quality.game = self
+	screen = Shape.new()
+	screen.app = app
+	screen.opt = quality.opt
+	add_child(screen)
+	tapping = screen.hand
 	music_on = Save.music()
 	_plan()
 	cam.projection = Camera3D.PROJECTION_FRUSTUM
@@ -174,10 +190,30 @@ func _ready():
 	add_child(smooth)
 	hud = Hud.new()
 	hud.layer = 2
+	hud.screen = screen
 	add_child(hud)
 	add_child(quality)
+	_shape()
+	screen.changed.connect(_shape)
 	put_up(order[turn])
 	_camera(0.0)
+
+
+## How much there is to see depends on the screen. The stage stays as it is, in the middle: a wider screen shows more to its
+## sides, and a squarer one more above and below.
+func _shape():
+	side = maxf(0.0, (900.0 * screen.spread * screen.size.aspect() - 1600.0) / 2.0)
+	if side < 4.0:
+		side = 0.0
+	up = 0.2 * (screen.spread - 1.0)
+	Hazard.side = side
+	fx.more = Vector2(side * U, 9.0 * (screen.spread - 1.0))
+	for k in places:
+		places[k].shape(side, screen.spread)
+	hud.arrange()
+	hud.using(hud.pad_key.visible, tapping)
+	hud.choose(sel)
+	hud.strike.visible = not music_on
 
 
 ## Which places there are, and in what order. In December Christmas joins in, and comes first.
@@ -248,6 +284,10 @@ func warm():
 	add_child(all[-1])
 	for s in [mark, pointer, way, bang, ring, heli.stars]:
 		s.visible = true
+	warming = true                       # or _signs would hide them again before they're drawn
+	for s in [mark, pointer, way, bang]:
+		s.position = spot(800, 625) + Vector3(0, 0, 0.6)
+	ring.position = spot(800, 830) + Vector3(0, 0.12, 0)
 	fx.puffs(Vector3(0, 3, 0), 2)
 	fx.sparkles(Vector3(0, 3, 0), 2)
 	fx.confetti()
@@ -258,6 +298,8 @@ func warm():
 			await RenderingServer.frame_post_draw
 	for a in all:
 		a.queue_free()
+	warming = false
+	_signs(0.0)
 	fx.clear()
 	hud.warm(false)
 	put_up(order[turn])
@@ -379,8 +421,7 @@ func _clear():
 	lock = null
 	show_shelter = false
 	way_until = 0.0
-	target_x = null
-	target_y = null
+	_let_go()
 	fx.clear()
 	hud.stop_flying()
 	hud.fade.visible = false
@@ -461,7 +502,7 @@ func new_round(first: bool):
 		sound.stop_music()
 	start_music()
 	if first:
-		say("Fly!", Lines.FLY)
+		say("Fly!", Lines.FLY_TAP if tapping else Lines.FLY)
 	else:
 		say("More animals!", Lines.MORE)
 	after(2500, spawn)
@@ -605,6 +646,8 @@ func _grab(n: Dictionary):
 func deliver():
 	state = "deliver"
 	lock = PADX
+	target_x = null                      # a tap beyond the shelter has done its work
+	target_y = null
 	show_shelter = false
 	after(450, func():
 		sound.play("drop")
@@ -701,6 +744,7 @@ func _next_place():
 		friends = []
 		turn = (turn + 1) % order.size()
 		put_up(order[turn])
+		quality.rest()
 		look = Vector3(0, 7.6, 18)
 		state = "wait"                   # OK does nothing until the round starts
 		hud.fade.modulate.a = 1.0
@@ -813,7 +857,7 @@ func _fly_past(dt: float):
 	if hz == null:
 		return
 	hz.step(dt)
-	if hz.t >= hz.secs:
+	if hz.gone():
 		hz.queue_free()
 		hz = null
 		hz_next = clock + 4.0 + randf() * 3.0
@@ -950,11 +994,18 @@ func _input(e: InputEvent):
 	elif e is InputEventJoypadMotion:
 		if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 			_stick(e.device)
-	elif e is InputEventMouse and scene != "boot":
-		_pointer(e)
+	elif scene == "boot":
+		return
+	elif e is InputEventScreenTouch:
+		_touch(e.index, e.position, e.pressed and not e.canceled, e.canceled)
+	elif e is InputEventScreenDrag:
+		_slide(e.index, e.position)
+	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:      # Godot also makes a mouse of the first finger
+		_mouse(e)
 
 
 func _used(pad: bool, finger := false):
+	tapping = finger
 	hud.using(pad, finger)
 	last_in = clock
 	nags = 0
@@ -990,51 +1041,120 @@ func ok():
 		drop()
 
 
-## Buttons work as you'd expect. Tap the helicopter, or an animal below it, to drop the line, and anywhere else to fly there.
-func _pointer(e: InputEventMouse):
-	var finger := e.device == InputEvent.DEVICE_ID_EMULATION
-	if not finger and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
+func _mouse(e: InputEventMouse):
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if e is InputEventMouseMotion:
-		if dragging and scene == "play":
-			_aim(_under(e.position))
+		_slide(MOUSE, e.position)
+	elif e.button_index == MOUSE_BUTTON_LEFT:
+		_touch(MOUSE, e.position, e.pressed)
+
+
+## Buttons work as you'd expect. In play, hold a finger anywhere and the helicopter comes to it and follows it, until it's let
+## go of. A quick tap sends it there. Tap an animal it's over, or the helicopter itself, and the line goes down.
+## With several fingers down, the one that last did something flies: went down, or slid. So a resting palm does no harm,
+## whether it came before or after the finger, and lifting one never leaves another in charge. A hand holding the device may
+## touch the very edge too, and that never takes over from a finger that's flying.
+func _touch(id: int, at: Vector2, down: bool, canceled := false):
+	if not down:
+		_lift(id, canceled)
 		return
-	if e.button_index != MOUSE_BUTTON_LEFT:
+	var flying_it := pilot                # _used forgets where a tap sent it, but a finger that's still down goes on
+	_used(false, id != MOUSE)
+	var on: String = hud.hit(at)
+	# not just after the screen changes, so that an eager second tap doesn't press what has just appeared
+	if scene != "play" and clock - scene_at < 0.4:
 		return
-	if not e.pressed:
-		dragging = false
-		return
-	var on: String = hud.hit(e.position)
-	_used(false, finger)
-	if on == "back":
+	# at the far left the helicopter flies under the way back, and then it's whichever is nearer that was meant
+	var it := cam.unproject_position(heli.position)
+	if on == "back" and not (scene == "play" and at.distance_to(it) < at.distance_to(hud.back.get_global_rect().get_center())):
 		back()
-	elif scene == "title":
+		return
+	if scene == "title":
 		if on:
 			choose(1 if on == "music" else 0, false)
 			pressed()
-	elif scene == "play":
-		var p := _under(e.position)
-		if absf(p.x - x) < 130 and absf(p.y - y) < 100:
-			drop()
-			return
+		return
+	var p := _under(at)
+	var f := {at = at, from = at, meant = at, t = clock, slid = false, on = absf(p.x - x) < 130 and absf(p.y - y) < 100, off = Vector2.ZERO}
+	fingers[id] = f
+	if state == "fly" and not f.on:      # the helicopter may be flying low, right over its head
 		for n in need:
-			if absf(n.x - p.x) < 80 and p.y > 625 and absf(n.x - x) <= NEAR:
+			var b: Control = hud.bubbles[n.bubble]
+			var called := b.visible and b.get_global_rect().has_point(at)      # its "Help!" will do for the animal
+			if called:
+				f.off.x = n.x - p.x
+			if (called or absf(n.x - p.x) < 110 and p.y > n.top - 100) and absf(n.x - x) <= NEAR:
+				f.slid = true                # it's done its work, though sliding it still flies
 				drop()
 				return
-		dragging = true
-		_aim(p)
+	if flying_it != -1 and not screen.safe.has_point(at):
+		f.slid = true
+		return
+	if f.on:
+		f.off = Vector2(x, y) - _aimed(at)   # it's been taken hold of, so it doesn't jump
+	pilot = id
+
+
+func _slide(id: int, at: Vector2):
+	if not fingers.has(id):
+		return
+	var f: Dictionary = fingers[id]
+	f.at = at
+	if at.distance_to(f.meant) > SLID * screen.mm:
+		f.meant = at
+		f.slid = true
+		last_in = clock
+		if pilot != id:
+			f.off = Vector2.ZERO
+			pilot = id
+
+
+func _lift(id: int, canceled := false):
+	if not fingers.has(id):
+		return
+	var f: Dictionary = fingers[id]
+	fingers.erase(id)
+	if id != pilot:
+		return
+	pilot = -1
+	if canceled or f.slid or clock - f.t > TAP or state in ["drop", "deliver"]:
+		target_x = null
+		target_y = null
+	elif f.on:
+		target_x = null
+		target_y = null
+		drop()
+	else:
+		_aim(_aimed(f.at) + f.off)
+
+
+## Nothing is held any more, and it isn't on its way anywhere
+func _let_go():
+	fingers.clear()
+	pilot = -1
+	target_x = null
+	target_y = null
 
 
 func _aim(p: Vector2):
-	last_in = clock
 	target_x = clampf(p.x, XMIN, XMAX)
-	if p.y < YMAX + 100:
-		target_y = clampf(p.y, YMIN, YMAX)
+	target_y = clampf(p.y, YMIN, YMAX) if p.y < YMAX + 100 else null      # from lower down it only goes sideways
 
 
 ## What's under a point on the screen, in the game's pixels
 func _under(at: Vector2) -> Vector2:
-	var world := Vector2(look.x + (at.x / 1920.0 - 0.5) * look.z * 16.0 / 9.0, look.y - (at.y / 1080.0 - 0.5) * look.z)
+	return _stage(at, look)
+
+
+## The same, for flying: as if the camera never came closer, or the place under a still finger would move as it does
+func _aimed(at: Vector2) -> Vector2:
+	return _stage(at, look if state == "party" else WIDE)
+
+
+func _stage(at: Vector2, seen: Vector3) -> Vector2:
+	var tall: float = seen.z * screen.spread
+	var world := Vector2(seen.x + (at.x / screen.size.x - 0.5) * tall * screen.size.aspect(), seen.y + up * seen.z - (at.y / screen.size.y - 0.5) * tall)
 	return Vector2(world.x / U + 800.0, 830.0 - world.y / U)
 
 
@@ -1045,13 +1165,18 @@ func _notification(what):
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		held.clear()                     # let go of everything, so it doesn't fly on by itself
 		until.clear()
-		dragging = false
+		stick_dir = ""
+		_let_go()
 		if what == NOTIFICATION_APPLICATION_PAUSED and sound:
+			get_tree().paused = true     # a phone may keep drawing for a while after it's been put away
 			sound.hush()
 			speech.hush()
-	elif what == NOTIFICATION_APPLICATION_RESUMED and sound and scene == "play":
-		start_music()
-		sound.rev(0.0)
+	elif what == NOTIFICATION_APPLICATION_RESUMED and sound:
+		get_tree().paused = false
+		if scene == "play":
+			last_in = clock
+			start_music()
+			sound.rev(0.0)
 
 
 func _steer() -> Vector2:
@@ -1065,16 +1190,13 @@ func _steer() -> Vector2:
 			d.y = signf(s.y)
 	if d.x or d.y:
 		last_in = clock
+	if pilot != -1:
+		_aim(_aimed(fingers[pilot].at) + fingers[pilot].off)
+	# to where a finger wants it, slowing down as it gets there
 	if d.x == 0 and target_x != null:
-		if absf(target_x - x) < 15:
-			target_x = null
-		else:
-			d.x = signf(target_x - x)
+		d.x = clampf((target_x - x) * 3.5 / VMAX, -1.0, 1.0) if absf(target_x - x) > 8 else 0.0
 	if d.y == 0 and target_y != null:
-		if absf(target_y - y) < 12:
-			target_y = null
-		else:
-			d.y = signf(target_y - y)
+		d.y = clampf((target_y - y) * 3.5 / VYMAX, -1.0, 1.0) if absf(target_y - y) > 6 else 0.0
 	return d
 
 
@@ -1123,7 +1245,7 @@ func _fly(dt: float):
 		v = 0.0
 		x += (lock - x) * (1.0 - exp(-dt * 12.0))
 	else:
-		v += (d.x * VMAX - v) * (1.0 - exp(-dt * (3.5 if d.x else (1.6 if loose else 7.0))))
+		v += (d.x * VMAX - v) * (1.0 - exp(-dt * (3.5 if d.x and absf(d.x * VMAX) > absf(v) else (1.6 if loose else 7.0))))
 		if d.x == 0 and absf(v) < 3:
 			v = 0.0
 		x += v * dt
@@ -1132,7 +1254,7 @@ func _fly(dt: float):
 			v = 0.0
 	# up and down with the same easing; it stays put while the line is down
 	if lock == null and flying():
-		vy += (d.y * VYMAX - vy) * (1.0 - exp(-dt * (4.0 if d.y else (1.6 if loose else 7.0))))
+		vy += (d.y * VYMAX - vy) * (1.0 - exp(-dt * (4.0 if d.y and absf(d.y * VYMAX) > absf(vy) else (1.6 if loose else 7.0))))
 		if d.y == 0 and absf(vy) < 3:
 			vy = 0.0
 		y += vy * dt
@@ -1143,8 +1265,8 @@ func _fly(dt: float):
 		vy = 0.0
 		if state == "party":
 			y += (300.0 - y) * (1.0 - exp(-dt * 1.6))
-	if d.x and d.x != heli.face and lock == null:
-		heli.face = d.x
+	if absf(d.x) > 0.25 and signf(d.x) != heli.face and lock == null:
+		heli.face = signf(d.x)
 	var sp := absf(v) / VMAX
 	sound.rev(maxf(sp, absf(vy) / VYMAX))
 	if d.x and last_d == 0.0 and lock == null and absf(v) < 60:
@@ -1179,7 +1301,10 @@ func _fly(dt: float):
 				if prompts < 3 or press_next:
 					prompts += 1
 					press_next = false
-					say("Press OK!", Lines.PRESS)
+					if tapping:
+						say("Tap the animal!", Lines.PRESS_TAP)
+					else:
+						say("Press OK!", Lines.PRESS)
 	elif state == "carry" and x >= SHELTER and not loose:
 		deliver()
 
@@ -1206,7 +1331,9 @@ func _now_and_then():
 			nags += 1
 			last_in = clock
 			var line: String = Lines.FLY_NAG % need[0].who.name
-			if say("Fly!", line) != line:
+			if tapping:
+				say("Tap the animal!", Lines.PRESS_TAP if nearest() else Lines.FLY_NAG_TAP)
+			elif say("Fly!", line) != line:
 				press_next = true        # a recording stood in, without the "Then press OK!"
 
 
@@ -1217,9 +1344,11 @@ func _animals(dt: float):
 			n.c.look = n.c.look.lerp(to, 1.0 - exp(-dt * 6.0))
 		n.c.step(dt)
 		var b: Control = hud.bubbles[n.bubble]
-		b.visible = clock - n.born > 0.25 and absf(n.c.position.x - look.x) < look.z * 0.889 - 1.0
+		b.visible = clock - n.born > 0.25 and absf(n.c.position.x - look.x) < look.z * 0.889 - 1.0 + side * U
 		b.position = cam.unproject_position(spot(n.x + 11, n.top - 74 + 4 * sin(clock * 4.5 + n.x)))
 		b.rotation = 0.05 * sin(clock * 4.5 + n.x)
+		if screen.hand and absf(mark.get_meta("x", -999.0) - n.x) < 1.0:
+			b.position.x += mark_k * (26.0 + 41.0 * b.scale.x)     # aside from the arrow. A TV has them as they always were.
 	for f in friends:
 		if f.has_meta("leap"):
 			var l: Dictionary = f.get_meta("leap")
@@ -1242,6 +1371,8 @@ func _animals(dt: float):
 
 ## The arrows and the "!"
 func _signs(dt: float):
+	if warming:
+		return
 	var playing := scene == "play"
 	var bob := sin(clock * PI / 0.42) * 0.5 + 0.5
 	mark_k = move_toward(mark_k, 1.0 if near and state == "fly" and playing else 0.0, dt * 7.0)
@@ -1273,7 +1404,8 @@ func _signs(dt: float):
 		if warn.t < 0.34:
 			s = lerpf(0.2, 1.25, sin(clampf(warn.t / 0.34, 0, 1) * PI * 0.62))
 			tw = 0.0
-		bang.position = spot(85 if warn.dir > 0 else 1515, warn.y) + Vector3(0, 0, 0.8)
+		var edge: float = 85.0 - side + (screen.edge(0 if warn.dir > 0 else 2, 0.0) * 0.833 + 14.0 if screen.hand else 0.0)
+		bang.position = spot(edge if warn.dir > 0 else 1600.0 - edge, maxf(warn.y, 265.0) if screen.small and warn.dir > 0 else warn.y)      # below the way back + Vector3(0, 0, 0.8)
 		bang.basis = (Basis(Vector3.UP, 0.35 if warn.dir > 0 else -0.35) * Basis(Vector3.BACK, tw)).scaled(Vector3.ONE * s)
 	elif bang_k > 0.0:
 		bang_k = maxf(0.0, bang_k - dt * 5.0)
@@ -1283,8 +1415,7 @@ func _signs(dt: float):
 ## The camera sees exactly that stage at the depth the game is played, wherever it stands, so sliding it sideways only
 ## shows the depth. It comes closer just for the moments when the helicopter is held still, and is back before it isn't.
 func _camera(dt: float):
-	var wide := Vector3(0, 7.6, 18)
-	var want := wide
+	var want := WIDE
 	if scene == "play":
 		if state == "drop" and lock != null and not (heli.cargo and heli.length < 260):
 			want = Vector3(clampf((x - 800) * U, -5.2, 5.2), 6.9, 14.6)
@@ -1292,11 +1423,11 @@ func _camera(dt: float):
 			want = Vector3(5.6, 6.5, 13.8)
 		elif state == "party":
 			# the helicopter comes down to join in, and can still be flown: wider if it goes off to the left
-			want = Vector3(6.2, 5.3, 13.4).lerp(wide, clampf((760.0 - x) / 420.0, 0, 1))
-	look = look.lerp(want, 1.0 - exp(-dt * (4.5 if want == wide else 2.6)))
+			want = Vector3(6.2, 5.3, 13.4).lerp(WIDE, clampf((760.0 - x) / 420.0, 0, 1))
+	look = look.lerp(want, 1.0 - exp(-dt * (4.5 if want == WIDE else 2.6)))
 	var slide := (x - 800.0) / 700.0 * 2.6 if scene == "play" else 2.6 * sin(clock * 0.28)
 	orbit = lerpf(orbit, slide, 1.0 - exp(-dt * 1.6))
 	eye = Vector3(orbit + look.x * 0.7, 7.6 + (look.y - 7.6) * 0.5, 30.0 * lerpf(1.0, look.z / 18.0, 0.8))
 	cam.position = eye
-	cam.size = look.z * cam.near / eye.z
-	cam.frustum_offset = Vector2(look.x - eye.x, look.y - eye.y) * cam.near / eye.z
+	cam.size = look.z * screen.spread * cam.near / eye.z
+	cam.frustum_offset = Vector2(look.x - eye.x, look.y + up * look.z - eye.y) * cam.near / eye.z

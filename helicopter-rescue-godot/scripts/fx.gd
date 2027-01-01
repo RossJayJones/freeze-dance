@@ -7,6 +7,7 @@ const PAPER := [Color("e8b33a"), Color("cf4a2f"), Color("2f7470"), Color("fbf0d6
 
 var pools := {}
 var dust := Color("e9d9b0")             # the colour of what's kicked up: earth, snow or sand
+var more := Vector2.ZERO                 # metres that a wide or a tall screen shows beyond a 16:9 one
 var few := 1.0                          # share of the confetti
 
 
@@ -143,7 +144,7 @@ func puffs(at: Vector3, n := 4, s := 1.0):
 
 func confetti():
 	for i in int(40 * few):
-		var b := _add("paper", Vector3(randf_range(-6, 19), 12.5 + randf_range(0, 7), randf_range(-3, 5)), Vector3(0, -4.6, 0), 4.6, 0.14, PAPER[randi() % 6])
+		var b := _add("paper", Vector3(randf_range(-6 - more.x, 19 + more.x), 12.5 + more.y + randf_range(0, 7), randf_range(-3, 5)), Vector3(0, -4.6, 0), 4.6, 0.14, PAPER[randi() % 6])
 		b.spin = randf_range(-5, 5)
 		b.tumble = randf_range(3, 8)
 

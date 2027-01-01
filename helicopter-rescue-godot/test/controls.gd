@@ -146,10 +146,10 @@ func _ready():
 	check(game.scene == "title", "controller: square goes back")
 	# ---------------- a mouse
 	await wait(0.5)
-	await click(Vector2(1290, 880))
+	await click(mid(game.hud.music))
 	check(not game.music_on, "mouse: Music")
-	await click(Vector2(1290, 880))
-	await click(Vector2(760, 860))
+	await click(mid(game.hud.music))
+	await click(mid(game.hud.play))
 	check(game.scene == "play", "mouse: Play")
 	await until(func(): return game.need.size() > 0)
 	n = game.need[0]
@@ -159,21 +159,16 @@ func _ready():
 	check(game.state == "drop" and game.lock != null, "mouse: a click on the animal lets the line down")
 	await until(func(): return game.state == "carry")
 	# ---------------- a finger, dragged
-	await click(Vector2(900, 400), true, false, true)
+	await touch(0, Vector2(900, 400), true)
 	for i in 12:
-		var e := InputEventMouseMotion.new()
-		e.position = Vector2(900 + i * 60, 400)
-		e.global_position = e.position
-		e.relative = Vector2(60, 0)
-		e.device = InputEvent.DEVICE_ID_EMULATION
-		Input.parse_input_event(e)
+		await slide(0, Vector2(900 + i * 60 - 60, 400), Vector2(900 + i * 60, 400))
 		await wait(0.05)
-	await click(Vector2(1580, 400), false, true, true)
-	check(await until(func(): return game.state == "deliver", 8), "finger: drag it to the shelter")
+	check(await until(func(): return game.state == "deliver", 8), "finger: it leads the helicopter to the shelter")
+	await touch(0, Vector2(1560, 400), false)
 	await snap("finger")
 	check(game.hud.back.scale.x > 1.5, "  with a bigger way back")
 	await until(func(): return game.state == "fly")
-	await click(Vector2(55, 55), true, true, true)
+	await click(mid(game.hud.back), true, true, true)
 	check(game.scene == "title", "finger: the way back")
 	await wait(0.5)
 	check(game.hud.tip.text == "Tap to play", "  and the title says tap")

@@ -4,6 +4,7 @@ extends Node
 ##
 ## Computer:  godot --path . -- level=low log
 ## TV:        am start ... --es level low       (works while it's running too; see README)
+## A phone or a tablet starts on full if it looks strong enough, and goes down a level, between rounds, if it turns out too slow.
 ## Either can also take tweak=, to try one thing at a time: tweak=shadow=0,cap=30
 
 const LEVELS := {
@@ -24,10 +25,13 @@ var level := ""
 var tweak := ""
 var now := {}
 var logging := false
+var steps := false                       # may go down a level by itself: never on a TV, nor when a level was asked for
+var rough := 0                           # seconds of play in a row that weren't smooth
 var gpu := false                         # tweak gpu=1: also time the graphics chip, if its driver can
 var blobs: MultiMeshInstance3D
 var last := 0
 var asked := 0
+var since := 0
 var times := PackedFloat32Array()
 
 
@@ -47,14 +51,29 @@ func _init():
 func _ready():
 	logging = opt.has("log") or app != null
 	if logging:
-		print("%s start %s %s, %s, %s, window %s" % [TAG, OS.get_model_name(), Engine.get_architecture_name(), RenderingServer.get_video_adapter_name(),
-			RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size()])
-	level = opt.get("level", "full" if app == null else "medium")
+		print("%s start %s %s, %s, %s, window %s, safe %s, %d MB" % [TAG, OS.get_model_name(), Engine.get_architecture_name(), RenderingServer.get_video_adapter_name(),
+			RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size(),
+			DisplayServer.get_display_safe_area(), OS.get_memory_info().get("physical", 0) / 1048576])
+	level = opt.get("level", "full" if app == null or strong() else "medium")
+	steps = game.screen.hand and not opt.has("level")
 	tweak = opt.get("tweak", "")
 	if not LEVELS.has(level):
 		level = "full"
 	if app == null or not _ask():
 		use(level, tweak)
+
+
+## A phone or tablet that should manage the full picture: 64-bit, with a recent graphics chip and 5 GB of memory or more
+func strong() -> bool:
+	return game.screen.hand and Engine.get_architecture_name() == "arm64" and RenderingServer.get_video_adapter_api_version().contains("ES 3.2") \
+		and OS.get_memory_info().get("physical", 0) > 5 * 1000000000
+
+
+## Called between rounds, while the screen is dark, where a hitch won't be noticed
+func rest():
+	if steps and rough >= 4 and level != "low":
+		use("medium" if level == "full" else "low", tweak)
+	rough = 0
 
 
 ## Has the app been started again with another level? True if it was changed
@@ -67,6 +86,7 @@ func _ask() -> bool:
 		l = level
 	if l == level and t == tweak and not now.is_empty():
 		return false
+	steps = false
 	use(l, t)
 	return true
 
@@ -170,7 +190,7 @@ func _place_blobs():
 func _process(_dt):
 	if blobs and blobs.visible:
 		_place_blobs()
-	if not logging:
+	if not logging and not steps:
 		return
 	var t := Time.get_ticks_usec()
 	if last:
@@ -180,7 +200,11 @@ func _process(_dt):
 		return
 	asked = t
 	if times.size() > 2:
-		_tell()
+		if logging:
+			_tell()
+		if game.scene == "play" and game.clock - game.scene_at > 2.0:      # less than about 45 frames a second
+			rough = rough + 1 if times.size() * 1000000.0 / maxf(1.0, t - since) < 45.0 else maxi(0, rough - 1)
+	since = t
 	times.clear()
 	if app:
 		_ask()

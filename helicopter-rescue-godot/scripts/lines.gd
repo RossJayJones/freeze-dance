@@ -10,9 +10,11 @@ const PLAY := "Play"
 const MUSIC_ON := "Music on"
 const MUSIC_OFF := "Music off"
 const FLY := "Fly the helicopter with the arrows: left and right, up and down. Find the animals that need help!"
+const FLY_TAP := "Tap where you want to fly! Find the animals that need help!"      # the TAP ones are for a finger
 const MORE := "More animals need help! Off we go!"
 const HELP := "The %s needs help!"
 const PRESS := "Press OK!"
+const PRESS_TAP := "Tap the animal!"
 const LEFT := "Get a bit closer! The %s is that way, to the left."
 const RIGHT := "Get a bit closer! The %s is that way, to the right."
 const CLOSER := "Get a bit closer!"
@@ -21,6 +23,7 @@ const GOT := "Got the %s! Fly to the shelter!"
 const SHELTER := "Fly to the shelter!"
 const SHELTER_NAG := "Fly right, to the shelter!"
 const FLY_NAG := "Use the arrows to fly to the %s. Then press OK!"
+const FLY_NAG_TAP := "Tap the animal to fly there. Then tap it again!"
 const LOOK_OUT := "Look out!"
 const LOOK_OUT_FOR := "Look out! %s!"
 const SANTA := "Look out! Here comes Santa!"
@@ -38,7 +41,7 @@ static var _instead := {}
 
 ## All of them, spelled out
 static func every() -> Array:
-	var out := [PLAY, MUSIC_ON, MUSIC_OFF, FLY, MORE, PRESS, CLOSER, SHELTER, SHELTER_NAG, LOOK_OUT, SANTA, HO, SANTA_DODGED, SANTA_BUMP, BUMPS[0], BUMPS[1], PARTY] + DODGED
+	var out := [PLAY, MUSIC_ON, MUSIC_OFF, FLY, MORE, PRESS, CLOSER, SHELTER, SHELTER_NAG, LOOK_OUT, SANTA, HO, SANTA_DODGED, SANTA_BUMP, BUMPS[0], BUMPS[1], PARTY, FLY_TAP, PRESS_TAP, FLY_NAG_TAP] + DODGED
 	var names := {}
 	for id in Animals.WHO:
 		names[Animals.WHO[id].name] = 1

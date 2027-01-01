@@ -23,6 +23,7 @@ func _init():
 		_shape(id, Callable(Machines, id))
 	for k in Scenery.KEYS:
 		Store.thing("land_" + k, func(): return Scenery.new().land(k))
+		Store.thing("wings_" + k, func(): return Scenery.new().wings(k))
 		_shape("shelter_" + k, Scenery.shelter.bind(k))
 		_shape("front_" + k, Scenery.front.bind(k))
 		_shape("clouds_" + k, Scenery.clouds.bind(k))

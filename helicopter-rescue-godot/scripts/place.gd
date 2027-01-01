@@ -15,6 +15,8 @@ var front: Actor
 var clouds: Actor
 var halo: MeshInstance3D
 var snow: MeshInstance3D
+var side := 0.0                          # how much further out a wide screen shows, in the game's pixels
+var wings: MeshInstance3D
 var clock := 0.0
 var open := 0.0                          # the doors, 0..1
 var open_to := 0.0
@@ -62,6 +64,21 @@ static func _mesh(m: Mesh, shader: String) -> MeshInstance3D:
 	return o
 
 
+## A phone or a tablet sees past the edges of what a TV shows, so there's more land there. A TV never draws it.
+func shape(side_: float, spread: float):
+	side = side_
+	var more := side > 0.0 or spread > 1.0
+	if more and wings == null:
+		wings = _mesh(Store.thing("wings_" + key, func(): return load("res://scripts/scenery.gd").new().wings(key)), "paint")
+		add_child(wings)
+	if wings:
+		wings.visible = more
+	if snow:
+		snow.material_override.set_shader_parameter("spread", Vector2(1.0 + side / 800.0, spread))
+	tick = 1                             # so that the clouds move at once
+	step(0.0)
+
+
 func light():
 	var l: Array = Scenery.LIGHT[key]
 	RenderingServer.global_shader_parameter_set("sun_tint", l[0])
@@ -81,7 +98,7 @@ func step(dt: float):
 		var u := fmod(clock / c[2] + 0.2 + i * 0.3, 1.0)
 		var d := 70.0
 		var k: float = c[1] / 100.0 * Scenery.U * (30.0 + d) / 30.0
-		clouds.bone(i, Transform3D(Basis.from_scale(Vector3.ONE * k), Scenery.place(-c[1] * 0.5 - 60 + (1720.0 + c[1]) * u, c[0] + c[1] * 0.225, d)))
+		clouds.bone(i, Transform3D(Basis.from_scale(Vector3.ONE * k), Scenery.place(-c[1] * 0.5 - 60 - side + (1720.0 + c[1] + side * 2.0) * u, c[0] + c[1] * 0.225, d)))
 	clouds.push()
 	var wide := open * open * (3.0 - 2.0 * open)
 	match key:
