@@ -21,6 +21,7 @@ var music := AudioStreamPlayer.new()
 var tune := {}                           # what's playing: {file, bpm, beats, seconds, starts, from}
 var streams := {}                        # the tunes, ready to play. Opened off to one side, as it takes a slow TV a moment
 var opening := {}
+var lock := Mutex.new()
 var playing := false
 var loud := 1.0
 var duck := 0.0                          # seconds left to stay quieter for
@@ -105,7 +106,9 @@ func _open(id: String):
 	var ogg: PackedByteArray = load(baked).get_meta("ogg") if Store.from_file and ResourceLoader.exists(baked) else FileAccess.get_file_as_bytes(tunes[id].file)
 	var s := AudioStreamOggVorbis.load_from_buffer(ogg)
 	s.loop = true
+	lock.lock()                          # four of these run at once, and a dictionary can only take one at a time: it crashed
 	streams[id] = s
+	lock.unlock()
 
 
 func stream(id: String) -> AudioStream:
@@ -182,6 +185,16 @@ func dip():
 	dip_t = 0.0
 
 
+## The whole game stands still (away.gd), and the tune with it. Nothing else is worth finishing afterwards
+func pause():
+	for p in players:
+		p.stop()
+
+
+func carry_on():
+	lost = 3                             # the clock is put right at the first look
+
+
 func hush():
 	stop()
 	for p in players:
@@ -200,7 +213,7 @@ func _process(dt: float):
 	if at < raw - tune.seconds * 0.5:
 		rounds += 1
 	raw = at
-	var true_pos := at + rounds * float(tune.seconds) + AudioServer.get_time_since_last_mix() - latency
+	var true_pos := at + rounds * float(tune.seconds) + minf(AudioServer.get_time_since_last_mix(), 0.2) - latency
 	# follow it smoothly: it comes in lumps, one for each piece of sound that's mixed
 	pos += dt
 	off = true_pos - pos

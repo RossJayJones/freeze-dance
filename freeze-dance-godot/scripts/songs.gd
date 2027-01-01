@@ -33,6 +33,7 @@ func _ready():
 	add_child(player)
 	player.finished.connect(_ended)
 	look()
+	picking = app != null and app.pickState() > 1      # Android closed the game while the picker was open, and started it again
 
 
 ## Can songs be chosen here at all?
@@ -176,6 +177,17 @@ func stop():
 		app.songPause()
 	elif player.playing:
 		player.stream_paused = true
+
+
+## The whole game stands still (away.gd). Godot's own player does too, but Android's has to be told.
+func pause():
+	if app and playing:
+		app.songPause()
+
+
+func carry_on():
+	if app and playing:
+		app.songPlay(ProjectSettings.globalize_path(files[at]), LOUD * volume)
 
 
 func dip():

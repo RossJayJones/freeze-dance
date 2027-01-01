@@ -13,6 +13,7 @@ class App extends RefCounted:
 	var made := []
 	var can := true
 
+	func isTv() -> bool: return true
 	func ready() -> void: ready_ = true
 	func option(n: String) -> String: return opts.get(n, "")
 	func say(t: String) -> void:

@@ -29,6 +29,7 @@ func _ready():
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	stage.size = Vector2(1920, 1080)
+	get_viewport().size_changed.connect(_fit)
 	var plan := Pictures.intro_layers()
 	var win := Rect2(plan.window[0] * 1920, plan.window[1] * 1080, plan.window[2] * 1920, plan.window[3] * 1080)
 	var window := Control.new()          # cuts off what goes below it; a copy of the badge with a hole hides the corners
@@ -55,7 +56,7 @@ func _ready():
 		if l.name == "fmBg":
 			root.add_child(n)
 			root.add_child(stage)
-			n.size = Vector2(1920, 1080)
+			n.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		elif l.name.begins_with("fmStar"):
 			stage.add_child(n)
 			stars.append(n)
@@ -79,6 +80,16 @@ func _ready():
 	letters = after
 	for n in ["fmWink", "fmSpark", "fmPuff"]:
 		part[n].modulate.a = 0.0
+	_fit()
+
+
+## The badge is in the middle, and what's behind it fills a screen of any shape. android-tv/GodotApp.java does the same.
+func _fit():
+	var all := get_viewport().get_visible_rect().size
+	root.size = all
+	part.fmBg.position = Vector2.ZERO
+	part.fmBg.size = all
+	stage.position = (all - stage.size) / 2
 
 
 ## The value at time t from keys [ms, value, ease]: "in", "out" or in and out

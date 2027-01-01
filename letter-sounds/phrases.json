@@ -797,7 +797,8 @@
       "phrases": [
         {"id": "freeze-party-tunes", "game": "freeze-dance-godot", "text": "Party tunes!", "note": "Bright and fun."},
         {"id": "freeze-our-music", "game": "freeze-dance-godot", "text": "Our music!", "note": "Proud: it's the family's own."},
-        {"id": "freeze-add-music", "game": "freeze-dance-godot", "text": "Grown-ups: press OK to add music.", "note": "This one is for the grown-ups."}
+        {"id": "freeze-add-music", "game": "freeze-dance-godot", "text": "Grown-ups: press OK to add music.", "note": "This one is for the grown-ups."},
+        {"id": "freeze-add-music-tap", "game": "freeze-dance-godot", "text": "Grown-ups: tap again to add music.", "note": "Only for playing by touch. This one is for the grown-ups."}
       ]
     },
     {

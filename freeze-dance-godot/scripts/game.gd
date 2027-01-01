@@ -12,6 +12,8 @@ const Stage := preload("res://scripts/stage.gd")
 const Store := preload("res://scripts/store.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Fx := preload("res://scripts/fx.gd")
+const Away := preload("res://scripts/away.gd")
+const Shape := preload("res://scripts/screen.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Save := preload("res://scripts/save.gd")
 const Songs := preload("res://scripts/songs.gd")
@@ -24,7 +26,10 @@ const PICK_MOVES := ["wiggle", "stomp", "groove", "wave"]        # what each doe
 const MODE_X := [-1.95, 0.0, 1.95]
 const HINTS := ["", "Press OK to freeze everyone", "Press OK to dance again", "Grown-ups: press OK if you saw someone wobble", "Copy %s!", "Have a little rest",
 	"Press OK to play again"]
+const HINTS_TAP := ["", "Tap to freeze everyone", "Tap to dance again", "Grown-ups: tap if you saw someone wobble", "Copy %s!", "Have a little rest",
+	"Tap to play again"]                 # with a finger, nothing mentions OK or the arrows
 const TIPS := ["The music stops by itself. Freeze when it does!", "DJ: press OK to freeze everyone, OK again to dance.", "Copy along: jumps, stretches and more."]
+const TIPS_TAP := ["The music stops by itself. Freeze when it does!", "DJ: tap to freeze everyone, tap again to dance.", "Copy along: jumps, stretches and more."]
 
 var scene := "boot"                      # boot, pick, mode, dance, freeze, ex, rest, bow, sleep
 var scene_at := 0.0
@@ -58,6 +63,10 @@ var sound: Node
 var songs: Node
 var speech: Node
 var quality: Node
+var screen: Node                         # its shape, and whether it's a TV or in the hand
+var away: CanvasLayer
+var tapping := false                     # playing with a finger
+var hint_n := 0
 var desk: MeshInstance3D
 var knob: MeshInstance3D
 var watch: MeshInstance3D
@@ -83,7 +92,15 @@ func _ready():
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if app.calm() if app else DisplayServer.accessibility_should_reduce_animation() == 1:
 		Dancer.calm = 0.45
-	cam.fov = 30
+	quality = Quality.new()
+	quality.app = app
+	quality.game = self
+	screen = Shape.new()
+	screen.app = app
+	screen.opt = quality.opt
+	add_child(screen)
+	tapping = screen.hand
+	_lens()
 	cam.near = 0.4
 	cam.far = 40
 	add_child(cam)
@@ -123,7 +140,7 @@ func _ready():
 	songs.changed.connect(_new_songs)
 	songs.broken.connect(_bad_songs)
 	songs.copying.connect(func(): hud.msg.text = "Fetching your songs…")
-	songs.closed.connect(func(): scene_at = clock)
+	songs.closed.connect(_no_songs)
 	speech = Speech.new()
 	speech.app = app
 	add_child(speech)
@@ -140,18 +157,61 @@ func _ready():
 	add_child(smooth)
 	hud = Hud.new()
 	hud.layer = 2
+	hud.screen = screen
+	hud.finger = tapping
 	add_child(hud)
 	var s := Save.read()
 	sel = s.dancer
 	ours = s.ours
 	hero = dancers[sel]
-	quality = Quality.new()
-	quality.app = app
-	quality.game = self
 	add_child(quality)
 	home(false)
 	scene = "boot"
 	_camera(9.0)
+	screen.changed.connect(_shape)
+	away = Away.new()
+	away.game = self
+	add_child(away)
+
+
+## The middle of the picture is the same on any shape of screen: a wide one shows more at the sides, a squarer one above and below
+func _lens():
+	cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(15.0)) * screen.spread))
+
+
+## The window has another shape, or the phone is the other way up
+func _shape():
+	_lens()
+	hud.arrange()
+	_stand()
+
+
+func _stand():
+	if scene in ["boot", "pick"]:
+		_tell_pick()
+		hud.stand(hud.names, PICK_X.map(func(x): return cam.unproject_position(Vector3(x, 0, 0.2)).x))
+	elif scene == "mode":
+		hud.choose_mode(mode, (TIPS_TAP if tapping else TIPS)[mode])
+		hud.stand(hud.plates, MODE_X.map(func(x): return cam.unproject_position(Vector3(x, 0, 0.2)).x))
+
+
+## What was used last: a controller, a finger, or something else. The words on the screen follow.
+func _used(pad: bool, by_finger := false):
+	var new := tapping != by_finger
+	tapping = by_finger
+	hud.using(pad, by_finger)
+	if new:
+		_hint(hint_n)
+		if scene == "pick":
+			_tell_pick()
+		elif scene == "mode":
+			hud.mode_tip.text = (TIPS_TAP if tapping else TIPS)[mode]
+
+
+func _hint(i: int):
+	hint_n = i
+	var words: String = (HINTS_TAP if tapping else HINTS)[i]
+	hud.hint.text = words % hero.who.name if words.contains("%s") else words
 
 
 func _talking(secs: float):
@@ -173,7 +233,7 @@ func warm():
 		big += p
 	for d in dancers:
 		big += d.who.name
-	hud.warm(true, big, "".join(HINTS) + "BiscuitStomperBeepPip")
+	hud.warm(true, big, "".join(HINTS + HINTS_TAP) + "BiscuitStomperBeepPip")
 	stage.ice = 0.5
 	stage.night = 0.5
 	stage.drop = 1.0
@@ -195,6 +255,12 @@ func warm():
 	fx._process(0.0)
 	for f in 2:
 		await RenderingServer.frame_post_draw
+	if quality.steps:                    # it may go down to these in the middle of a game
+		var was: String = quality.level
+		for l in ["low", "medium"]:
+			quality.use(l)
+			await RenderingServer.frame_post_draw
+		quality.use(was)
 	hud.warm(false)
 	for s in ["mode", "play", "pick"]:   # the scenery needs no drawing again for these
 		visible = false
@@ -314,7 +380,7 @@ func home(sound_too := true):
 	if not sound_too:
 		stage.colour(Color(hero.who.stage), true)
 	_camera(9.0)
-	hud.stand(hud.names, PICK_X.map(func(x): return cam.unproject_position(Vector3(x, 0, 0.2)).x))
+	_stand()
 
 
 func choose(i: int, speak := true):
@@ -346,11 +412,13 @@ func can_add() -> bool:
 func pick_tune(i: int, speak := true):
 	ours = i == 1 and (can_add() or songs.files.size() > 0)
 	hud.msg.text = ""
+	if ours and tapping:
+		hud.msg.text = "Tap again to change the songs" if songs.files.size() else "Grown-ups: tap again to add music"
 	_tell_pick()
 	Save.write(sel, ours)
 	if speak:
 		sound.play("tick")
-		speech.say(Lines.PARTY if not ours else (Lines.OURS if songs.files.size() else Lines.ADD))
+		speech.say(Lines.PARTY if not ours else (Lines.OURS if songs.files.size() else (Lines.ADD_TAP if tapping else Lines.ADD)))
 
 
 func _new_songs():
@@ -360,6 +428,15 @@ func _new_songs():
 	_tell_pick()
 	Save.write(sel, ours)
 	sound.play("win")
+
+
+## The picker went away with nothing chosen
+func _no_songs():
+	scene_at = clock
+	if scene == "pick" and tapping:
+		hud.msg.text = ""
+		if songs.files.is_empty():
+			pick_tune(0, false)
 
 
 func _bad_songs():
@@ -394,13 +471,13 @@ func modes():
 	watch.position = Vector3(MODE_X[2], 0, 0)
 	set_mode(0, false)
 	_camera(9.0)
-	hud.stand(hud.plates, MODE_X.map(func(x): return cam.unproject_position(Vector3(x, 0, 0.2)).x))
+	_stand()
 	speech.say(Lines.WHAT)
 
 
 func set_mode(i: int, speak := true):
 	mode = clampi(i, 0, 2)
-	hud.choose_mode(mode, TIPS[mode])
+	hud.choose_mode(mode, (TIPS_TAP if tapping else TIPS)[mode])
 	hero.go(["groove", "star", "jacks"][mode], 0.3)
 	stage.light(Vector3(MODE_X[mode], 0, 0.1), 1.0)
 	if speak:
@@ -451,7 +528,7 @@ func dance():
 	hero.go(move.f, 0.28)
 	hud.say(move.say)
 	speech.say(move.say)
-	hud.hint.text = HINTS[1] if mode == 1 else ""
+	_hint(1 if mode == 1 else 0)
 	_music()
 	if mode == 1:
 		return
@@ -483,10 +560,11 @@ func freeze():
 	hud.say(statue.say, true)
 	fx.chips(Vector3(0, hero.who.size * 0.5, 0), 9, 0.7)
 	if mode == 1:
-		hud.hint.text = HINTS[2]
+		_hint(2)
 	else:
-		hud.hint.text = HINTS[3]
+		_hint(3)
 		after(4.6 + randf() * 2.0, thaw)
+	after(1.5, quality.rest)
 
 
 func thaw():
@@ -527,7 +605,7 @@ func exercise():
 	ex = Moves.EXERCISES[round_n]
 	hero.go(ex.f, 0.3)
 	hud.say(ex.say + "!")
-	hud.hint.text = HINTS[4] % hero.who.name
+	_hint(4)
 	speech.say(Lines.exercise(ex))
 	_line_up()
 
@@ -562,10 +640,11 @@ func rest():
 	hud.say(p)
 	speech.say(p)
 	fx.sparkles(Vector3(0, hero.who.size * 0.55, 0), 12)
-	hud.hint.text = HINTS[5]
+	_hint(5)
 	after(1.4, func():
 		hud.say("Next: " + Moves.EXERCISES[round_n].say)
 		speech.say(Lines.after_that(Moves.EXERCISES[round_n])))
+	after(1.0, quality.rest)
 	after(4.8, exercise)
 
 
@@ -576,7 +655,7 @@ func finale():
 	show_scene("bow")
 	hero.thaw()
 	hud.light_stars(round_n)
-	hud.hint.text = ""
+	_hint(0)
 	sound.play("win")
 	hud.say("You did it! Take a bow!")
 	speech.say(Lines.BOW)
@@ -592,14 +671,15 @@ func finale():
 		d.dim = 0.0
 		d.dim_to = 0.0
 		d.settle("run")
-		d.position = Vector3(x + 2.6 * signf(x), 0, -0.55 - 0.25 * float(side == 2))
+		var z := -0.55 - 0.25 * float(side == 2)
+		d.position = Vector3(signf(x) * maxf(absf(x) + 2.6, _side(z) + 0.5), 0, z)
 		d.set_meta("to", x)
 		side += 1
 	quality.dress()
 	after(5.7, func():
 		for d in dancers:
 			if d != hero:
-				d.set_meta("to", 5.2 * signf(d.position.x)))
+				d.set_meta("to", maxf(5.2, _side(d.position.z) + 0.6) * signf(d.position.x)))
 	after(6.5, sleep)
 
 
@@ -613,7 +693,7 @@ func sleep():
 	sound.play("sleep")
 	hud.say("Good night, %s" % hero.who.name if mode != 2 else "Phew! Rest time, %s" % hero.who.name)
 	speech.say((Lines.PHEW if mode == 2 else Lines.NIGHT) % hero.who.name)
-	hud.hint.text = HINTS[6]
+	_hint(6)
 
 
 # ---------------------------------------------------------------- the controls
@@ -696,10 +776,10 @@ func _input(e: InputEvent):
 			return
 		match e.keycode:
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				hud.using(false, false)
+				_used(false)
 				ok()
 			KEY_ESCAPE, KEY_BACKSPACE:   # Android's Back comes as a notification, below, too
-				hud.using(false, false)
+				_used(false)
 				back()
 			KEY_LEFT: _arrow_key(-1, 0, false)
 			KEY_RIGHT: _arrow_key(1, 0, false)
@@ -708,7 +788,7 @@ func _input(e: InputEvent):
 	elif e is InputEventJoypadButton:
 		if scene == "boot" or not e.pressed:
 			return
-		hud.using(true, false)
+		_used(true)
 		match e.button_index:
 			JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_Y, JOY_BUTTON_START: ok()
 			JOY_BUTTON_X: back()
@@ -719,12 +799,20 @@ func _input(e: InputEvent):
 	elif e is InputEventJoypadMotion:
 		if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 			_stick(e)
-	elif e is InputEventMouse and scene != "boot":
-		_pointer(e)
+	elif scene == "boot":
+		return
+	elif e is InputEventScreenTouch:
+		if e.pressed and not e.canceled:
+			_press_at(e.position, true)
+	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:      # Godot also makes a mouse of the first finger
+		if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_press_at(e.position, false)
 
 
 func _arrow_key(dx: int, dy: int, pad: bool):
-	hud.using(pad, false)
+	_used(pad)
 	arrow(dx, dy)
 
 var _axes := Vector2.ZERO
@@ -745,15 +833,15 @@ func _stick(e: InputEventJoypadMotion):
 			_arrow_key(int(w == "R") - int(w == "L"), int(w == "D") - int(w == "U"), true)
 
 
-## Buttons work as you'd expect. Anywhere else is OK while playing.
-func _pointer(e: InputEventMouse):
-	var touch := e.device == InputEvent.DEVICE_ID_EMULATION
-	if not touch and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if not e is InputEventMouseButton or not e.pressed or e.button_index != MOUSE_BUTTON_LEFT or songs.picking:
+## Buttons work as you'd expect. Anywhere else is OK while playing. Everything happens as a finger goes down, and nothing waits for
+## it to come up, so a finger that slides away, a second one or a resting palm can't leave anything stuck.
+func _press_at(at: Vector2, by_finger: bool):
+	if songs.picking:
 		return
-	hud.using(false, touch)
-	var on: String = hud.hit(e.position)
+	var on: String = hud.hit(at)
+	if by_finger and on.is_empty() and not screen.safe.has_point(at):
+		return                           # the hand that holds the phone, or a swipe that means Back
+	_used(false, by_finger)
 	if on == "back":
 		back()
 	elif clock - scene_at < 0.35:
@@ -764,10 +852,13 @@ func _pointer(e: InputEventMouse):
 			choose(int(on[3]), false)
 			modes()
 		elif on.begins_with("tune"):
+			var again: bool = row == 1 and ours and on == "tune1"
 			row = 1
-			pick_tune(int(on[4]), on == "tune0")
-			if on == "tune1":
+			if again or (on == "tune1" and not by_finger):      # a finger has to ask twice before it leaves the game for the device's files
+				pick_tune(1, false)
 				_add_songs()
+			else:
+				pick_tune(int(on[4]))
 	elif scene == "mode":
 		if on.begins_with("mode"):
 			set_mode(int(on[4]), false)
@@ -781,8 +872,17 @@ func _notification(what):
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			back()
 		NOTIFICATION_APPLICATION_PAUSED:
-			if scene not in ["boot", "pick"]:
+			_axes = Vector2.ZERO
+			stick_dir = ""
+			if screen.hand:
+				away.gone = true
+				away.decide()
+			elif scene not in ["boot", "pick"]:
 				home()
+		NOTIFICATION_APPLICATION_RESUMED:
+			if away:
+				away.gone = false
+				away.decide()
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			sound.hush()
 
@@ -790,6 +890,8 @@ func _notification(what):
 # ---------------------------------------------------------------- every frame
 
 func _process(dt: float):
+	if screen.hand:
+		dt = minf(dt, 0.25)              # not all the time it was away
 	clock += dt
 	lead = lerpf(lead, minf(dt, 0.05) * 1.5, 0.05)
 	_run_later()
@@ -905,6 +1007,14 @@ func _things(dt: float, t: float):
 func _top(z: float) -> float:
 	var d := cam.project_ray_normal(Vector2(cam.get_viewport().get_visible_rect().size.x / 2, 0))
 	return cam.position.y + d.y / minf(d.z, -0.01) * (z - cam.position.z)
+
+
+## How far out the side of the picture is, at this far forward, once the camera is there for the bow. Only asked of a screen in the
+## hand, which may be wider than a TV
+func _side(z: float) -> float:
+	if not screen.hand:
+		return 0.0
+	return (7.2 - z) * tan(deg_to_rad(cam.fov / 2)) * screen.size.x / screen.size.y
 
 
 ## Where it wants to be: [where it is, what it looks at]

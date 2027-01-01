@@ -59,6 +59,8 @@ func wait(s: float):
 
 
 func snap(name_: String):
+	if opt.has("phone"):
+		game._used(false, true)          # the keys these tests press would bring back the words for a remote
 	await RenderingServer.frame_post_draw
 	album[name_] = get_viewport().get_texture().get_image()   # saved at the end, so the game isn't held up
 
@@ -98,20 +100,52 @@ func stick(x: float, y: float):
 	await get_tree().process_frame
 
 
-## With the mouse, or a finger, on the 1920 x 1080 screen
+## With the mouse, or a finger, in the units of screen.gd
 func click(at: Vector2, down := true, up := true, finger := false):
 	for d in [true, false]:
 		if (d and down) or (not d and up):
+			if finger:
+				await touch(0, at, d)
+				continue
 			var e := InputEventMouseButton.new()
 			e.button_index = MOUSE_BUTTON_LEFT
-			e.position = at
-			e.global_position = at
+			e.position = dots(at)
+			e.global_position = e.position
 			e.pressed = d
-			if finger:
-				e.device = InputEvent.DEVICE_ID_EMULATION
 			Input.parse_input_event(e)
 			await get_tree().process_frame
 			await get_tree().process_frame
+
+
+## Input is given in the window's own dots, so a finger's place is turned into those
+func dots(at: Vector2) -> Vector2:
+	return get_viewport().get_screen_transform() * at
+
+
+## The middle of a button, as it's seen
+func mid(c: Control) -> Vector2:
+	return c.get_global_rect().get_center()
+
+
+func touch(i: int, at: Vector2, down: bool, canceled := false):
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = dots(at)
+	e.pressed = down
+	e.canceled = canceled
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func slide(i: int, from: Vector2, at: Vector2):
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = dots(at)
+	e.relative = dots(at) - dots(from)
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func until(what: Callable, secs := 12.0) -> bool:

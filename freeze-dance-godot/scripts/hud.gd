@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Everything flat: titles, name plates, the music tiles, the row of stars, the words and the counting. Always drawn at the
-## screen's own size, so it stays sharp however small the 3D is. Laid out on 1920 x 1080.
+## screen's own size, so it stays sharp however small the 3D is. Laid out on 1920 x 1080, which stays in the middle of a
+## screen of another shape, where the dancers are too (screen.gd). A phone has bigger words, and bigger buttons further apart: a
+## finger needs 9 mm, which is 160 units there. Children dance a metre or two away from it.
 
 const Pictures := preload("res://scripts/pictures.gd")
 const Dancers := preload("res://scripts/who.gd")
@@ -8,9 +10,11 @@ const INK := Color("2b1d16")
 const CREAM := Color("fbf0d6")
 const GOLD := Color("eeb73c")
 const RED := Color("cf4a2f")
-const SAY := 150
 
 var font: Font
+var screen: Node
+var small := false                       # a phone, or a little tablet
+var say_size := 150
 var root := Control.new()
 var pick := Control.new()
 var names := []
@@ -107,7 +111,6 @@ func _init():
 
 func _ready():
 	for c in [root, pick, mode, play]:
-		c.size = Vector2(1920, 1080)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	for c in [pick, mode, play]:
@@ -141,7 +144,7 @@ func _ready():
 	# playing
 	star_row.position = Vector2(0, 22)
 	play.add_child(star_row)
-	_dress(say_, SAY, CREAM, 40)
+	_dress(say_, say_size, CREAM, 40)
 	say_.position = Vector2(-1200, -100)
 	say_.size = Vector2(2400, 200)
 	say_.pivot_offset = Vector2(1200, 100)
@@ -172,8 +175,67 @@ func _ready():
 	chev.antialiased = true
 	back.add_child(chev)
 	pad_key = image(back, Pictures.icon("pad_square"), Rect2(66, 10, 56, 56))
-	using(false, false)
+	pad_key.visible = false
+	arrange()
 	show_only("")
+
+
+func _font(l: Label, size: int, line: int, at: Rect2, wrap := false):
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_constant_override("outline_size", line)
+	l.add_theme_constant_override("shadow_offset_x", line / 9)
+	l.add_theme_constant_override("shadow_offset_y", line / 5)
+	l.add_theme_constant_override("shadow_outline_size", line)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	l.position = at.position
+	l.size = at.size
+
+
+func _name_plate(p: Panel, size: int, high: float, more: float, y: float):
+	var l: Label = p.get_node("Words")
+	l.add_theme_font_size_override("font_size", size)
+	p.size = Vector2(font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + more, high)
+	p.position.y = y
+	p.pivot_offset = p.size / 2
+	l.size = p.size
+
+
+## Put everything where it belongs on this shape and size of screen
+func arrange():
+	small = screen.small
+	root.size = screen.size
+	for c in [pick, mode, play]:
+		screen.centre(c)
+	for p in names:
+		if small:
+			_name_plate(p, 70, 98, 90, 750)
+		else:
+			_name_plate(p, 58, 82, 76, 764)
+	var tile := Rect2(0, 874, 320, 172) if small else Rect2(0, 898, 262, 172)
+	for p in tiles:
+		p.position.y = tile.position.y
+		p.size = tile.size
+		p.pivot_offset = tile.size / 2
+		p.get_child(0).position = Vector2(10, 8)
+		p.get_child(0).size = tile.size - Vector2(20, 64 if small else 54)
+		_font(p.get_node("Words"), 42 if small else 32, 0, Rect2(0, tile.size.y - 59 if small else 124.0, tile.size.x, 42))
+	_font(pick_tip, 54 if small else 34, 16 if small else 11, Rect2(30, 872, 560, 176) if small else Rect2(0, 848, 1920, 44), small)
+	_font(msg, 44 if small else 34, 13 if small else 11, Rect2(1322, 872, 560, 176) if small else Rect2(1130, 940, 760, 60), small)
+	for p in plates:
+		if small:
+			_name_plate(p, 78, 120, 84, 820)
+		else:
+			_name_plate(p, 66, 98, 84, 836)
+	_font(mode_tip, 56 if small else 40, 16 if small else 12, Rect2(0, 966, 1920, 72) if small else Rect2(0, 980, 1920, 56))
+	star_row.scale = Vector2.ONE * (1.3 if small else 1.0)
+	star_row.position = Vector2(960 - 960 * star_row.scale.x, 22)
+	say_size = 200 if small else 150
+	_font(say_, say_size, 52 if small else 40, Rect2(-1200, -130, 2400, 260) if small else Rect2(-1200, -100, 2400, 200))
+	say_.pivot_offset = say_.size / 2
+	say_at.position = Vector2(960, 212 if small else 172)
+	_font(hint, 62 if small else 44, 18 if small else 13, Rect2(0, 964, 1920, 76) if small else Rect2(0, 994, 1920, 60))
+	using(pad_key.visible, finger)
+	_fit()
 
 
 ## What a chosen thing looks like, and one that isn't
@@ -200,14 +262,20 @@ func show_only(s: String):
 	back.visible = s in ["mode", "play"]
 
 
+## Where a place on the screen is in one of the three parts
+func _in(c: Control, at: Vector2) -> Vector2:
+	return (at - c.position) / c.scale
+
+
 ## row: 0, the dancers have the arrows; 1, the music does
 func choose(who: int, row: int, tune: int, songs: int, can_add: bool):
 	for i in 4:
 		_light(names[i], i == who, row == 0)
 	var both := can_add or songs > 0
 	tiles[1].visible = both
-	tiles[0].position.x = 960 - (272 if both else 131)
-	tiles[1].position.x = 960 + 10
+	var gap := 24.0 if small else 10.0   # half of it
+	tiles[0].position.x = 960 - (gap + tiles[0].size.x if both else tiles[0].size.x / 2)
+	tiles[1].position.x = 960 + gap
 	tiles[0].get_node("Words").text = "Party tunes"
 	tiles[1].get_node("Words").text = "Our music (%d)" % songs if songs else "Our music"
 	for i in 2:
@@ -226,16 +294,17 @@ func choose_mode(i: int, tip: String):
 	mode_tip.text = tip
 
 
-## Stand the plates under what they name
+## Stand the plates under what they name. xs: where that is on the screen
 func stand(ps: Array, xs: Array):
 	for i in ps.size():
-		ps[i].position.x = xs[i] - ps[i].size.x / 2
+		ps[i].position.x = _in(ps[i].get_parent(), Vector2(xs[i], 0)).x - ps[i].size.x / 2
 
 
 ## The way back shows the controller's button when one is in use, and is bigger for fingers
 func using(pad: bool, touch: bool):
 	finger = touch
-	back.scale = Vector2.ONE * (1.5 if touch else 1.0)
+	back.scale = Vector2.ONE * ((2.2 if small else 1.5) if touch else 1.0)
+	back.position = Vector2(screen.edge(0, 26), screen.edge(1, 20))
 	back.size = Vector2(134 if pad else 76, 76)
 	back.add_theme_stylebox_override("panel", plate(Color(INK, 0.5), INK, 0, 38))
 	pad_key.visible = pad
@@ -249,12 +318,14 @@ func hit(at: Vector2) -> String:
 		for i in 2:
 			if tiles[i].visible and tiles[i].get_global_rect().grow(8).has_point(at):
 				return "tune%d" % i
-		if at.y > 180 and at.y < 850:
+		at = _in(pick, at)
+		if at.y > 180 and at.y < (856 if small else 850):
 			for i in 4:
 				if absf(at.x - names[i].position.x - names[i].size.x / 2) < 220:
 					return "who%d" % i
-	if mode.visible and at.y > 180 and at.y < 970:
-		for i in 3:
+	if mode.visible:
+		at = _in(mode, at)
+		for i in (3 if at.y > 180 and at.y < 970 else 0):
 			if absf(at.x - plates[i].position.x - plates[i].size.x / 2) < 300:
 				return "mode%d" % i
 	return ""
@@ -289,8 +360,7 @@ func light_stars(n: int):
 func say(words: String, ice := false):
 	cold = ice
 	say_.text = words
-	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, SAY).x
-	say_at.scale = Vector2.ONE * minf(1.0 if ice else 128.0 / SAY, 1720.0 / wide)
+	_fit()
 	say_.add_theme_color_override("font_color", Color("effaff") if ice else CREAM)
 	if say_.has_meta("tw"):
 		say_.get_meta("tw").kill()
@@ -302,6 +372,14 @@ func say(words: String, ice := false):
 	else:
 		say_.scale = Vector2(0.6, 1.3)
 		tw.tween_property(say_, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _fit():
+	var room := 1720.0
+	if screen.hand:                      # clear of the way back
+		room = minf(screen.safe.size.x - 60.0, 2.0 * (screen.size.x / 2 - back.position.x - 76 * (2.2 if small else 1.5) - 30.0)) / play.scale.x
+	var wide := maxf(1.0, font.get_string_size(say_.text, HORIZONTAL_ALIGNMENT_LEFT, -1, say_size).x)
+	say_at.scale = Vector2.ONE * minf(1.0 if cold else 128.0 / 150.0, room / wide)
 
 
 func count(words: String):
@@ -318,6 +396,7 @@ func count(words: String):
 
 ## Zs rise from a sleeper's head
 func snore(at: Vector2, on: bool):
+	at = _in(play, at)
 	for i in zs.size():
 		var z: Label = zs[i]
 		z.visible = on
@@ -334,8 +413,8 @@ func _process(dt):
 
 
 ## Draw every picture, and every letter that will be wanted at its size, once, out of sight behind the intro. big: all that
-## goes in the big words; small: in the hints
-func warm(on: bool, big := "", small := ""):
+## goes in the big words; hints: in the hints
+func warm(on: bool, big := "", hints := ""):
 	if not on:
 		for n in root.get_children():
 			if n.has_meta("warm"):
@@ -345,7 +424,7 @@ func warm(on: bool, big := "", small := ""):
 	for k in Pictures.ICONS:
 		image(root, Pictures.icon(k), Rect2(i * 60, 0, 60, 60)).set_meta("warm", 1)
 		i += 1
-	for s in [[big, SAY, 40], ["0123456789", 330, 60], [small, 44, 13]]:
+	for s in [[big, say_size, 52 if small else 40], ["0123456789", 330, 60], [hints, 62 if small else 44, 18 if small else 13]]:
 		var once := ""
 		for c in s[0]:
 			if not c in once:

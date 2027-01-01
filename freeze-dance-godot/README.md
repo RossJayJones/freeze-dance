@@ -29,6 +29,7 @@ Options go after `--`, for example `--path . -- level=low`:
 | `level=full`, `medium` or `low` | picture quality |
 | `sync=40` | dance 40 ms later, or with `-40` sooner, if the picture and the sound don't agree |
 | `log` | write a line about speed every second |
+| `phone=450 cut=90,0,0,0` | pretend to be a phone: see "Phones and tablets" |
 
 ## Controls
 
@@ -60,13 +61,16 @@ The eight dances, seven statues and ten exercises are listed at the top of
 
 ### Our music
 
-OK on "Our music" opens the device's own file picker. The songs chosen are copied into
+OK on "Our music" opens the device's own file picker. With a finger, the first tap chooses
+it and a second one opens the picker, so that a child doesn't land in it by accident. Until
+there are songs, the party tunes play. The songs chosen are copied into
 the game's own folder, in place of any before, and never leave it. They play in turn,
 starting with any one of them, and carry on after a freeze from where they stopped.
 Nobody knows their tempo, so the dancer keeps to the tempo of its own tune.
 
 - On a TV any kind of file it can play will do. Many TVs have no file picker, and then
   the choice isn't there.
+- On a phone or a tablet the picker is always there, and needs no permission.
 - On a computer it's mp3, ogg and wav.
 - A song that won't play is left out.
 
@@ -104,10 +108,38 @@ tools/voice.sh                           # puts them into baked/voice.res
 - On Linux the machine's voice needs `speech-dispatcher` and a voice such as
   `espeak-ng`.
 
+## Phones and tablets
+
+The same app runs on them, in landscape either way up. `scripts/screen.gd` knows the shape
+of the screen and which part is safe from the camera, rounded corners and edge swipes.
+
+- Everything is laid out for 1920 x 1080. A wider screen shows more to the sides, and a
+  squarer one more above and below. The dancers and menus stay in the middle.
+- On a phone or a little tablet, under 112 mm high, the words are bigger, to be read from a
+  metre or two away, and so are the buttons: at least 9 mm. The screen stays on.
+- With a finger, the words speak of tapping. A key or a controller brings back OK.
+- Everything happens as a finger goes down, so one that slides off, a second one or a
+  resting palm leaves nothing stuck.
+- Put away, the game stands still and goes quiet, and carries on from the same place
+  (`scripts/away.gd`). It does the same when a call or another app takes the loudspeaker,
+  and a tap goes on. The TV goes back to the dancers instead.
+- A strong phone starts on the `full` picture, and others on `medium`. Either goes down a
+  level while everybody stands still, if it's too slow. The TV never changes by itself.
+
+To see one on a computer, give the dots to an inch, and the dots the camera takes from the
+left, top, right and bottom:
+
+```
+godot --path . --windowed --resolution 2400x1080 -- phone=450 cut=90,0,0,0
+```
+
+Other shapes worth trying: `1280x720 phone=294`, `1280x800 phone=189` and `2048x1536 phone=264`.
+
 ## On the TV
 
 ```
-android-tv/build.sh      # makes build/freeze-dance-3d.apk, a debug build
+android-tv/build.sh              # makes build/freeze-dance-3d.apk, a debug build
+android-tv/build.sh no-voice     # build/freeze-dance-3d-no-voice.apk, without the recordings
 ```
 
 The app is "Freeze dance" (`com.freezedance3d.tv`). It asks for no permissions.
@@ -227,6 +259,16 @@ the picture for a second on the TV. Anything new that's drawn has to be in `warm
 ```
 XDG_DATA_HOME=$(mktemp -d) MESA_SHADER_CACHE_DISABLE=true godot --path . res://test/first.tscn
 ```
+
+`touch` plays every mode with fingers only, with a second one, one that slides off, a resting
+palm, the back gesture, being put away and a call. Give it a screen as in "Phones and
+tablets". `look` takes the same options.
+
+`timing`, `songs`, `tv` and `levels` go by real time, so don't give those `--fixed-fps`. `controls` clicks on a
+16:9 screen.
+
+`test/pack.sh look level=medium` runs a test on what's inside the APK, away from this folder,
+where nothing missing can be found by accident.
 
 Also `timing` (how close the dancing is to the beat, and how fast the music stops), `songs`
 ("Our music"), `tv` (with a stand-in for the Android app), `voice` (with recordings;

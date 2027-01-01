@@ -10,6 +10,7 @@ const MODES := ["Freeze dance!", "I am the DJ!", "Exercise!"]
 const PARTY := "Party tunes!"
 const OURS := "Our music!"
 const ADD := "Grown-ups: press OK to add music."
+const ADD_TAP := "Grown-ups: tap again to add music."      # for a finger
 const PRAISE := ["Great job!", "Well done!", "Super!", "Brilliant!"]
 const NEXT := "Next: %s!"
 const BOW := "You did it! Take a bow!"
@@ -32,7 +33,7 @@ static func after_that(e: Dictionary) -> String:
 
 ## All of them, spelled out
 static func every() -> Array:
-	var out := [WHAT, PARTY, OURS, ADD, BOW] + MODES + PRAISE + COUNT
+	var out := [WHAT, PARTY, OURS, ADD, ADD_TAP, BOW] + MODES + PRAISE + COUNT
 	for m in Moves.DANCES + Moves.STATUES:
 		out.append(m.say)
 	for i in Moves.EXERCISES.size():
