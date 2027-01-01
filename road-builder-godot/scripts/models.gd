@@ -1171,14 +1171,14 @@ static func pencil() -> Kit:
 
 static func workshop() -> Kit:
 	var k := Kit.new()
-	for i in 14:                         # painted boards
+	for i in range(-6, 24):              # painted boards, more than a TV shows
 		k.ink("5f8583" if i % 2 else "678e8a", 0.0)
 		k.box(Vector3(-260 + i * 60, 120, -150), Vector3(58.5, 420, 6), 0.6)
 	k.ink("a8845a", 0.0)                 # the bench
-	k.box(Vector3(130, -10, 40), Vector3(1100, 18, 380), 1.0)
+	k.box(Vector3(130, -10, 140), Vector3(2100, 18, 580), 1.0)
 	k.ink("8c6a44", 0.0)
-	for z in [-90.0, -20.0, 50.0, 120.0]:
-		k.box(Vector3(130, -0.8, z), Vector3(1100, 0.6, 1.6), 0.1)
+	for z in [-90.0, -20.0, 50.0, 120.0, 190.0, 260.0]:
+		k.box(Vector3(130, -0.8, z), Vector3(2100, 0.6, 1.6), 0.1)
 	k.ink(WOOD, 3.0)                     # a shelf, with pots of paint and a cone on it
 	k.box(Vector3(-60, 168, -128), Vector3(330, 7, 44), 1.4)
 	var x := -200.0

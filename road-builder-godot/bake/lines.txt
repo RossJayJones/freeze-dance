@@ -96,6 +96,9 @@ Collect 140 gems for a pirate hat.
 Collect 150 gems for a siren.
 Collect 160 gems for purple paint.
 Collect 170 gems for rainbow paint.
+Tap for a new road.
+Next builder, tap to play.
+Tap the ground to drive the bulldozer to the house.
 Wow! So many gems!
 You have
 gems

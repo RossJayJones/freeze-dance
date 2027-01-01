@@ -79,6 +79,8 @@ var workshop := MeshInstance3D.new()
 var from := Transform3D.IDENTITY         # the camera on its way somewhere
 var towards := Transform3D.IDENTITY
 var fov_from := FOV
+var fov_now := FOV                       # as it would be on a 16:9 screen
+var screen: Node
 var fov_to := FOV
 var cam_t := 9.0
 var cam_dur := 1.0
@@ -191,8 +193,11 @@ func frame():
 	var z0 := -board.rows / 2.0 - Land.BACK - 0.08
 	var z1 := board.rows / 2.0 + Land.NEAR + 0.12
 	var pts := [Vector3(-x, 0, z0), Vector3(x, 0, z0), Vector3(x, 0, z1), Vector3(-x, 0, z1), Vector3(0, -0.50, z1)]
+	if screen.size.aspect() > 1.9:       # a wide screen has room at the sides, but the treetops need some too
+		pts += [Vector3(-x, 1.15, z0 + 0.5), Vector3(x, 1.15, z0 + 0.5)]
 	var turn := Basis(Vector3.RIGHT, -deg_to_rad(90.0 - TILT))
-	var tall := tan(deg_to_rad(FOV) / 2)
+	var tall: float = tan(deg_to_rad(FOV) / 2) * screen.spread
+	var shape: float = 9.0 / 16.0 if absf(screen.size.aspect() - 16.0 / 9.0) < 0.01 else 1.0 / screen.size.aspect()
 	var far := 8.0
 	var mid := 0.0
 	for go in 40:
@@ -204,14 +209,14 @@ func frame():
 			var q: Vector3 = turn.inverse() * (p - from)
 			top = maxf(top, q.y / -q.z / tall)
 			low = minf(low, q.y / -q.z / tall)
-			wide = maxf(wide, absf(q.x) / -q.z / tall * 9.0 / 16.0)
+			wide = maxf(wide, absf(q.x) / -q.z / tall * shape)
 		mid += -(top + low) * 0.5 * far * tall * 0.9
 		far *= maxf(wide, (top - low) / 2.0)
 	home = Transform3D(turn, Vector3(0, 0, mid) + turn * Vector3(0, 0, far))
 	cam.transform = home
 
 
-## Where on the ground a point of the screen is, given on 1920 x 1080
+## Where on the ground a point of the screen is, in the units of screen.gd
 func under(p: Vector2) -> Vector3:
 	var o := cam.project_ray_origin(p)
 	var d := cam.project_ray_normal(p)
@@ -678,16 +683,23 @@ func _shadows():
 
 # ---------------------------------------------------------------- where the camera goes
 
+## A squarer screen sees more above and below, so that as much fits across it as on a TV
+func lens(fov: float):
+	fov_now = fov
+	cam.fov = fov if screen.spread == 1.0 else rad_to_deg(atan(tan(deg_to_rad(fov) / 2) * screen.spread)) * 2.0
+
+
 func see(to: Transform3D, fov := FOV, secs := 0.0):
+	cam.h_offset = 0.0
 	from = cam.transform
-	fov_from = cam.fov
+	fov_from = fov_now
 	towards = to
 	fov_to = fov
 	cam_t = 0.0
 	cam_dur = secs
 	if secs <= 0.0:
 		cam.transform = to
-		cam.fov = fov
+		lens(fov)
 		cam_t = 9.0
 
 
@@ -703,7 +715,7 @@ func _glide(dt: float):
 	var k := clampf(cam_t / cam_dur, 0.0, 1.0)
 	k = k * k * (3.0 - 2.0 * k)
 	cam.transform = Transform3D(Basis(from.basis.get_rotation_quaternion().slerp(towards.basis.get_rotation_quaternion(), k)), from.origin.lerp(towards.origin, k))
-	cam.fov = lerpf(fov_from, fov_to, k)
+	lens(lerpf(fov_from, fov_to, k))
 
 
 ## The garage: only the workshop, with a stretch of road on the stand

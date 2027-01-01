@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Everything flat: the title's buttons, the garage's gifts, the hats, gems and power-ups, the words that pop up, and the heading and the
 ## button at the end of a turn. Always drawn at the screen's own size, so it stays sharp however small the 3D is.
-## Laid out on 1920 x 1080.
+## Laid out on 1920 x 1080. The title and the end are kept in the middle of any other shape, and the counters go to the corners
+## (screen.gd). A phone has bigger buttons, further apart: a finger needs 9 mm, which is 160 units there.
 
 const Pictures := preload("res://scripts/pictures.gd")
 const Looks := preload("res://scripts/looks.gd")
@@ -15,6 +16,8 @@ const VOICES := [Color("e8b33a"), Color("5f9a86"), Color("a58bbd"), Color("e08a6
 const KINDS := ["bridge", "dirt", "hammer", "key"]
 
 var font: Font
+var screen: Node
+var small := false                       # a phone
 var root := Control.new()
 # the title
 var title := Control.new()
@@ -125,20 +128,61 @@ func _ready():
 	_make_bar()
 	_make_end()
 	_dress(caption, 134, CREAM, 36)
-	caption.position = Vector2(0, 320)
-	caption.size = Vector2(1920, 160)
-	caption.pivot_offset = Vector2(960, 80)
 	caption.modulate.a = 0.0
 	caption.z_index = 2
 	root.add_child(caption)
 	fade.color = Color("1f4a50")
-	fade.position = Vector2(-600, -600)
-	fade.size = Vector2(3200, 2400)
 	fade.visible = false
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(fade)
-	using(false, false)
+	arrange()
+	using(false, screen.hand, screen.tv)
 	show_only("title")
+
+
+## Put everything where it belongs on this shape of screen
+func arrange():
+	root.size = screen.size
+	if small != screen.small:
+		small = screen.small
+		modes[2].remove_child(strike)
+		for c in title.get_children() + garage.get_children() + end.get_children():
+			if c != shelf and c != done:
+				c.get_parent().remove_child(c)
+				c.queue_free()
+		for c in done.get_children():
+			c.queue_free()
+		_fill_title()
+		_fill_garage()
+		_fill_end()
+	screen.centre(title)
+	screen.centre(end)
+	if small:
+		garage.size = screen.size
+		garage.scale = Vector2.ONE
+		garage.position = Vector2.ZERO
+	else:
+		screen.centre(garage)
+	caption.size = Vector2(screen.size.x, 160)
+	caption.position = Vector2(0, (screen.size.y - 1080) / 2 + 320)
+	caption.pivot_offset = caption.size / 2
+	fade.position = Vector2(-20, -20)
+	fade.size = screen.size + Vector2(40, 40)
+	var k := 1.2 if small else 1.0
+	pill.scale = Vector2.ONE * k
+	bag.scale = Vector2.ONE * k
+	purse.scale = Vector2.ONE * k
+	bar.position = Vector2(screen.edge(0, 24), screen.edge(1, 18))
+	_corners()
+
+
+var on_top := true                       # the gems are at the top on the title and in the garage
+
+func _corners():
+	bag.position = screen.size - Vector2(screen.edge(2, 30), screen.edge(3, 20)) - bag.size * bag.scale
+	if small:                            # the hats go beside the gems, where there are no squares under them
+		pill.position = Vector2(purse.size.x * purse.scale.x + 24, screen.size.y - screen.edge(3, 24) - 76 * pill.scale.y) - Vector2(0, bar.position.y)
+	purse.position = Vector2(screen.edge(0, 30), screen.edge(1, 26) if on_top else screen.size.y - screen.edge(3, 24) - purse.size.y * purse.scale.y)
 
 
 func show_only(what: String):
@@ -147,7 +191,9 @@ func show_only(what: String):
 	bar.visible = what in ["play", "end"]
 	bag.visible = what == "play" and not bag_items.is_empty()
 	end.visible = what == "end"
-	purse.position = Vector2(30, 26) if what in ["title", "garage"] else Vector2(30, 980)
+	pill.visible = what != "end" or not small      # it would be under the button
+	on_top = what in ["title", "garage"]
+	_corners()
 	if what != "play":
 		unsay()
 
@@ -155,21 +201,29 @@ func show_only(what: String):
 # ---------------------------------------------------------------- the title
 
 func _make_title():
-	title.size = root.size
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(title)
+	_fill_title()
+
+
+func _fill_title():
+	sizes.clear()
+	modes.clear()
 	var name_ := text(title, "Road builder", 164, Rect2(0, 26, 1920, 190), CREAM, 42)
 	name_.pivot_offset = Vector2(960, 95)
 	name_.rotation_degrees = -2.0
+	var gap := 28.6 if small else 7.5
+	var left := 810.0 if small else 880.0
 	for i in 2:
-		var c := _panel(title, Rect2(880 + i * 490, 262, 456, 380))
-		image(c, Pictures.pic("size_%d" % i), Rect2(24, 20, 408, 262))
-		text(c, Board.SIZES[i].name, 62, Rect2(0, 286, 456, 84), INK).name = "Words"
+		var w := 488.0 if small else 456.0
+		var c := _panel(title, Rect2(left + i * (w + 34), 262, w, 380))
+		image(c, Pictures.pic("size_%d" % i), Rect2(w / 2 - 204, 20, 408, 262))
+		text(c, Board.SIZES[i].name, 62, Rect2(0, 286, w, 84), INK).name = "Words"
 		sizes.append(c)
-	var at := 880.0
+	var at := left
 	for b in [["Easy", "star", 1, 196], ["Hard", "star", 3, 268], ["Music", "music", 1, 222], ["Garage", "garage", 1, 238]]:
 		var c := _panel(title, Rect2(at, 720, b[3], 176))
-		at += b[3] + 7.5
+		at += b[3] + gap
 		for i in b[2]:
 			var w: float = 84 if b[2] == 1 else 70
 			image(c, Pictures.icon(b[1]), Rect2(b[3] / 2.0 - w * b[2] / 2.0 + i * w, 18, w, 84))
@@ -181,7 +235,7 @@ func _make_title():
 	strike.rotation_degrees = -32
 	strike.color = RED
 	modes[2].add_child(strike)
-	tip = text(title, "", 40, Rect2(880, 960, 946, 56), CREAM, 12)
+	tip = text(title, "", 60 if small else 40, Rect2(left, 950 if small else 960, 1010 if small else 946, 76 if small else 56), CREAM, 16 if small else 12)
 
 
 ## What's chosen and where the highlight is. row 0: the sizes, 1: the buttons underneath
@@ -217,19 +271,28 @@ func _state(b: Panel, on: bool, here: bool, r: int):
 # ---------------------------------------------------------------- the garage
 
 func _make_garage():
-	garage.size = root.size
 	garage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(garage)
-	text(garage, "Garage", 120, Rect2(0, 14, 1920, 140), CREAM, 34)
 	garage.add_child(shelf)
-	done.size = Vector2(230, 92)
+	garage.add_child(done)
+	_fill_garage()
+
+
+var head: Label
+
+func _fill_garage():
+	head = text(garage, "Garage", 120, Rect2(0, 14, 1920, 140), CREAM, 34)
+	done.size = Vector2(340, 170) if small else Vector2(230, 92)
 	done.position = Vector2(1650, 36)
 	done.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	done.add_theme_stylebox_override("panel", plate(CREAM, INK, 6, 46, Vector2(3, 6), 1, INK))
-	garage.add_child(done)
-	image(done, Pictures.icon("tick"), Rect2(22, 18, 56, 56))
-	text(done, "Done", 54, Rect2(74, 0, 140, 88), INK)
+	done.add_theme_stylebox_override("panel", plate(CREAM, INK, 6, 85 if small else 46, Vector2(3, 6), 1, INK))
+	image(done, Pictures.icon("tick"), Rect2(44, 47, 76, 76) if small else Rect2(22, 18, 56, 56))
+	text(done, "Done", 76 if small else 54, Rect2(124, -2, 196, 168) if small else Rect2(74, 0, 140, 88), INK)
 	gtip = text(garage, "", 38, Rect2(60, 996, 700, 54), CREAM, 12)
+
+
+var stand := 0.0                         # on a phone, where the bulldozer should be seen
+var stand_wide := 0.0                    # and how much room it has
 
 
 ## The rows of gifts. Those not won yet are dark, with a lock and how many gems they need.
@@ -242,16 +305,34 @@ func fill_garage(gems: int, voices: int):
 		kinds.append("voice")
 	var step := 212.0 if kinds.size() < 5 else 170.0
 	var side := 142.0 if kinds.size() < 5 else 126.0
+	var top := 176.0
+	var label := 716.0
+	var apart := 14.0
+	var room := 994.0
+	if small:                            # as big as five rows can be, on the right, with the heading and Done on the left
+		voices = mini(voices, 6)
+		apart = 16.0
+		var most: float = screen.safe.size.y
+		step = minf(214.0, (most + apart) / kinds.size())
+		side = step - apart
+		top = screen.safe.position.y + (most - step * kinds.size() + apart) / 2
+		var wide := clampf((screen.safe.size.x - 196.0 - 490.0) / Looks.ALL.paint.size(), 174.0, 200.0)
+		room = wide * Looks.ALL.paint.size()
+		label = screen.safe.end.x + apart - room - 196.0
+		stand_wide = label - screen.safe.position.x
+		stand = screen.safe.position.x + (label - screen.safe.position.x) / 2
+		head.position = Vector2(stand - 960, 122)
+		done.position = Vector2(stand - done.size.x / 2, screen.safe.end.y - done.size.y)
 	for r in kinds.size():
 		var k: String = kinds[r]
-		var y := 176.0 + r * step
-		var head := text(shelf, "Voice" if k == "voice" else Looks.ROWS[r][1], 50, Rect2(716, y, 170, side), CREAM, 13)
+		var y := top + r * step
+		var head := text(shelf, "Voice" if k == "voice" else Looks.ROWS[r][1], 50, Rect2(label, y, 170, side), CREAM, 13)
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var tiles := []
 		var many: int = voices if k == "voice" else Looks.ALL[k].size()
-		var gap := minf(side + 14, 994.0 / many)
+		var gap := minf(maxf(side + apart, room / 7) if small else side + apart, room / many)
 		for i in many:
-			var b := _panel(shelf, Rect2(912 + i * gap, y, gap - 14, side))
+			var b := _panel(shelf, Rect2(label + 196 + i * gap, y, gap - apart, side))
 			if k == "voice":
 				image(b, Pictures.icon("voice"), Rect2(8, 8, b.size.x - 16, side - 16)).modulate = VOICES[i % 8]
 				text(b, str(i + 1), 56, Rect2(0, -6, b.size.x, side - 10), CREAM, 13)
@@ -275,7 +356,6 @@ func garage_at(row: int, col: int, look: Dictionary):
 # ---------------------------------------------------------------- playing
 
 func _make_bar():
-	bar.position = Vector2(24, 18)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bar)
 	bar.add_child(back)
@@ -329,7 +409,7 @@ func lose_hat(n: int):
 	var ghost := image(pill, h.texture, Rect2(h.position, h.size))
 	h.modulate = Color(0.1, 0.06, 0.05, 0.42)
 	var tw := ghost.create_tween().set_parallel()
-	tw.tween_property(ghost, "position", ghost.position + Vector2(40, 150), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(ghost, "position", ghost.position + Vector2(40, -170 if small else 150), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_property(ghost, "rotation", 1.4, 0.7)
 	tw.tween_property(ghost, "scale", Vector2.ONE * 1.5, 0.35)
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.25).set_delay(0.45)
@@ -367,7 +447,7 @@ func show_bag(have: Array, here: Array):
 		bag_items[k] = it
 		x += 150
 	bag.size = Vector2(x + 2, 104)
-	bag.position = Vector2(1890 - bag.size.x, 956)
+	_corners()
 	bag.visible = not bag_items.is_empty()
 
 
@@ -381,6 +461,7 @@ func show_gems(n: int, pop := false):
 	var w := font.get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 	purse_n.size.x = w + 16
 	purse.size.x = 106 + w
+	_corners()
 	if pop:
 		_bounce(purse_gem, 1.5)
 
@@ -392,9 +473,9 @@ func send(pic: String, colour: Color, at: Vector2, to: String, secs: float, land
 	h.modulate = colour
 	h.add_to_group("flying")
 	h.set_meta("landed", landed)
-	var goal := purse.position + purse_gem.position + purse_gem.size / 2
+	var goal := purse.position + (purse_gem.position + purse_gem.size / 2) * purse.scale
 	if bag_items.has(to):
-		goal = bag.position + bag_items[to].position + Vector2(46, 46)
+		goal = bag.position + (bag_items[to].position + Vector2(46, 46)) * bag.scale
 	var tw := h.create_tween()
 	tw.tween_property(h, "scale", Vector2.ONE * 1.4, secs * 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(h, "position:y", h.position.y - 60, secs * 0.25).set_ease(Tween.EASE_OUT)
@@ -437,9 +518,12 @@ func unsay():
 # ---------------------------------------------------------------- the end of a turn
 
 func _make_end():
-	end.size = root.size
 	end.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(end)
+	_fill_end()
+
+
+func _fill_end():
 	end_words = text(end, "Hooray!", 200, Rect2(0, 24, 1920, 230), CREAM, 52)
 	end_words.pivot_offset = Vector2(960, 115)
 	end_ok = _panel(end, Rect2(620, 850, 680, 156))
@@ -453,13 +537,16 @@ func show_end(words: String, button: String):
 	var l: Label = end_ok.get_node("Words")
 	l.text = button
 	var w := font.get_string_size(button, HORIZONTAL_ALIGNMENT_LEFT, -1, 88).x
-	end_ok.size = Vector2(w + 230, 156)
-	end_ok.position = Vector2(960 - end_ok.size.x / 2, 862)
+	var high := 180.0 if small else 156.0
+	end_ok.size = Vector2(w + 230, high)
+	end_ok.position = Vector2(960 - end_ok.size.x / 2, 1018 - high)
+	end_ok.get_child(0).position.y = high / 2 - 42
+	l.size.y = high
 	end_ok.pivot_offset = end_ok.size / 2
 	l.size.x = w + 20
 	l.position.x = 144
 	end_ok.remove_meta("state") if end_ok.has_meta("state") else null
-	_state(end_ok, true, true, 78)
+	_state(end_ok, true, true, 90 if small else 78)
 	end_words.scale = Vector2(0.3, 1.6)
 	end_words.create_tween().tween_property(end_words, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
@@ -468,15 +555,17 @@ func show_end(words: String, button: String):
 
 ## The way back shows the controller's button when one is in use, and is bigger for fingers
 func using(pad: bool, finger: bool, tv := false):
-	var k := 1.6 if finger else 1.0
+	var k := (2.45 if small else 1.6) if finger else 1.0
 	back.scale = Vector2.ONE * k
 	back.size = Vector2(124 if pad else 68, 76 if pad else 68)
 	back.position = Vector2(0, 0 if pad or finger else 4)
 	back.add_theme_stylebox_override("panel", plate(Color(INK, 0.55), INK, 0, 38))
 	back.get_node("Chevron").position = Vector2(0, 4 if pad else 0)
 	pad_key.visible = pad
-	pill.position = Vector2(back.size.x * k + 17, (back.size.y * k - 76) / 2 if finger else 0.0)
+	if not small:
+		pill.position = Vector2(back.size.x * k + 17, (back.size.y * k - 76 * pill.scale.y) / 2 if finger else 0.0)
 	tip.text = "Tap a road to play" if finger else "Arrows choose, OK to play"
+	gtip.visible = not small
 	gtip.text = "Tap to choose" if finger else "Arrows choose, OK when done"
 	done.visible = not tv
 

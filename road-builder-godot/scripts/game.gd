@@ -13,6 +13,7 @@ const Lines := preload("res://scripts/lines.gd")
 const Looks := preload("res://scripts/looks.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Save := preload("res://scripts/save.gd")
+const Shape := preload("res://scripts/screen.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Speech := preload("res://scripts/speech.gd")
 const Stage := preload("res://scripts/stage.gd")
@@ -73,9 +74,13 @@ var move_t := 9.0
 var held := []                           # arrows that are down, the latest last
 var due := 0.0
 var stuck := false                       # wait until it's let go of
+var stuck_way := NONE                    # with a finger, sliding it to go another way will do too
 var stick := NONE
 var finger = null                        # where a mouse button or a finger is held down
+var which := -1                          # and which finger it is
 
+var screen: Node                         # its shape, and whether it's a TV or in the hand
+var tapping := false                     # playing with a finger, so nothing should mention OK or the arrows
 var stage := Stage.new()
 var dozer: Dozer
 var car: Folk.Car
@@ -98,6 +103,12 @@ func _ready():
 	quality = Quality.new()
 	quality.app = app
 	quality.game = self
+	screen = Shape.new()
+	screen.app = app
+	screen.opt = quality.opt
+	add_child(screen)
+	tapping = screen.hand
+	stage.screen = screen
 	kept = Save.read()
 	add_child(stage)
 	stage.build()
@@ -130,11 +141,31 @@ func _ready():
 	add_child(smooth)
 	hud = Hud.new()
 	hud.layer = 2
+	hud.screen = screen
 	add_child(hud)
 	add_child(quality)
 	dress()
 	home(false)
 	scene = "boot"
+	screen.changed.connect(_shape)
+
+
+## The window has another shape, or the phone is the other way up
+func _shape():
+	hud.arrange()
+	hud.using(false, tapping, screen.tv)
+	stage.lens(stage.fov_now)
+	match scene:
+		"title":
+			hud.choose(row, sel, kept.mode, button, kept.music)
+		"garage":
+			hud.fill_garage(kept.gems, speech.choices().size())
+			_gifts()
+			_stand()
+		"play":
+			if not won:
+				stage.frame()
+				stage.see(stage.home, Stage.FOV)
 
 
 # ---------------------------------------------------------------- start-up
@@ -230,6 +261,7 @@ func show_scene(s: String):
 	held.clear()
 	stick = NONE
 	finger = null
+	which = -1
 	hud.show_only(s)
 
 
@@ -343,9 +375,24 @@ func garage(speak := true):
 	dozer.look_at_us = 1.0
 	var p := stage.show_place
 	stage.see(Stage.eye(p + Vector3(1.14, 1.68, 4.35), p + Vector3(1.14, 0.58, 0.0)), 34.0)
+	_stand()
 	_gifts()
 	if speak:
 		speech.say(Lines.WELCOME)
+
+
+## On a phone the gifts are bigger, so the bulldozer moves over, and a little further away
+func _stand():
+	if not screen.small:
+		return
+	var p := stage.show_place
+	var far := maxf(1.0, 540.0 / hud.stand_wide)
+	stage.see(Stage.eye(p + Vector3(1.14, 0.60, 0.0) + Vector3(0, 1.18, 5.0) * far, p + Vector3(1.14, 0.60, 0.0)), 34.0)
+	var it := p + Vector3(0, 0.6, 0)
+	var x: float = stage.cam.unproject_position(it).x
+	var a := stage.cam.project_position(Vector2(x, screen.size.y / 2), 5.0 * far)
+	var b := stage.cam.project_position(Vector2(hud.stand, screen.size.y / 2), 5.0 * far)
+	stage.cam.h_offset = (a - b).x
 
 
 func _gifts():
@@ -437,11 +484,12 @@ func begin(level_ := 1):
 	# down from the title to where we play
 	stage.frame()
 	stage.cam.transform = Stage.eye(dozer.at + Vector3(1.6, 1.9, 3.4), dozer.at + Vector3(0.9, 0.3, 0.0))
-	stage.cam.fov = 30.0
+	stage.lens(30.0)
 	stage.see(stage.home, Stage.FOV, 0.75)
 
 
 func new_map():
+	quality.rest()
 	board = _take(sel, hard, level)
 	songs += 1
 	new_turn(false)
@@ -689,8 +737,9 @@ func _free():
 func _free_quietly(wait: bool):
 	busy = false
 	queued = NONE
-	if wait and _way() != NONE:
+	if wait and (_way() != NONE or finger != null):
 		stuck = true
+		stuck_way = _towards(finger) if finger != null else NONE
 
 
 func bump(d: Vector2i, rock := false):
@@ -944,7 +993,7 @@ func turn_over():
 	dozer.act = ""
 	dozer.show_off = -0.85
 	dozer.wave = 2.4
-	_finish("Great try!", "Next builder", " ".join(Lines.TRY))
+	_finish("Great try!", "Next builder", " ".join(Lines.TRY_TAP if tapping else Lines.TRY))
 	stage.clear_view(pos)
 	dozer.posing = true
 	var p := dozer.at
@@ -1026,7 +1075,7 @@ func _at_home():
 		stage.see(Stage.eye(p + from, p + Vector3(0.0, 0.42, 0.0)), 34.0, 1.5))
 	after(3600 if gift else 2200, func():
 		fx.confetti((stage.house_at + dozer.at) / 2, 5.0, 3.0, 3.0)
-		_finish("Hooray!", "New road", "%s %s %s" % [Lines.WIN, Lines.have(kept.gems), Lines.AGAIN]))
+		_finish("Hooray!", "New road", "%s %s %s" % [Lines.WIN, Lines.have(kept.gems), Lines.AGAIN_TAP if tapping else Lines.AGAIN]))
 
 
 func _finish(words: String, button_: String, spoken: String):
@@ -1034,6 +1083,7 @@ func _finish(words: String, button_: String, spoken: String):
 	scene = "end"
 	scene_at = clock
 	finger = null
+	which = -1
 	hud.show_end(words, button_)
 	speech.say(spoken)
 
@@ -1138,12 +1188,20 @@ func _input(e: InputEvent):
 	elif e is InputEventJoypadMotion:
 		if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 			_stick(e.device)
-	elif e is InputEventMouse and scene != "boot":
-		_pointer(e)
+	elif scene == "boot":
+		return
+	elif e is InputEventScreenTouch:
+		_touch(e.index, e.position, e.pressed and not e.canceled)
+	elif e is InputEventScreenDrag:
+		if e.index == which:
+			_slide(e.position)
+	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:      # Godot also makes a mouse of the first finger
+		_mouse(e)
 
 
 func _used(pad: bool, by_finger := false):
-	hud.using(pad, by_finger, app != null)
+	tapping = by_finger
+	hud.using(pad, by_finger, screen.tv)
 
 
 func _arrow(d: Vector2i, down: bool, pad: bool):
@@ -1234,24 +1292,46 @@ func back():
 		home()
 
 
-## Buttons work as you'd expect. On the board, tap to drive that way, hold to keep going, and tap the bulldozer to honk.
-func _pointer(e: InputEventMouse):
-	var by_finger := e.device == InputEvent.DEVICE_ID_EMULATION
-	if not by_finger and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
+func _mouse(e: InputEventMouse):
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if e is InputEventMouseMotion:
-		if finger != null:
-			finger = e.position
+		if which == MOUSE:
+			_slide(e.position)
+	elif e.button_index == MOUSE_BUTTON_LEFT:
+		_touch(MOUSE, e.position, e.pressed)
+
+
+const MOUSE := 99
+
+func _slide(at: Vector2):
+	if finger == null:
 		return
-	if e.button_index != MOUSE_BUTTON_LEFT:
-		return
-	if not e.pressed:
-		finger = null
+	finger = at
+	if stuck and not _towards(at) in [NONE, stuck_way]:
 		stuck = false
+
+
+## Buttons work as you'd expect. On the board, tap to drive that way, hold to keep going, slide to change direction, and tap the
+## bulldozer to honk. The latest finger to go down is the one that counts, so a palm that's already resting on the screen does
+## no harm, and when that finger goes up the bulldozer stops. A hand holding the phone may also touch the very edge: that
+## never takes over from a finger that's driving.
+func _touch(id: int, at: Vector2, down: bool):
+	if not down:
+		if id == which:
+			finger = null
+			which = -1
+			stuck = false
+		return
+	var by_finger := id != MOUSE
+	if by_finger and finger != null and scene == "play" and not screen.safe.has_point(at) and hud.hit(at).is_empty():
 		return
 	_used(false, by_finger)
-	var on: Array = hud.hit(e.position)
+	var on: Array = hud.hit(at)
 	var what: String = on[0] if on else ""
+	# not just after the screen changes, so that an eager second tap doesn't press what has just appeared
+	if scene != "play" and clock - scene_at < 0.4:
+		return
 	if what == "back":
 		back()
 		return
@@ -1275,9 +1355,11 @@ func _pointer(e: InputEventMouse):
 				garage_gift(on[1], on[2])
 		"play":
 			last_in = clock
-			finger = e.position
+			finger = at
+			which = id
+			stuck = false
 			due = clock + HOLD
-			var d := _towards(e.position)
+			var d := _towards(at)
 			if d != NONE:
 				drive(d)
 			elif not busy:
@@ -1307,13 +1389,20 @@ func _notification(what):
 		held.clear()                     # let go of everything, so it doesn't drive on by itself
 		stick = NONE
 		finger = null
+		which = -1
+		stuck = false
+		queued = NONE
 		if what == NOTIFICATION_APPLICATION_PAUSED and sound:
+			get_tree().paused = true     # a phone may keep drawing for a while after it's been put away
 			sound.hush()
 			speech.hush()
-	elif what == NOTIFICATION_APPLICATION_RESUMED and sound and scene == "play" and not won:
-		if kept.music:
-			sound.start_music(songs)
-		sound.rev(true)
+	elif what == NOTIFICATION_APPLICATION_RESUMED and sound:
+		get_tree().paused = false
+		if scene == "play" and not won:
+			last_in = clock
+			if kept.music:
+				sound.start_music(songs)
+			sound.rev(true)
 	elif what == NOTIFICATION_PREDELETE:
 		for t in tasks:
 			WorkerThreadPool.wait_for_task_completion(t)
@@ -1354,7 +1443,7 @@ func _process(real: float):
 		if not busy and nags < 2 and clock - last_in > 15.0:
 			nags += 1
 			last_in = clock
-			say("Drive to the house!", Lines.NAG)
+			say("Drive to the house!", Lines.NAG_TAP if tapping else Lines.NAG)
 			stage.set_meta("look", clock)
 	for b in boulders.values():
 		_rolling(b)

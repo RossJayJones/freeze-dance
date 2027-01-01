@@ -22,6 +22,7 @@ const THEN := "Then find %s"
 const FINDS := {Board.WATER: "the bridge to cross the river.", Board.ROCK: "the hammer to smash the rock wall.",
 	Board.PIT: "the dirt to fill the ditch.", Board.GATE: "the key to open the gate."}
 const NAG := "Use the arrows to drive the bulldozer to the house."
+const NAG_TAP := "Tap the ground to drive the bulldozer to the house."      # the TAP ones are for a finger
 # power-ups
 const GOT := {bridge = "A bridge! Now you can cross the water.", dirt = "A pile of dirt! Now you can fill a hole.",
 	hammer = "A big hammer! Now you can smash a rock.", hat = "An extra hard hat!", key = "A key! Now you can open the gate."}
@@ -29,7 +30,9 @@ const GOT := {bridge = "A bridge! Now you can cross the water.", dirt = "A pile 
 const WIN := "Hooray! You did it!"
 const HAVE := "You have %d %s."
 const AGAIN := "Press OK for a new road."
+const AGAIN_TAP := "Tap for a new road."
 const TRY := ["Great try, builder!", "That's your turn.", "Next builder, press OK."]
+const TRY_TAP := ["Great try, builder!", "That's your turn.", "Next builder, tap to play."]
 # gems
 const GIFT := "%d gems! You got %s!"
 const WOW := "Wow! %d gems!"
@@ -87,6 +90,7 @@ static func every() -> Array:
 				out.append(one[0])
 	for i in Looks.UNLOCK.size():
 		out.append(NEED % [(i + 1) * 10, Looks.ALL[Looks.UNLOCK[i][0]][Looks.UNLOCK[i][1]][1]])
+	out.append_array([AGAIN_TAP, TRY_TAP[2], NAG_TAP])
 	return out
 
 

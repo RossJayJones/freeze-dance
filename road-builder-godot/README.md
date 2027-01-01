@@ -21,12 +21,16 @@ is the official download, and isn't on the PATH.
 
 | | Remote or keyboard | Controller | Mouse or finger |
 | --- | --- | --- | --- |
-| Drive, choose | Arrows | Stick or D-pad | Press on the side you want to go |
+| Drive, choose | Arrows | Stick or D-pad | Press on the side you want to go, and slide to turn |
 | Keep driving | Hold the arrow | Hold it | Hold |
 | Honk | OK, Enter, Space | ✕, ○, △, Start | Tap the bulldozer |
 | Back; on the title it quits | Back, Escape | □ | The arrow, top left |
 
 Once a controller has been used, a □ beside the back arrow shows how to go back.
+
+With a finger, the latest one to go down counts, so a palm resting on the screen does no
+harm. A phone's own Back, by gesture or button, works too. What's shown and said about
+OK and arrows becomes "tap" as soon as a finger is used, and starts that way on a phone.
 
 One press while it's still moving is remembered. After a fall, a held arrow does nothing
 until it's let go, so one mistake never costs more than one hat.
@@ -95,6 +99,28 @@ It puts whatever is recorded into `baked/voice.res`, and writes every line there
 is public: git ignores `baked/` and `build/`. For an app without them, use
 `android-tv/build.sh no-voice`.
 
+## Phones and tablets
+
+The same app runs on them, in landscape either way up. `scripts/screen.gd` knows the shape
+of the screen and which part is safe from the camera, rounded corners and edge swipes.
+
+- Everything is laid out for 1920 x 1080. A wider screen shows more to the sides, and a
+  squarer one more above and below. Menus stay in the middle, and counters go to the corners.
+- On a phone or a little tablet, under 112 mm high, buttons are bigger and further apart: at
+  least 9 mm. The hats move beside the gems, clear of the map.
+- Put away, the game pauses and goes quiet, and lets go of whatever was pressed.
+- A strong phone starts on the `full` picture, and others on `medium`. Either goes down a
+  level between maps if it's too slow. The TV never changes by itself.
+
+To see one on a computer, give the dots to an inch, and the dots the camera takes from the
+left, top, right and bottom:
+
+```
+godot --path . --windowed --resolution 2400x1080 -- phone=450 cut=90,0,0,0
+```
+
+Other shapes worth trying: `1280x720 phone=294`, `1280x800 phone=189` and `2048x1536 phone=264`.
+
 ## On the TV
 
 ```
@@ -113,6 +139,28 @@ The build needs, once:
 - Godot 4.7.2's export templates in `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - `platforms;android-36` and `build-tools;36.1.0` in the Android SDK. No NDK.
 - The Java 17 and SDK paths in Godot's editor settings (`export/android/`).
+
+## For the Play Store
+
+```
+STORE_ID=<package id> STORE_CODE=2 STORE_VERSION=1.1 android-tv/build.sh store
+```
+
+This makes `build/road-builder-store.aab`, a release bundle without recordings, from the
+second preset in `export_presets.cfg`. It targets API 36, which the store asks of phone apps.
+Without settings it uses a stand-in id, `com.example.roadbuilder`, which the store refuses.
+
+- To sign it, also set `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER`
+  and `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. Keep the key outside this repo, which is public,
+  and back it up. Without them the bundle isn't signed.
+- The id can never change after the first upload. It must not be the family TV's
+  `com.roadbuilder3d.tv`: the two are separate apps, each with its own progress.
+- Raise `STORE_CODE` for every upload.
+- The app asks for no permissions, not even the internet.
+
+The draft of the store's words is in [`store/listing.md`](store/listing.md).
+
+## How the Android build works
 
 `build.sh` unpacks Godot's Android project into `android/` afresh each time and puts the
 files from `android-tv/` over it. Don't edit `android/` itself. The preset is marked not
@@ -167,6 +215,10 @@ recordings from `test/clips.py`. `maps` sets out hundreds of maps to see that ev
 fits, `levels` times a frame at each level, `look` takes pictures of every screen, and
 `zoo` shows the models. All run as `res://test/<name>.tscn`, and none touches the real save
 file.
+
+`touch` is for phones: the size and place of every button, sliding, two fingers, a resting
+palm, the back gesture, and being interrupted. Give it a screen as in "Phones and tablets".
+`controls` and `look` take the same options.
 
 `first` goes through everything there is, and fails if a shader is compiled, or a thing is
 drawn in a new way, after the start-up: on the TV either stops the picture. Add new things to
