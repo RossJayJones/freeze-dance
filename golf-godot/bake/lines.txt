@@ -115,3 +115,10 @@ Penguin gets a medal!
 Brilliant golfing, both of you!
 It's a tie! Trophies for both of you! Brilliant golfing!
 Let me help!
+Counting golf! Tap to play.
+Tap the way to the flag. Then tap the green button.
+Tap which way to go. Then tap the green button.
+Tap the club you want.
+Tap a square to count to it.
+Then tap the red button to hit.
+To see the whole hole, tap the eye.

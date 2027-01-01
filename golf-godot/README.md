@@ -19,13 +19,15 @@ is the official download, and isn't on the PATH.
 
 ## Controls
 
-| | Remote or keyboard | Controller | Mouse or finger |
+| | Remote or keyboard | Controller | Mouse |
 | --- | --- | --- | --- |
 | Choose, aim, count | Arrows | Stick or D-pad | Tap it |
 | OK, hit | OK, Enter, Space | ✕, ○, Start | Tap it again |
 | Look at the whole hole, while aiming | Hold OK, or L | △, or hold ✕ or ○ | The eye |
 | Back; on the title it quits | Back, Escape | □ | The arrow, top left |
 | Hear it again | | | The mole or his bubble |
+
+With a finger there are buttons for everything: see [Phones and tablets](#phones-and-tablets).
 
 ## How to play
 
@@ -59,6 +61,59 @@ The trail still never says that a tree or sand is in the way: that's left as a s
 
 The golfers, the course and a round in progress are saved in `counting-golf.json` in
 Godot's user folder. Anything broken in it is ignored.
+
+## Phones and tablets
+
+The same app plays on a phone or a tablet, lying on its side, either way up. The picture
+fills the screen whatever its shape, and goes right under the camera. `scripts/screen.gd`
+works out which part is safe for words and buttons: clear of the camera, 4 mm from the
+sides, where a swipe means Back, and 2.5 mm from the top and bottom.
+
+Sizes in the code are for a 1600×900 stage. A wider screen shows more to the sides, and a
+squarer one more above and below. The menus and score sheets stay in the middle. In the
+hand, the buttons of a turn are in a column on the right, and the camera moves so that
+every square from the ball to the flag, or to the end of the trail, is clear of them and of
+the score. On a screen less than 112 mm high the buttons are at least 9 mm. Two that do
+different things are at least 3 mm apart, and nothing to press or count is within 4.5 mm of
+the red one, as a hit can't be undone: see `gap()` in `screen.gd`.
+
+| With a finger | |
+| --- | --- |
+| Aim | Tap anywhere that way from the ball, or swipe that way. The green button goes on, and so does a second tap the same way |
+| Pick a club | All three are on show: tap one |
+| Count | Tap a square, or slide along them. A tap above or below the row counts to the square level with it. **+** and **−** change it by one |
+| Hit | Only the red button |
+| See the whole hole | The eye, and a tap anywhere to come back |
+| Hear it again | The mole, his bubble, or the ball |
+| Back | The arrow at the top left, or the phone's own back gesture |
+
+- A button works when the finger is lifted, so sliding off it is a way out.
+- The latest finger counts. A resting palm does nothing, a second finger calls off the first
+  one's press, and a thumb on the very edge is ignored.
+- A near miss beside the red button, **+** or **−** does nothing.
+- For half a second after the screen changes, taps are ignored, so an eager second tap
+  can't press what has just appeared.
+- On a phone, or once a finger is used, the words speak of tapping. Their lines are at the
+  end of `bake/lines.txt`. A remote or a controller brings the others back.
+- Put away, the game pauses, goes quiet and lets go of everything. Come back, and it carries
+  on, even in the middle of a shot.
+- With no internet it starts just the same: the courses are only fetched once the title shows.
+- A strong phone or tablet (64-bit, OpenGL ES 3.2, more than 5 GB) starts on full, and any
+  other on medium. After several slow seconds it goes down a level before the next hole. The
+  TV never does.
+
+To see it on a computer, give the screen's dots to an inch, and the dots the camera takes on
+the left, top, right and bottom:
+
+```
+godot --path . --windowed --resolution 2400x1080 -- phone=450 cut=90,0,0,0
+```
+
+Other shapes: `1280x720 phone=294`, `1280x800 phone=189`, `2048x1536 phone=264`. A window
+can't be bigger than the computer's own screen.
+
+For somebody's own phone, use `android-tv/build.sh no-voice`, which makes
+`build/counting-golf-3d-no-voice.apk`.
 
 ## Courses
 
@@ -165,13 +220,14 @@ XDG_DATA_HOME=$(mktemp -d) MESA_SHADER_CACHE_DISABLE=true godot --path . res://t
 `test/net.tscn` checks that no server, however badly it behaves, can hold up the picture.
 
 `test/pack.sh first` runs a test on what's really in the APK, away from this folder, which
-finds anything the export left out. Use it after changing what the game loads.
+finds anything the export left out. `APK=counting-golf-3d-no-voice.apk` before it tries the
+other one. Use it after changing what the game loads.
 
 The save file is written on a spare thread (`save.gd`), because the TV's storage can be slow.
 
 ### Picture quality
 
-The TV starts on medium, a computer on full. Words and buttons are always sharp.
+The TV starts on medium, a computer on full, and a phone or a tablet on one or the other. Words and buttons are always sharp.
 
 | | full | medium | low |
 | --- | --- | --- | --- |
@@ -212,7 +268,8 @@ middle at (x, 0, y).
 - `scripts/things.gd`: trees, flag, clubs, prizes. `course.gd`: one hole, its trees and
   its shadows, which are worked out once into a small picture.
 - `scripts/marks.gd`: the trail, numbers and soft shadows. `fx.gd`: every flying cube.
-- `scripts/hud.gd`: everything flat, on a 1600×900 stage.
+- `scripts/hud.gd`: everything flat, on a 1600×900 stage. `screen.gd`: the screen's shape,
+  and what's safe.
 - `scripts/sound.gd`, `speech.gd`, `save.gd`, `quality.gd`, `pictures.gd`.
 - `scripts/store.gd`: hands out what `tools/bake.sh` saved in `baked/`, which git ignores.
   If the code has changed since, it makes everything afresh, and starts slowly.
@@ -240,8 +297,16 @@ godot --path . res://test/play.tscn -- out=/tmp level=low fast=2    # every hole
 of the rules, in `reference.mjs`. That one came from the web version, and was written apart
 from the game's own. If you change a rule, change both.
 
-Also `events` (everything that can happen to a ball), `hands` (controller, mouse, touch,
-Look, Back, reminders), `odd` (damaged saves, new courses), `voice` (recordings, with beeps
+`touch` plays with fingers only: a whole round, every button's size and the gaps between them, whether every square to
+count is in view on every hole, fingers that slide off, rest or get in each other's way, the
+back gesture, and being put away in the middle of a shot. It needs a phone's shape:
+
+```
+godot --path . --windowed --resolution 2400x1080 res://test/touch.tscn -- phone=450 cut=90,0,0,0
+```
+
+Also `events` (everything that can happen to a ball), `hands` (controller, mouse, a finger on a
+computer, Look, Back, reminders), `odd` (damaged saves, new courses), `voice` (recordings, with beeps
 for a voice), `look` and `shots` (pictures of the screens), `levels` (frame times), `first`
 (does anything freeze on a first run), and `zoo` and `hole` (golfers and holes by
 themselves).

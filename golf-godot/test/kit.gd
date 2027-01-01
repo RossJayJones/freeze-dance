@@ -67,7 +67,7 @@ func _process(_dt):
 		var size: int = l.get_theme_font_size("font_size")
 		var line: int = l.get_theme_constant("outline_size")
 		var has := ""
-		for s in game.hud.LETTERS:
+		for s in game.hud.LETTERS + (game.hud.TAP_LETTERS if game.tapping else []):
 			if s[0] == size and (s[1] == line or line == 0):
 				has += s[2]
 		for c in l.text:
@@ -110,6 +110,9 @@ func wait(s: float):
 
 
 func snap(name_: String):
+	if opt.has("phone") and not game.tapping:
+		game._using(false, true)          # the keys some tests press brought back the words for a remote
+		await wait(0.4)
 	await RenderingServer.frame_post_draw
 	album[name_] = get_viewport().get_texture().get_image()   # saved at the end, so the game isn't held up
 
@@ -140,7 +143,7 @@ func pad(b: int):
 
 
 func click(at: Vector2, down := true, up := true):
-	at = get_viewport().get_final_transform() * at          # from the 1600 x 900 stage to the window
+	at = get_viewport().get_final_transform() * at          # from the units of screen.gd to the window
 	for d in [true, false]:
 		if (d and down) or (not d and up):
 			var e := InputEventMouseButton.new()
@@ -293,10 +296,17 @@ func begin_at(ci: int, hi: int, at: Array, opts := {}):
 	game.home()
 	await wait(0.5)
 	check(game.items[0] == "resume", "the title offers to carry on")
-	await tap(KEY_ENTER)
-	await until(func(): return game.step == "intro")
-	await wait(0.6)
-	await tap(KEY_ENTER)          # skip the look round
+	if game.tapping:
+		await wait(0.3)
+		await poke(place("menu0"))
+		await until(func(): return game.step == "intro")
+		await wait(0.8)
+		await poke(game.screen.size / 2)
+	else:
+		await tap(KEY_ENTER)
+		await until(func(): return game.step == "intro")
+		await wait(0.6)
+		await tap(KEY_ENTER)          # skip the look round
 	check(game.step == "aim", "carried on, on %s, hole %d" % [c.title, hi + 1])
 	await wait(0.6)
 
@@ -309,15 +319,31 @@ func stick_to(d: String):
 	await wait(0.08)
 
 
-func touch(at: Vector2):
-	at = get_viewport().get_final_transform() * at
-	for down in [true, false]:
-		var e := InputEventScreenTouch.new()
-		e.position = at
-		e.pressed = down
-		Input.parse_input_event(e)
-		await get_tree().process_frame
-		await get_tree().process_frame
+func touch(i: int, at: Vector2, down: bool, canceled := false):
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = get_viewport().get_final_transform() * at
+	e.pressed = down
+	e.canceled = canceled
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func slide(i: int, from: Vector2, to: Vector2):
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = get_viewport().get_final_transform() * to
+	e.relative = get_viewport().get_final_transform() * to - get_viewport().get_final_transform() * from
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## A tap with a finger
+func poke(at: Vector2):
+	await touch(0, at, true)
+	await touch(0, at, false)
 
 
 ## The middle of something on the flat screen, by its name in hud.spots

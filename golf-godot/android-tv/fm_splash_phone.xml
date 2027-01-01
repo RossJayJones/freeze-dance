@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a phone or tablet shows for the moment before GodotApp.java draws the Funny Monkey to fit its screen. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#1f4a50" /></item>
+</layer-list>

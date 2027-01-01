@@ -495,6 +495,8 @@
         {"id": "golf-right", "game": "golf-godot", "text": "Right.", "note": "Short and clear."},
         {"id": "golf-point", "game": "golf-godot", "text": "Point the arrow. Then press OK."},
         {"id": "golf-point-flag", "game": "golf-godot", "text": "Point the arrow at the flag. Then press OK."},
+        {"id": "golf-point-flag-tap", "game": "golf-godot", "text": "Tap the way to the flag. Then tap the green button.", "note": "Only for playing by touch."},
+        {"id": "golf-point-tap", "game": "golf-godot", "text": "Tap which way to go. Then tap the green button.", "note": "Only for playing by touch."},
         {"id": "golf-edge-turn", "game": "golf-godot", "text": "That's the edge! Turn the arrow.", "note": "Light and helpful: nothing's gone wrong."}
       ]
     },
@@ -509,7 +511,9 @@
         {"id": "golf-putter", "game": "golf-godot", "text": "Putter!", "note": "Short and bright."},
         {"id": "golf-iron", "game": "golf-godot", "text": "Iron!", "note": "Short and bright."},
         {"id": "golf-driver", "game": "golf-godot", "text": "Driver!", "note": "Short and bright."},
-        {"id": "golf-count-squares", "game": "golf-godot", "text": "Count the squares to the flag!", "note": "Inviting: this is the fun part."}
+        {"id": "golf-count-squares", "game": "golf-godot", "text": "Count the squares to the flag!", "note": "Inviting: this is the fun part."},
+        {"id": "golf-count-tap", "game": "golf-godot", "text": "Tap a square to count to it.", "note": "Only for playing by touch. Inviting."},
+        {"id": "golf-hit-tap", "game": "golf-godot", "text": "Then tap the red button to hit.", "note": "Only for playing by touch. It comes straight after another line, so carry on in the same voice."}
       ]
     },
     {
@@ -576,6 +580,7 @@
       "note": "Clear and friendly.",
       "phrases": [
         {"id": "golf-title", "game": "golf-godot", "text": "Counting golf! Press OK to play.", "note": "Big and welcoming: this is the first thing they hear."},
+        {"id": "golf-title-tap", "game": "golf-godot", "text": "Counting golf! Tap to play.", "note": "Only for playing by touch. Big and welcoming: this is the first thing they hear."},
         {"id": "golf-one-player", "game": "golf-godot", "text": "One player."},
         {"id": "golf-two-players", "game": "golf-godot", "text": "Two players."},
         {"id": "golf-carry-on", "game": "golf-godot", "text": "Carry on.", "note": "The name of a button: carry on with the last game."},
@@ -651,7 +656,9 @@
       "phrases": [
         {"id": "golf-hint-aim", "game": "golf-godot", "text": "Use the arrows to point at the flag. Then press OK."},
         {"id": "golf-hint-look", "game": "golf-godot", "text": "To see the whole hole, hold OK down."},
+        {"id": "golf-hint-look-tap", "game": "golf-godot", "text": "To see the whole hole, tap the eye.", "note": "Only for playing by touch."},
         {"id": "golf-hint-club", "game": "golf-godot", "text": "Use left and right to choose a club. Then press OK."},
+        {"id": "golf-hint-club-tap", "game": "golf-godot", "text": "Tap the club you want.", "note": "Only for playing by touch."},
         {"id": "golf-hint-count", "game": "golf-godot", "text": "Use the arrows to add a square or take one away. Then press OK."},
         {"id": "golf-whole-hole", "game": "golf-godot", "text": "Here's the whole hole! There's the flag.", "note": "Like showing them a view."},
         {"id": "golf-help", "game": "golf-godot", "text": "Let me help!", "note": "Kind and cheerful."}

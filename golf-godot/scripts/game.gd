@@ -13,6 +13,7 @@ const Marks := preload("res://scripts/marks.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Rig := preload("res://scripts/rig.gd")
 const Save := preload("res://scripts/save.gd")
+const Shape := preload("res://scripts/screen.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Speech := preload("res://scripts/speech.gd")
 const Store := preload("res://scripts/store.gd")
@@ -30,6 +31,7 @@ const CAPS := [[Color("d9483b"), Color("8e2a22")], [Color("4a86d6"), Color("2350
 const MSAY := {resume = "Carry on", one = "One player", two = "Two players"}
 const KEYS := {KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right"}
 const TURN := {right = PI / 2, left = -PI / 2, up = PI, down = 0.0}
+const SETTLE := 0.5                      # a finger that lands this soon after the screen changes was meant for what was there before
 const COUNT_EVERY := 0.2                 # holding an arrow counts no faster than this
 ## The title's own little course, which is also where the winners stand
 const PARK := {title = "The park", w = 13, h = 6, S = Vector2i(2, 4), H = Vector2i(10, 1), par = 2, least = 1, look = 0,
@@ -123,6 +125,12 @@ var path_ease := true
 var stick := ""
 var held_t := 0.0
 var pad_on := false
+var screen: Node                         # its shape, and whether it's a TV or in the hand
+var tapping := false                     # playing with a finger, so nothing should mention OK or the arrow keys
+var finger := {}                         # the one that counts: {id, from, at, what, when, slid}
+var place_was := ""                      # what was on the screen, and since when
+var place_at := 0.0
+var fov_now := FOV                       # as it would be on a 16:9 screen
 var task := -1                           # working out new courses on a spare thread
 var fresh := {}
 
@@ -132,6 +140,14 @@ func _ready():
 	if OS.has_feature("android"):
 		app = Engine.get_singleton("AndroidRuntime").getActivity()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	quality = Quality.new()
+	quality.game = self
+	quality.app = app
+	screen = Shape.new()
+	screen.app = app
+	screen.opt = quality.opt
+	add_child(screen)
+	tapping = screen.hand
 	save = Save.new()
 	who = save.who()
 	Things.mats()
@@ -166,10 +182,8 @@ func _ready():
 	add_child(smooth)
 	hud = Hud.new()
 	hud.layer = 2
+	hud.screen = screen
 	add_child(hud)
-	quality = Quality.new()
-	quality.game = self
-	quality.app = app
 	add_child(quality)
 	var inside := FileAccess.get_file_as_string("res://levels.md")
 	var L := {}
@@ -180,6 +194,20 @@ func _ready():
 	_use_levels(L)
 	home()
 	scr = "boot"
+	screen.changed.connect(_shape)
+
+
+## The window has another shape, or the phone is the other way up
+func _shape():
+	hud.arrange()
+	hud.using(pad_on, tapping)
+	lens(fov_now)
+	match scr:
+		"golfers": _line_up()
+		"courses": _seat_minis()
+		"play":
+			if step in ["aim", "club", "num"]:
+				cam_to(_cam_for(step), 0.3)
 
 
 func _read(text: String) -> Dictionary:
@@ -400,6 +428,9 @@ func warm():
 		b.visible = true
 	hud.play.visible = true
 	hud.picker.visible = true
+	if tapping:
+		for b in [hud.go, hud.hit_it, hud.plus, hud.minus]:
+			b.visible = true
 	marks.lay([[Vector3(5, 0, 2), 0.0], [Vector3(6, 0, 2), 0.0]], 1)
 	marks.badge(Vector3(4, 0, 2), 0.0, 3)
 	# the number on the flag: a print by itself is drawn in another way than the many on the ground
@@ -417,6 +448,7 @@ func warm():
 	marks.clear()
 	fx.clear()
 	hud.warm(false)
+	hud.tools("", "")
 	home()
 	scr = "boot"
 	for i in 2:
@@ -428,20 +460,20 @@ func start():
 	quality.playing = true
 	scr = "title"
 	scene_at = clock
-	talk("Counting golf! Press OK to play.")
+	talk("Counting golf! Tap to play." if tapping else "Counting golf! Press OK to play.")
 	_fetch()
 
 
 # ---------------------------------------------------------------- little helpers
 
 func wait(secs: float):
-	await get_tree().create_timer(maxf(secs, 0.001)).timeout
+	await get_tree().create_timer(maxf(secs, 0.001), false).timeout
 
 
 ## Do something later, unless the player has moved on by then
 func later(secs: float, what: Callable):
 	var id := gen
-	get_tree().create_timer(maxf(secs, 0.001)).timeout.connect(func():
+	get_tree().create_timer(maxf(secs, 0.001), false).timeout.connect(func():
 		if id == gen:
 			what.call())
 
@@ -489,14 +521,29 @@ func in_sand(c: Vector2i) -> bool:
 
 # ---------------------------------------------------------------- the camera
 
+## A squarer screen sees more above and below, so that as much fits across it as on a TV. So wherever the camera is, 100 units
+## of the flat picture stay as big.
+func lens(fov: float):
+	fov_now = fov
+	cam.fov = fov if screen.spread == 1.0 else rad_to_deg(atan(tan(deg_to_rad(fov) / 2) * screen.spread)) * 2.0
+
+
 ## Over a hole: v is the point on the ground in the middle of the picture (a little above the middle), and the zoom.
 ## At zoom 1 the picture is 16 squares wide.
 func _aim_cam(v: Vector3):
 	view = v
-	cam.fov = FOV
+	lens(FOV)
 	var b := Basis(Vector3.RIGHT, deg_to_rad(-TILT))
 	var d := 4.5 / tan(deg_to_rad(FOV / 2)) / v.z
 	cam.transform = Transform3D(b, Vector3(v.x, 0, v.y + 0.2 / FLAT / v.z) + b.z * d)
+
+
+## Where a point on the ground would be on the page with the camera at v
+func _page_from(v: Vector3, x: float, z: float) -> Vector2:
+	var b := Basis(Vector3.RIGHT, deg_to_rad(-TILT))
+	var d := 4.5 / tan(deg_to_rad(FOV / 2)) / v.z
+	var p := b.transposed() * (Vector3(x, 0, z) - Vector3(v.x, 0, v.y + 0.2 / FLAT / v.z)) - Vector3(0, 0, d)
+	return screen.size / 2 + Vector2(p.x, -p.y) / -p.z * 450.0 / tan(deg_to_rad(FOV / 2))
 
 
 func cam_to(to: Vector3, secs: float, ease_ := true):
@@ -518,11 +565,13 @@ static func _lim(v: float, a: float, b: float) -> float:
 
 ## Keep the picture on the land. more: how much further out it may go
 func clamp_cam(x: float, z: float, zoom := 1.0, more := 0.0) -> Vector3:
-	var up := 4.30 / FLAT / zoom            # from the point looked at to the top and the bottom of the picture
-	var dn := 4.70 / FLAT / zoom
+	var half: float = screen.size.x / 200.0                       # 8 squares on a TV
+	var tall: float = (screen.size.y - 900.0) / 200.0
+	var up := (4.30 + tall) / FLAT / zoom   # from the point looked at to the top and the bottom of the picture
+	var dn := (4.70 + tall) / FLAT / zoom
 	var top := -0.5 - Course.BACK - 1.4        # a strip of sky, so that nobody at the back is behind the score
 	var low: float = g.h - 0.5 + Course.FRONT + 1.5
-	return Vector3(_lim(x, -0.5 - Course.SIDE - 0.2 + 8.0 / zoom - more, g.w - 0.5 + Course.SIDE + 0.2 - 8.0 / zoom + more),
+	return Vector3(_lim(x, -0.5 - Course.SIDE - 0.2 + half / zoom - more, g.w - 0.5 + Course.SIDE + 0.2 - half / zoom + more),
 		_lim(z, top + up - more, low - dn + more), zoom)
 
 
@@ -531,7 +580,9 @@ func cam_on(c) -> Vector3:
 
 
 ## Both squares in the picture if they fit; otherwise centred on the first
-func frame(a: Vector2i, b: Vector2i) -> Vector3:
+func frame(a: Vector2i, b: Vector2i, clubs := false) -> Vector3:
+	if screen.hand:
+		return see_all(a, b, clubs)
 	if absi(a.x - b.x) <= 13 and absi(a.y - b.y) <= 6:
 		var c := clamp_cam((a.x + b.x) / 2.0, (a.y + b.y) / 2.0 + 0.25)
 		# a ball at the top left would have its golfer behind the score: move over a little, as long as the flag stays in
@@ -542,9 +593,59 @@ func frame(a: Vector2i, b: Vector2i) -> Vector3:
 	return cam_on(a)
 
 
+## In the hand: every square from a to b in view, clear of the buttons and counters, as big as can be, and the picture on the land
+## if possible. If b is too far off, it's as much of the way there as one shot can go. head: room above them, in squares, for the
+## golfer and the flag.
+func see_all(a: Vector2i, b: Vector2i, clubs := false, head := 0.9, hit := false) -> Vector3:
+	var out := _fit(a, b, clubs, head, hit)
+	if out.z < 0.72:
+		out = _fit(a, a + (b - a).clampi(-10, 10), clubs, head, hit)
+	return out
+
+
+func _fit(a: Vector2i, b: Vector2i, clubs: bool, head: float, hit: bool) -> Vector3:
+	var x0 := minf(a.x, b.x) - 0.56
+	var x1 := maxf(a.x, b.x) + 0.56
+	var z0 := minf(a.y, b.y) - 0.56 - head
+	var z1 := maxf(a.y, b.y) + 0.56
+	var best := Vector3(0, 0, -1)
+	for w: Rect2 in hud.window(clubs, hit):
+		var c := clamp_cam((x0 + x1) / 2, (z0 + z1) / 2, 1.15 if screen.small else 1.0)
+		for go in 12:
+			var box := Rect2(_page_from(c, x0, z0), Vector2.ZERO)
+			for p in [[x1, z0], [x0, z1], [x1, z1]]:
+				box = box.expand(_page_from(c, p[0], p[1]))
+			var k := minf(w.size.x / box.size.x, w.size.y / box.size.y)
+			if k < 0.999:
+				c.z *= k * 0.995
+				continue
+			var by := Vector2(maxf(0.0, w.position.x - box.position.x) - maxf(0.0, box.end.x - w.end.x),
+				maxf(0.0, w.position.y - box.position.y) - maxf(0.0, box.end.y - w.end.y))
+			if by.length() < 1.0:
+				break
+			c.x -= by.x / 100.0 / c.z
+			c.y -= by.y / 100.0 / FLAT / c.z
+		if c.z > best.z + (0.001 if hit else 0.02):
+			best = c
+	return best
+
+
+## Where the camera belongs at each step
+func _cam_for(s: String) -> Vector3:
+	match s:
+		"aim": return frame(pos[turn], g.H)
+		"club":
+			if screen.hand:
+				club_cam = frame(pos[turn], g.H, true)
+			return club_cam
+	return trail_cam(num, frame(pos[turn], trail_at(far)))
+
+
 ## A camera that keeps the end of the trail, and the next square of reach, clear of the score and the bubble, and the
 ## ball too if both fit. If they don't, the end wins and the ball goes off as little as it can.
 func trail_cam(i: int, seed_: Vector3) -> Vector3:
+	if screen.hand:                  # it all fits, so it stays still while the squares are counted
+		return see_all(pos[turn], trail_at(far), false, 0.0 if aim == "up" else 0.9, true)
 	var b: Vector2i = pos[turn]
 	var e := trail_at(mini(i + 1, far))
 	# a long trail up or down the middle: step back a little, so that it can be counted from the ball to its end
@@ -561,7 +662,7 @@ func trail_cam(i: int, seed_: Vector3) -> Vector3:
 	return clamp_cam(fit.call(b.x, e.x, -6.6, 6.6, seed_.x), fit.call(b.y, e.y, -3.0, 3.3, seed_.y))
 
 
-## On the 1600 x 900 stage
+## On the flat picture, in the units of screen.gd
 func on_page(at: Vector3) -> Vector2:
 	return cam.unproject_position(at)
 
@@ -602,7 +703,7 @@ func home():
 	_show("title")
 	_menu()
 	# the golfers wait on the grass, with the mole in front
-	cam.fov = 24.0
+	lens(24.0)
 	cam.look_at_from_position(Vector3(6.3, 4.1, 11.6), Vector3(6.3, 0.62, 2.0))
 	host.position = Vector3(3.86, 0, 3.9)
 	host.rotation.y = 0.28
@@ -663,14 +764,14 @@ func to_golfers(i: int):
 	gpick = i
 	locked = false
 	_show("golfers")
-	hud.deal("Pick a golfer", i if players > 1 else -1, Animals.KINDS.map(func(k): return Animals.NAMES[k]), Rect2(54, 170, 340, 640), 44.0,
+	var gap: float = screen.gap(44, 3.0, hud.frames.scale.x)
+	var wide := 384.0 - gap
+	hud.deal("Pick a golfer", i if players > 1 else -1, Animals.KINDS.map(func(k): return Animals.NAMES[k]), hud.below_back(Rect2(224 - wide / 2, 196, wide, 624) if screen.small else Rect2(224 - wide / 2, 170, wide, 640)), gap,
 		Animals.KINDS.find(who[0]) if i > 0 else -1)
-	cam.fov = 20.0
-	cam.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-20.0)), Vector3.ZERO)
+	_line_up()
 	for j in 4:
-		var at := cam.project_position(Vector2(54 + 170 + j * 384, 650), 11.0)
+		var at: Vector3 = lineup.get_child(j).position
 		var k: String = Animals.KINDS[j]
-		lineup.get_child(j).position = at
 		lineup.get_child(j).scale = Vector3.ONE * 0.94
 		cast[k].club = "iron"
 		cast[k].floor_y = at.y + 0.001
@@ -685,6 +786,18 @@ func to_golfers(i: int):
 	golfer_focus(j, false)
 	quality_dress()
 	talk(("Player %s, pick" % ("two" if i else "one") if players > 1 else "Pick") + " a golfer! %s." % Animals.NAMES[Animals.KINDS[j]])
+
+
+## Each on its plinth, in the middle of its frame
+func _line_up():
+	lens(20.0)
+	cam.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-20.0)), Vector3.ZERO)
+	var flat: Transform2D = hud.frames.get_global_transform()
+	for j in 4:
+		var at := cam.project_position(flat * Vector2(54 + 170 + j * 384, 660 if screen.small else 650), 11.0 / flat.get_scale().x)
+		lineup.get_child(j).position = at
+		cast[Animals.KINDS[j]].position = at
+		cast[Animals.KINDS[j]].floor_y = at.y + 0.001
 
 
 func golfer_focus(j: int, speak := true):
@@ -741,23 +854,29 @@ func to_courses():
 	_make_minis()
 	_show("courses")
 	csel = save.course(cs.size())
-	var wide := 440.0 if cs.size() <= 3 else floorf(1500.0 / cs.size() - 20)
-	var gap := 44.0 if cs.size() <= 3 else 20.0
+	var gap: float = screen.gap(44.0 if cs.size() <= 3 else 20.0, 3.0, hud.frames.scale.x)
+	var wide := 440.0 if cs.size() <= 3 else floorf(1500.0 / cs.size() - gap)
 	var x0 := (1600.0 - cs.size() * wide - (cs.size() - 1) * gap) / 2
-	hud.deal("Pick a course", -1, cs.map(func(c): return c.title), Rect2(x0, 180, wide, 560), gap, -1, range(cs.size()).map(func(i): return mini(2, i)))
-	cam.fov = 20.0
-	cam.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3.ZERO)
+	hud.deal("Pick a course", -1, cs.map(func(c): return c.title), hud.below_back(Rect2(x0, 200 if screen.small else 180, wide, 560)), gap, -1, range(cs.size()).map(func(i): return mini(2, i)))
 	for i in cs.size():
 		var h: Dictionary = cs[i].holes[0]
-		var m: Course = minis[i]
-		var s: float = wide / 440.0 * 2.8 / maxf(h.w + 4.0, (h.h + 3.2) * 1.3)
-		m.set_meta("mid", cam.project_position(Vector2(x0 + wide / 2 + i * (wide + gap), 398), 16.0))
-		m.set_meta("size", s)
-		m.set_meta("turn", 0.0)
+		minis[i].set_meta("page", Vector2(x0 + wide / 2 + i * (wide + gap), 418 if screen.small else 398))
+		minis[i].set_meta("size", wide / 440.0 * 2.8 / maxf(h.w + 4.0, (h.h + 3.2) * 1.3))
+		minis[i].set_meta("turn", 0.0)
+	_seat_minis()
 	clouds.position = Vector3(0, -12, -20)
 	quality_dress()
 	course_focus(csel, false)
 	talk("Pick a course! %s." % cs[csel].title)
+
+
+func _seat_minis():
+	lens(20.0)
+	cam.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3.ZERO)
+	var flat: Transform2D = hud.frames.get_global_transform()
+	for m in minis:
+		if m.has_meta("page"):
+			m.set_meta("mid", cam.project_position(flat * m.get_meta("page"), 16.0 / flat.get_scale().x))
 
 
 func course_focus(i: int, speak := true):
@@ -837,6 +956,7 @@ func start_hole(sv: Dictionary):
 	gen += 1
 	var id := gen
 	g = holes[hi]
+	quality.rest()
 	if scr != "play":
 		_show("play")
 	step = "intro"
@@ -1102,14 +1222,20 @@ func begin_turn():
 	place_golfers(true)
 	var first: bool = score[turn][hi] == 0
 	to_aim(("%s's turn! " % name_of(turn) if n > 1 else "") + ("You're in the sand! " if in_sand(pos[turn]) else "")
-		+ ("Point the arrow at the flag. Then press OK." if first else "Point the arrow. Then press OK."), true)
+		+ aim_words(first), true)
+
+
+func aim_words(first := false) -> String:
+	if tapping:
+		return "Tap the way to the flag. Then tap the green button." if first else "Tap which way to go. Then tap the green button."
+	return "Point the arrow at the flag. Then press OK." if first else "Point the arrow. Then press OK."
 
 
 func aim_bubble():
 	if n > 1:
 		bubble("%s, aim!" % name_of(turn), crew[turn] + str(turn))
 	else:
-		bubble("Aim!", "pad")
+		bubble("Aim!", "flag" if tapping else "pad")
 
 
 func to_aim(words := "", fresh_ := false):
@@ -1124,7 +1250,7 @@ func to_aim(words := "", fresh_ := false):
 	if not fresh_:
 		place_golfers(true)
 		cam_to(frame(pos[turn], g.H), 0.5)
-	talk(words if words else "Point the arrow. Then press OK.")
+	talk(words if words else aim_words())
 	aim_bubble()
 	last_in = clock
 	nags = 0
@@ -1161,7 +1287,7 @@ func aim_ok():
 	if edge_n(pos[turn], aim) == 0:
 		sound.play("bump")
 		talk("That's the edge! Turn the arrow.")
-		bubble("Turn!", "pad")
+		bubble("Turn!", "flag" if tapping else "pad")
 		var tw := arrow.create_tween()
 		for i in 2:
 			tw.tween_property(arrow, "visible", false, 0.15)
@@ -1184,12 +1310,15 @@ func to_club():
 	club = {}
 	hud.pick_club(csel_club, false)
 	cast[crew[turn]].club = club_for(turn)
-	var L := club_layout()
+	var L := club_layout() if not screen.hand else [frame(pos[turn], g.H, true), 0.0]
 	club_cam = L[0]
 	hud.open_picker(L[1])
 	cam_to(club_cam, 0.5)
 	var c: Dictionary = Levels.CLUBS[Levels.BAG[csel_club]]
-	talk("Pick a club! %s. %d to %d squares." % [c.n, c.lo, c.hi])
+	if tapping:          # all three are there to tap: the first time, hear about each
+		talk("Pick a club!" + ("" if score[turn][hi] or hi else "".join(Levels.BAG.map(func(k): return " %s. %d to %d squares." % [Levels.CLUBS[k].n, Levels.CLUBS[k].lo, Levels.CLUBS[k].hi]))))
+	else:
+		talk("Pick a club! %s. %d to %d squares." % [c.n, c.lo, c.hi])
 	bubble("Pick a club!", "iron")
 	last_in = clock
 	nags = 0
@@ -1203,26 +1332,27 @@ func club_layout() -> Array:
 	var foot: Vector3 = address(turn)[0]
 	var best := 1e18
 	var out := [c0, 0.0]
+	var mid: Vector2 = screen.size / 2
 	var box_at := func(c: Vector3) -> Rect2:
-		var p := Vector2(800 + (b.x - c.x) * 100, 430 + (b.z - c.y) * 100 * FLAT)
+		var p := Vector2(mid.x + (b.x - c.x) * 100, mid.y - 20 + (b.z - c.y) * 100 * FLAT)
 		var r: Rect2
 		match aim:
 			"right": r = Rect2(p.x - 36, p.y - 48, 276, 96)
 			"left": r = Rect2(p.x - 240, p.y - 48, 276, 96)
 			"down": r = Rect2(p.x - 48, p.y - 36, 96, 240)
 			_: r = Rect2(p.x - 48, p.y - 204, 96, 240)
-		var f := Vector2(800 + (foot.x - c.x) * 100, 430 + (foot.z - c.y) * 100 * FLAT)
+		var f := Vector2(mid.x + (foot.x - c.x) * 100, mid.y - 20 + (foot.z - c.y) * 100 * FLAT)
 		return r.merge(Rect2(f.x - 48, f.y - 96, 96, 112))
 	var start_ := [0.0, -170.0, 130.0]
 	for si in 3:
 		var off: float = start_[si]
-		var t := Rect2(166, 264 + off, 1268, 512)
+		var t := Rect2(mid.x - 634, mid.y - 186 + off, 1268, 512)
 		var B: Rect2 = box_at.call(c0)
 		for m in [Vector2.ZERO, Vector2(0, t.position.y - B.end.y), Vector2(0, t.end.y - B.position.y), Vector2(t.position.x - B.end.x, 0), Vector2(t.end.x - B.position.x, 0)]:
 			var c := clamp_cam(c0.x - m.x / 100, c0.y - m.y / 100 / FLAT, 1.0, 2.6)
 			var now: Rect2 = box_at.call(c)
 			var over := now.intersection(t).get_area()
-			var cost := over * 10 + (1e6 if now.position.x < 0 or now.end.x > 1600 or now.position.y < 84 or now.end.y > 900 else 0.0) \
+			var cost := over * 10 + (1e6 if now.position.x < 0 or now.end.x > screen.size.x or now.position.y < 84 or now.end.y > screen.size.y else 0.0) \
 				+ Vector2(c.x - c0.x, (c.y - c0.y) * FLAT).length() * 100 + si * 150
 			if cost < best:
 				best = cost
@@ -1270,7 +1400,9 @@ func to_num(words: String):
 		places.append([Vector3(c.x, 0, c.y), 0.13 if Levels.cell(g, c) == "^" else 0.0])
 	marks.lay(places, num)
 	duck_trees(far)
-	talk(words + (" The edge is %d square%s away." % [e, "s" if e > 1 else ""] if e < club.lo else ""))
+	hud.ends(true, near == far)
+	talk(words + (" The edge is %d square%s away." % [e, "s" if e > 1 else ""] if e < club.lo else "")
+		+ (" Then tap the red button to hit." if tapping and hi == 0 and score[turn][hi] == 0 else ""))
 	bubble("Count the squares!", "tile")
 	cam_to(trail_cam(num, frame(b, trail_at(far))), 0.5)
 	last_in = clock
@@ -1289,6 +1421,7 @@ func num_set(k: int):
 	sound.play(("more%d" if k > num else "less%d") % k)
 	num = k
 	marks.set_num(k)
+	hud.ends(k == near, k == far)
 	talk(str(k))
 	var c := trail_cam(k, goal)
 	if (c - goal).length() > 0.01:
@@ -1307,6 +1440,12 @@ func num_key(d: String):
 
 
 func instruction(k: int) -> String:
+	if tapping:
+		match step:
+			"aim": return "Tap the way to the flag. Then tap the green button." + (" To see the whole hole, tap the eye." if k > 1 else "")
+			"club": return "Tap the club you want."
+			"num": return "Count the squares to the flag! Tap a square to count to it. Then tap the red button to hit."
+		return ""
 	match step:
 		"aim": return "Use the arrows to point at the flag. Then press OK." + (" To see the whole hole, hold OK down." if k > 1 else "")
 		"club": return "Use left and right to choose a club. Then press OK."
@@ -1318,11 +1457,15 @@ func instruction_bubble(k: int):
 	match step:
 		"aim":
 			if k > 1:
-				bubble("Hold OK to look!", "eye")
+				bubble("Tap the eye!" if tapping else "Hold OK to look!", "eye")
 			else:
 				aim_bubble()
 		"club": bubble("Pick a club!", "iron")
-		"num": bubble("Press OK!", "ok")
+		"num":
+			if tapping:
+				bubble("Hit the ball!", club.k)
+			else:
+				bubble("Press OK!", "ok")
 
 
 # ---------------------------------------------------------------- Look: the whole hole
@@ -1350,7 +1493,7 @@ func look(how: String):
 	hud.look.visible = false
 	hud.picker.visible = false
 	sound.play("pop1")
-	var zoom := minf(1.0, minf(15.6 / (g.w + 2.6), 7.0 / FLAT / (g.h + 1.4)))
+	var zoom := minf(1.0, minf((screen.size.x / 100.0 - 0.4) / (g.w + 2.6), (screen.size.y / 100.0 - 2.0) / FLAT / (g.h + 1.4)))
 	talk("Here's the whole hole! There's the flag.")
 	bubble("The whole hole!", "eye")
 	cam_to(Vector3((g.w - 1) / 2.0, (g.h - 1) / 2.0 - 0.1 / zoom, zoom), 0.9)
@@ -1368,7 +1511,7 @@ func end_look():
 	hud.picker.visible = step == "club"
 	hud.bub_tab()
 	sound.play("tick")
-	cam_to(frame(pos[turn], g.H) if step == "aim" else (club_cam if step == "club" else trail_cam(num, frame(pos[turn], trail_at(far)))), 0.7)
+	cam_to(_cam_for(step), 0.7)
 	last_in = clock
 
 
@@ -1772,7 +1915,7 @@ func round_done():
 	host.visible = true
 	var tot := score.map(func(s): return s.reduce(func(a, b): return a + b, 0))
 	var best: int = tot.min()
-	cam.fov = 22.0
+	lens(22.0)
 	cam.look_at_from_position(Vector3(6.2, 4.4, 13.6), Vector3(6.2, 0.62, 2.0))
 	stand.position = Vector3(6.2, 0, 2.6)
 	host.position = Vector3(8.35, 0, 4.0)
@@ -1992,7 +2135,11 @@ func _take(e: InputEvent):
 			else:
 				_using(true)
 				_steer(("right" if s.x > 0 else "left") if absf(s.x) > absf(s.y) else ("down" if s.y > 0 else "up"))
-	elif e is InputEventMouse:
+	elif e is InputEventScreenTouch:
+		_touch(e.index, e.position, e.pressed and not e.canceled, e.canceled)
+	elif e is InputEventScreenDrag:
+		_slide(e.index, e.position)
+	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:      # Godot also makes a mouse of the first finger
 		_pointer(e)
 
 
@@ -2006,14 +2153,15 @@ func _steer(d: String):
 		press(d)
 
 
-func _using(pad: bool):
-	if pad != pad_on:
+func _using(pad: bool, by_finger := false):
+	if pad != pad_on or by_finger != tapping:
 		pad_on = pad
-		hud.back_pad.visible = pad
+		tapping = by_finger
+		hud.using(pad, by_finger)
 
 
 func _pointer(e: InputEventMouse):
-	if e.device != InputEvent.DEVICE_ID_EMULATION and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT or not e.pressed:
 		return
@@ -2021,69 +2169,16 @@ func _pointer(e: InputEventMouse):
 	last_in = clock
 	nags = 0
 	var what := hud.hit(e.position)
-	if what == "back":
-		if not back():
-			get_tree().quit()
+	if what != "back" and clock - scene_at < 0.35:
 		return
-	if clock - scene_at < 0.35:
+	if not what and step in ["aim", "club", "num"] and e.position.distance_to(_caddie_page()) < 74:
+		what = "say"
+	if _choose(what):
 		return
-	match scr:
-		"title":
-			if what.begins_with("menu"):
-				menu_focus(int(what.right(1)), false)
-				menu_ok()
-			return
-		"golfers":
-			if what.begins_with("frame") and not locked:
-				var i := int(what.right(1))
-				if not (gpick > 0 and Animals.KINDS[i] == who[0]):
-					golfer_focus(i, false)
-					golfer_ok()
-			return
-		"courses":
-			if what.begins_with("frame"):
-				course_focus(int(what.substr(5)), false)
-				course_ok()
-			return
-	if what == "next":
-		if step == "holeEnd":
-			next_hole()
-		else:
-			home()
-		return
-	if step == "look":
-		end_look()
-		return
-	if step == "intro":
-		press("ok")
-		return
-	if not step in ["aim", "club", "num"]:
-		return
-	if what == "say" or e.position.distance_to(_caddie_page()) < 74:
-		talk(instruction(1))
-		instruction_bubble(1)
-		return
-	if what == "look":
-		look("tap")
-		return
-	if step == "club":
-		if what.begins_with("chev"):
-			club_focus(csel_club + int(what.substr(4)))
-		elif what.begins_with("card"):
-			var i := int(what.right(1))
-			if i == csel_club:
-				club_ok()
-			else:
-				club_focus(i)
-		return
-	# a tap on the course
-	var from := cam.project_ray_origin(e.position)
-	var to := cam.project_ray_normal(e.position)
-	var at := from - to * from.y / to.y
-	var b := ball_rest(turn)
-	var d := Vector2(at.x - b.x, at.z - b.z)
+	# on the course
+	var d := _from_ball(e.position)
 	if step == "num":
-		# tap a square to count to it; tap the end square, the ball or the golfer to hit
+		# a square to count to it; the end square, the ball or the golfer to hit
 		var w := way(aim)
 		var i := roundi(d.x * w.x + d.y * w.z)
 		var off := absf(d.y if w.x else d.x)
@@ -2094,13 +2189,202 @@ func _pointer(e: InputEventMouse):
 			hit()
 		elif off < 0.5 and i >= 1:
 			num_set(i)
-		return
-	# tap the way it already points to go on
-	var way_ := ("right" if d.x > 0 else "left") if absf(d.x) > absf(d.y) else ("down" if d.y > 0 else "up")
-	if way_ == aim and d.length() > 0.6:
+	elif step == "aim":
+		_point(d)
+
+
+## A button, or whatever a press anywhere does on this screen. False if it's up to the course.
+func _choose(what: String) -> bool:
+	if what == "back":
+		if not back():
+			get_tree().quit()
+		return true
+	match scr:
+		"title":
+			if what.begins_with("menu"):
+				menu_focus(int(what.right(1)), false)
+				menu_ok()
+			return true
+		"golfers":
+			if what.begins_with("frame") and not locked:
+				var i := int(what.right(1))
+				if not (gpick > 0 and Animals.KINDS[i] == who[0]):
+					golfer_focus(i, false)
+					golfer_ok()
+			return true
+		"courses":
+			if what.begins_with("frame"):
+				course_focus(int(what.substr(5)), false)
+				course_ok()
+			return true
+	if what == "next":
+		if step == "holeEnd":
+			next_hole()
+		else:
+			home()
+		return true
+	if step == "look":
+		end_look()
+		return true
+	if step == "intro":
+		press("ok")
+		return true
+	if not step in ["aim", "club", "num"]:
+		return true
+	match what:
+		"say":
+			talk(instruction(1))
+			instruction_bubble(1)
+			return true
+		"look":
+			look("tap")
+			return true
+		"go":
+			aim_ok()
+			return true
+		"plus", "minus":
+			num_set(num + (1 if what == "plus" else -1))
+			return true
+		"hit":
+			if step == "num":
+				hit()
+			return true
+	if step == "club":
+		if what.begins_with("chev"):
+			club_focus(csel_club + int(what.substr(4)))
+		elif what.begins_with("card"):
+			var i := int(what.right(1))
+			if i == csel_club or (tapping and screen.hand):
+				if i != csel_club:
+					club_focus(i, false)
+				club_ok()
+			else:
+				club_focus(i)
+		return true
+	return false
+
+
+## How far a point of the picture is from the ball on the ground, in squares
+func _from_ball(p: Vector2) -> Vector2:
+	var from := cam.project_ray_origin(p)
+	var to := cam.project_ray_normal(p)
+	var at := from - to * from.y / to.y
+	var b := ball_rest(turn)
+	return Vector2(at.x - b.x, at.z - b.z)
+
+
+static func _mostly(d: Vector2) -> String:
+	return ("right" if d.x > 0 else "left") if absf(d.x) > absf(d.y) else ("down" if d.y > 0 else "up")
+
+
+## Turn the arrow that way. If it already points there, go on.
+func _point(d: Vector2):
+	var w := _mostly(d)
+	if w == aim and d.length() > 0.6:
 		aim_ok()
 	else:
-		set_aim(way_)
+		set_aim(w)
+
+
+# ---- fingers ----
+
+## Nothing happens until a finger is lifted, so sliding off a button is a way out. The latest finger to go down is the one that
+## counts: a palm that's already resting does no harm, and two fingers can't do two things. Only the red button hits the ball.
+func _touch(id: int, at: Vector2, down: bool, canceled := false):
+	if not down:
+		if finger and finger.id == id:
+			var f := finger
+			_let_go()
+			if not canceled:
+				_tapped(f, at)
+		return
+	var what := hud.hit(at)
+	# a hand that holds the phone may touch the very edge: that never takes over from a finger
+	if finger and what.is_empty() and not screen.safe.has_point(at):
+		return
+	_let_go()
+	_using(false, true)
+	_mind_place()
+	finger = {id = id, from = at, at = at, what = what, ready = clock - place_at > SETTLE, place = _place(), slid = false}
+	hud.down(what, true)
+
+
+func _let_go():
+	if finger:
+		hud.down(finger.what, false)
+	finger = {}
+
+
+## What's on the screen: a finger that went down on one screen does nothing on the next
+func _place() -> String:
+	return "%s %s %d %d" % [scr, step, gen, gpick]
+
+
+func _mind_place():
+	var p := _place()
+	if p != place_was:
+		place_was = p
+		place_at = clock
+
+
+## How many units a finger moves before it's a slide: 5 mm
+func _slop() -> float:
+	return 70.0 if screen.small else 45.0
+
+
+func _slide(id: int, at: Vector2):
+	if finger.is_empty() or finger.id != id:
+		return
+	finger.at = at
+	finger.slid = finger.slid or at.distance_to(finger.from) > _slop()
+	if finger.what:
+		hud.down(finger.what, hud.still_on(finger.what, at, _slop() * 0.6))
+	elif finger.slid and finger.ready and finger.place == _place() and step == "num":
+		last_in = clock
+		_count_to(at, true)              # the count follows the finger along the squares
+
+
+func _tapped(f: Dictionary, at: Vector2):
+	if not f.ready or f.place != _place():
+		return
+	last_in = clock
+	nags = 0
+	if f.what:
+		if hud.still_on(f.what, at, _slop() * 0.6):
+			_choose(f.what)
+		return
+	var slid: bool = f.slid or at.distance_to(f.from) > _slop()
+	if slid and step != "aim" and step != "num":
+		return
+	if at.distance_to(_caddie_page()) < 74 and not slid:
+		_choose("say")
+		return
+	if _choose(""):
+		return
+	if step == "num":
+		if slid or not hud.beside(at):
+			_count_to(at, slid)
+	elif slid:                           # a swipe points the arrow, and never goes on
+		set_aim(_mostly(at - f.from))
+	else:
+		var d := _from_ball(at)
+		if d.length() > 0.6:
+			_point(d)
+		else:
+			_choose("say")
+
+
+## However far above or below the row a finger is, it counts to the square level with it
+func _count_to(at: Vector2, slid: bool):
+	var d := _from_ball(at)
+	var w := way(aim)
+	var i := roundi(d.x * w.x + d.y * w.z)
+	if i < 1 and not slid:
+		_choose("say")
+	elif clampi(i, near, far) != num:
+		num_set(clampi(i, near, far))
+	elif i != num and not slid:
+		num_set(i)                       # past the end: it bumps
 
 
 func _notification(what):
@@ -2111,6 +2395,7 @@ func _notification(what):
 		# if it loses focus mid-press, the letting go never comes: forget the press
 		stick = ""
 		if hud:
+			_let_go()
 			clear_hold()
 			if step == "look" and look_how == "hold":
 				end_look()
@@ -2118,13 +2403,20 @@ func _notification(what):
 			sound.hush()
 			speech.hush()
 		if what == NOTIFICATION_APPLICATION_PAUSED and save:
+			get_tree().paused = true     # a phone may keep drawing for a while after it's been put away
 			save.finish()
+	elif what == NOTIFICATION_APPLICATION_RESUMED and save:
+		get_tree().paused = false
+		last_in = clock
+		nags = 0
 
 
 # ---------------------------------------------------------------- every frame
 
 func _process(dt: float):
 	clock += dt
+	_mind_place()
+	hud.tools(step if scr == "play" else "", club.k if club else "")
 	_tend_task()
 	if path.size():
 		path_t += dt
@@ -2168,20 +2460,21 @@ func _seat_sky():
 	var d := 118.0
 	var h := tan(deg_to_rad(cam.fov / 2.0)) * d * 1.04
 	sky.position.z = -d
-	sky.scale = Vector3(h * 16.0 / 9.0, h, 1)
+	sky.scale = Vector3(h * screen.size.x / screen.size.y, h, 1)
 
 
 func _caddie_page() -> Vector2:
-	return Vector2(80, 818)
+	return Vector2(screen.edge(0, 16) + 64, screen.size.y - screen.edge(3, 28) - 54)
 
 
 func _tend_play(dt: float):
 	# the caddie bobs while he talks
 	if caddie.visible:
 		var away := 12.0
-		var s := tan(deg_to_rad(cam.fov / 2.0)) * away / 450.0        # squares to a pixel of the stage, that far off
+		var s : float = tan(deg_to_rad(cam.fov / 2.0)) * away / (screen.size.y / 2)        # squares to a unit of the flat picture, that far off
 		var bob := absf(sin(clock * 7.0)) if speech.busy() else 0.0
-		caddie.position = Vector3((80 - 800) * s, (450 - 872) * s, -away)
+		var at := _caddie_page() + Vector2(0, 54)
+		caddie.position = Vector3((at.x - screen.size.x / 2) * s, (screen.size.y / 2 - at.y) * s, -away)
 		caddie.scale = Vector3.ONE * s * 100.0
 		caddie.rotation = Vector3(0.32, 0.22, 0)
 		caddie.get_child(0).position.y = bob * 0.09 - 0.02
@@ -2226,20 +2519,27 @@ func _tend_play(dt: float):
 			last_in = clock
 			talk(instruction(nags))
 			instruction_bubble(nags)
-	if hud.bub.visible and not hud.tab and step in ["aim", "club", "num"] and hud.clock > hud.bub_until - 2.9:
+	if hud.bub.visible and not hud.tab and step in ["aim", "club", "num"] and hud.clock > (hud.bub_from + 0.3 if screen.hand else hud.bub_until - 2.9):
 		_mind_bubble()
 
 
 ## The bubble shrinks to a tab at once if it would hide the ball, the golfer or the trail
 func _mind_bubble():
-	var r := Rect2(hud.bub.position, hud.bub.size).grow(8)
+	var r: Rect2 = hud.bub_at().grow(8)
 	var b := on_page(balls[turn].position)
 	var f := on_page(cast[crew[turn]].position)
 	if r.intersects(Rect2(b.x - 24, b.y - 24, 48, 48)) or r.intersects(Rect2(f.x - 42, f.y - 92, 84, 92)):
 		hud.bub_tab()
 		return
+	if screen.hand and step != "num":      # nor the way to the flag
+		var d: Vector2i = g.H - pos[turn]
+		for leg in [[pos[turn], pos[turn] + Vector2i(d.x, 0)], [pos[turn], pos[turn] + Vector2i(0, d.y)], [g.H, g.H - Vector2i(d.x, 0)], [g.H, g.H - Vector2i(0, d.y)]]:
+			var row := Rect2(on_page(Vector3(leg[0].x, 0, leg[0].y)), Vector2.ZERO).expand(on_page(Vector3(leg[1].x, 0, leg[1].y)))
+			if r.intersects(row.grow(58)):
+				hud.bub_tab()
+				return
 	if step == "num":
-		for i in range(1, num + 1):
+		for i in range(1, (far if screen.hand else num) + 1):
 			var c := trail_at(i)
 			var t := on_page(Vector3(c.x, 0, c.y))
 			if r.intersects(Rect2(t.x - 44, t.y - 38, 88, 76)):

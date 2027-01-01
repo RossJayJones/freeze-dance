@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds build/counting-golf-3d.apk, a debug build for the TV. See "On the TV" in README.md for what it needs.
+# Builds build/counting-golf-3d.apk, a debug build for the TV, or for a phone. See "On the TV" in README.md for what it needs.
 # It has the family's own recordings in it, if there are any here, so it must never be published. With "no-voice" they're
 # left out, and it's build/counting-golf-3d-no-voice.apk.
 set -euo pipefail
@@ -31,7 +31,9 @@ cd "$here/android/build"
 chmod +x gradlew
 cp "$here/android-tv/GodotApp.java" src/main/java/com/godot/game/GodotApp.java
 mkdir -p res/drawable-xhdpi res/drawable res/drawable-nodpi
-cp "$here/android-tv/fm_splash.xml" res/drawable/
+mkdir -p res/drawable-television       # a phone's screen may be any shape, so there GodotApp.java draws it
+cp "$here/android-tv/fm_splash.xml" res/drawable-television/
+cp "$here/android-tv/fm_splash_phone.xml" res/drawable/fm_splash.xml
 cp "$here/android-tv/"fm_splash_*.png res/drawable-nodpi/
 cp "$here/android-tv/fm_theme.xml" res/values/
 # twice the 320 x 180 that's asked for, so that it's still sharp when the launcher enlarges it
@@ -67,9 +69,15 @@ P
 "$here/tools/bake.sh"
 "$here/tools/voice.sh" $recordings
 "$godot" --headless --path "$here" --import   # so that the export takes in what was just baked
+rm -f "$here/build/$apk"
 "$godot" --headless --path "$here" --export-debug "Android TV" "$here/build/$apk"
 # When /tmp is full, Godot cuts files short without a word, and the game stops as it starts. So compare them.
 for f in baked/things.res levels.md fonts/LilitaOne-Regular.woff2 $([ -f "$here/baked/voice.res" ] && echo baked/voice.res); do
 	unzip -p "$here/build/$apk" "assets/$f" | cmp - "$here/$f" || { rm -f "$here/build/$apk"; echo "$f isn't whole in the APK, so the APK has been removed. Is /tmp full?"; exit 1; }
 done
+if [ "$recordings" = none ] && [[ $(unzip -l "$here/build/$apk") == *voice.res* ]]; then
+	rm "$here/build/$apk"
+	echo "There are recordings in it!"
+	exit 1
+fi
 ls -l "$here/build/$apk"
