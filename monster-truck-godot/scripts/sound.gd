@@ -261,6 +261,22 @@ func _make() -> Dictionary:
 	_noise(b, 0.05, 0.6, 0.8, 2600, 350, false, 0.01)
 	_tone(b, 0.05, 0.3, 90, 40, 0, 0.6)
 	_done("burst", b)
+	# the crane: beep beep, a cheerful toot, and its winch
+	b = _buf(0.62)
+	for at_ in [0.0, 0.30]:
+		_tone(b, at_, 0.24, 880, 880, 3, 0.20, 0.008, 0.0, 6.0, 0.30)
+		_tone(b, at_, 0.24, 1108, 1108, 1, 0.16, 0.008)
+	_done("beep", b)
+	b = _buf(0.66)
+	for h in [[0.0, 0.13], [0.17, 0.46]]:
+		for f in [392.0, 494.0, 587.0]:
+			_tone(b, h[0], h[1], f, f * 1.01, 2, 0.20, 0.012, 0.0, 6.0, 0.35)
+	_done("toot", b)
+	b = _buf(0.95)
+	_tone(b, 0, 0.9, 150, 260, 2, 0.28, 0.06, 8.0, 17.0, 0.25)
+	for i in 11:
+		_tone(b, i * 0.08, 0.05, 320 + i * 14, 300, 1, 0.12)
+	_done("winch", b)
 	# the wall: a deep crunch with blocks knocking together, and one block set down
 	b = _buf(1.3)
 	_tone(b, 0, 0.5, 84, 28, 0, 1.0)

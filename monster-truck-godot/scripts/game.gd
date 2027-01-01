@@ -172,6 +172,7 @@ func _ready():
 	truck = Truck.new()
 	truck.ground_at = height_at
 	add_child(truck)
+	truck.washed.connect(func(): fx.stars(truck.position + Vector3(0, 2.0, 0), 16, 8.0, 0.4))
 	truck.wear(save.look)
 	sound = Sound.new()
 	add_child(sound)
@@ -246,6 +247,7 @@ func warm():
 		workshop.add_child(rack[i])
 	# out in their own places they'd be beside the picture: the camera shows the title's view meanwhile
 	sand.position = Vector3(0, 0, 2)
+	sand.show_off()
 	wall.position = Vector3(3, 0, -3)
 	var low := Vector3(0, 0, 0)
 	cars[0].node.material_override.set_shader_parameter("crush", 0.5)
@@ -255,6 +257,7 @@ func warm():
 		fx.stars(low, 2)
 		fx.confetti(low, Vector3.ONE, 2)
 		fx.clods(low, Vector3.ZERO)
+		fx.mud(low, Vector3.ZERO)
 		fx.lick(low, Vector3.ZERO, true)
 		fx.splash(low, 3, 1.0)
 		fx.bubble(low, Vector3.ZERO)
@@ -369,7 +372,7 @@ func height_at(x: float, z: float) -> float:
 	var h := 0.0
 	if scene == "garage":
 		return 0.32
-	if sand.stuck:
+	if sand.stuck and sand.lift <= 0.0:
 		return sand.floor_at(x, z)
 	if scene in ["trophy", "done"]:
 		return 0.0
@@ -490,6 +493,7 @@ func lay_out(which := -1, what_order := -1):
 	tri_held = false
 	hud.set_word(word)
 	sand.place(PLANS.size() if jobs else layout)
+	truck.muddy(0.0)
 	wall.place(PLANS.size() if jobs else layout)
 	truck.settle(here())
 	if quality:
@@ -666,6 +670,7 @@ func open_garage():
 	props.visible = false
 	prize.visible = false
 	workshop.visible = true
+	truck.muddy(0.0)
 	cars.clear()
 	letters.clear()
 	turn = -0.55
@@ -781,7 +786,7 @@ func shot() -> Array:
 		"garage":
 			var from := Vector3(0.7, 3.9, 12.2).lerp(Vector3(0.8, 4.6, 15.0), tall).lerp(Vector3(1.4, 2.2, 10.4), close)
 			return [from, Vector3(0.5, lerpf(0.72, 1.24, tall), 0).lerp(Vector3(0.6, 0.72, 0), close), 38.0]
-	return [Vector3(0, 52.2, 47.6), Vector3(0, 0, -2.05), 29.0]
+	return sand.view([Vector3(0, 52.2, 47.6), Vector3(0, 0, -2.05), 29.0])
 
 
 ## Ease from the shot we're in to the new scene's
@@ -953,9 +958,7 @@ func _pointer(e: InputEventMouse):
 	if what == "back":
 		back()
 	elif sand.stuck:
-		sand.push()
-		if _aim_at(at) and sand.in_pool(target):
-			target = {}
+		sand.push(true)
 	elif scene in ["title", "done"]:
 		if what:
 			choose({garage = 1, jobs = 2}.get(what, 0), false)
@@ -1221,12 +1224,6 @@ func drive(dt: float):
 	var one: bool = way[1] and going and (d.x == 0 or d.y == 0)
 	var flying := air and sz > 30
 	var t := d * VMAX * (0.45 if spin else 1.0)
-	if sand.thrown:
-		# out of the quicksand: nothing changes its way until it has landed
-		d = Vector2.ZERO
-		going = false
-		t = Vector2(vx, vy)
-		sand.thrown = air
 	if one and not flying and not spin:
 		var a := assist(d)
 		if d.x:
@@ -1248,6 +1245,7 @@ func drive(dt: float):
 		vy = 0.0
 	sx += vx * dt
 	sy += vy * KY * dt
+	sand.bump()
 	_walls()
 	var speed := Vector2(vx, vy).length()
 	if going:
@@ -1286,7 +1284,6 @@ func drive(dt: float):
 			if sand.waiting():
 				sand.catch(-vz)
 				return
-			sand.thrown = false
 			land(g)
 	if flip:
 		# it hurries if the ground is coming up sooner than it thought, as over a ramp

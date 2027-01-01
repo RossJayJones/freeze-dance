@@ -81,23 +81,30 @@ isn't on the PATH.
 Both are in the arena in spelling and in the stunt jobs, just for fun. Neither takes
 anything away.
 
-- **Quicksand:** a pale, swirling pool. The truck sinks to the tops of its wheels. Pushing
-  any way, OK or a trick button rocks it, and after about two and a half seconds of that it
-  bursts out and lands well clear. If nobody presses anything it comes out by itself after
-  six seconds. A jump goes over it, and landing in it makes a bigger splash.
-- While the truck is stuck, OK only rocks it, and goes on doing nothing until it has been
-  left alone for a moment, so pressing on doesn't open the help or sound the horn.
+- **Quicksand:** a pale, swirling pool. The truck sinks until only its hood, cab and eyes
+  show. A crane truck beeps out of the gate in the far wall, hooks it, pulls it out with a pop
+  and sets it down on firm ground, pointing away. It takes eight seconds, or about three and
+  a half with OK held or pressed. The player drives while the crane toots and backs away.
+  A jump goes over the pool, and landing in it makes a bigger splash.
+- **Mud:** the truck comes out covered in it, hat and all. It stays muddy for the rest of the
+  word, big jump and all, and is clean for the next word or stunt job.
+- While the truck is stuck, arrows and tricks only make it wobble. OK goes on doing nothing
+  until it has been left alone for a moment, so pressing on doesn't open the help or sound the
+  horn. The pool lets the truck be while the crane is still about.
 - **The wall:** red and blue blocks that burst at any speed, further when it's hit faster.
   The truck hardly slows. Hitting one end knocks out that end. The blocks sink away, and
   after about nine seconds the wall builds itself again, but only while the truck is well
   away from it.
-- "Quicksand! Wiggle, wiggle!", "You got out!" and "Smash!" are said at most twice each time
-  the game is opened, and never over something else.
+- "Uh oh! Stuck in the sand!", "Here comes the crane!", "All muddy!" and "Smash!" are said at
+  most twice each time the game is opened, and never over something else.
 
 Each layout, and the stunt jobs, has its own place for them: `PLACES` in `scripts/sand.gd`
 and `scripts/wall.gd`. They're clear of every letter, thing, car and landing, and of the
 straight way between any two. If any of those move, `test/arena.tscn` says whether they're
 still clear.
+`DOWN` in `sand.gd` is where the crane sets the truck down, and the test checks that and the
+crane's way too. The rescue runs by one clock, with its moments listed at the top of `sand.gd`,
+and nothing that's pressed can stop it.
 
 ## The stunt jobs
 
@@ -295,7 +302,8 @@ fonts and Funny Monkey come from this repo.
   truck jumps over it.
 - `scripts/stunts.gd`: the stunt jobs. `jobs.gd` lists them, `stuff.gd` has the shapes, and
   `sentence.gd` is the board with the words.
-- `scripts/sand.gd`, `wall.gd`: the quicksand, and the wall to bash through. The blocks' paths
+- `scripts/sand.gd`, `crane.gd`, `wall.gd`: the quicksand and its rescue, the crane truck's shapes
+  and boom, and the wall to bash through. The mud is an amount in `shaders/solid.gdshader`. The blocks' paths
   are worked out there, with no physics engine.
 - `scripts/truck.gd`: the suspension and body lean. It only affects looks.
 - `scripts/models.gd`, `kit.gd`: every shape, in code. `looks.gd`: what the garage sells. `extras.gd`: its dearer shapes.
@@ -318,7 +326,7 @@ godot --path . --fixed-fps 60 res://test/rounds.tscn -- out=/tmp    # every word
 ```
 
 Also `busy` (frame times with everything happening at once), `cost` (what the quicksand and
-the wall take to work out), `arena` (the quicksand and the wall, and whether either is in the way), `stunts` (every stunt job, with the wrong things and the help), `things` (pictures of
+the wall take to work out), `arena` (the quicksand, the crane and the wall, and whether any is in the way; `part=` runs one part), `crane` (pictures of the rescue), `stunts` (every stunt job, with the wrong things and the help), `things` (pictures of
 the stunt jobs' things), `words` (pictures of each added word, and how words are dealt
 out), `voice` (what is said for every word, and when), `spoken` (a show and the garage,
 listed line by line), `garage`, `shop` (pictures of everything the garage sells, worn in the arena), `intro`, `look` (pictures of screens), `start` (start-up times),

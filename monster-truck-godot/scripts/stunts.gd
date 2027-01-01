@@ -63,6 +63,7 @@ func _next():
 	phase = "do"
 	clock = 0.0
 	last = 0
+	game.truck.wash()
 	for c in game.cars:
 		_mend(c)
 	var j := job()
@@ -337,7 +338,7 @@ func _process(dt: float):
 			game.last_in = game.clock
 			game.speech.say("Read the job, then do it!")
 			game.hud.sentence.nudge()
-	elif phase == "won" and clock > FREE and not game.air and not game.sand.stuck and not game.speech.busy():
+	elif phase == "won" and clock > FREE and not game.air and not game.sand.stuck and game.clock > game.sand.out_at + 3.5 and not game.speech.busy():
 		onward()
 
 

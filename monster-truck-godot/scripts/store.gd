@@ -5,7 +5,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/kit.gd")
 const PATH := "res://baked/things.res"
-const FROM := ["res://scripts/kit.gd", "res://scripts/models.gd", "res://scripts/extras.gd", "res://scripts/stuff.gd", "res://scripts/sand.gd", "res://scripts/wall.gd",
+const FROM := ["res://scripts/kit.gd", "res://scripts/models.gd", "res://scripts/extras.gd", "res://scripts/stuff.gd", "res://scripts/sand.gd", "res://scripts/crane.gd", "res://scripts/wall.gd",
 	"res://scripts/sound.gd", "res://scripts/pictures.gd"]
 
 static var things := {}

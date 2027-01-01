@@ -6,6 +6,7 @@ const Store := preload("res://scripts/store.gd")
 const Models := preload("res://scripts/models.gd")
 const Stuff := preload("res://scripts/stuff.gd")
 const Sand := preload("res://scripts/sand.gd")
+const Crane := preload("res://scripts/crane.gd")
 const Wall := preload("res://scripts/wall.gd")
 const Pictures := preload("res://scripts/pictures.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -19,6 +20,8 @@ func _init():
 		all["stuff_" + id] = Stuff.make.bind(id)
 	for id in ["rim", "pool", "bubble"]:
 		all["sand_" + id] = Sand.make.bind(id)
+	for id in Crane.PARTS:
+		all["crane_" + id] = Crane.make.bind(id)
 	all["wall_block"] = Wall.make
 	var corners := 0
 	for id in all:

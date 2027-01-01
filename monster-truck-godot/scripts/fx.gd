@@ -171,6 +171,14 @@ func sand(at: Vector3, vel: Vector3, n := 2, size := 0.4):
 		b.spin = Vector3(randf(), randf(), randf()) * 9.0
 
 
+## A drop of mud falling off the truck
+func mud(at: Vector3, vel: Vector3):
+	var b := _add("chunk", at, vel + Vector3(randf_range(-1, 1), randf_range(-0.5, 1.0), randf_range(-1, 1)), 0.7, randf_range(0.20, 0.34), 0.12, Color("7a5230") if randf() < 0.6 else Color("946a3e"))
+	b.g = 20.0
+	b.floor_y = 0.05
+	b.spin = Vector3(randf(), randf(), randf()) * 9.0
+
+
 ## A ring of them thrown up and out, with a pale spray
 func splash(at: Vector3, n: int, speed: float):
 	for i in n:

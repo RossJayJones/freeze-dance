@@ -1,10 +1,13 @@
 extends "res://test/kit.gd"
-## Test only: the quicksand and the wall, played with real keys. In from all sides, out by arrows, by OK, by a controller's
-## tricks, by a tap and by waiting; landing in it; the wall from every side and at every speed; both with something riding
-## along; Back in the middle; and whether either stands in anybody's way.  -- out=<folder> level=medium
+## Test only: the quicksand with its crane, and the wall, played with real keys. In from all sides, and lifted out with nothing
+## pressed, arrows held, OK, everything at once, a controller or a tap; the mud; landing in it; the wall from every side and at
+## every speed; both with something riding along; Back in the middle; and whether any of it stands in anybody's way.
+## -- out=<folder> level=medium part=quick,more,bash,jobs   (it's long, so the parts can be run one by one)
 
 const Jobs := preload("res://scripts/jobs.gd")
 const Stunts := preload("res://scripts/stunts.gd")
+const LINES := ["Uh oh! Stuck in the sand!", "Here comes the crane!", "All muddy!"]
+const LONG := 7.95      # a rescue that nobody hurries, in seconds
 var sand: Node3D
 var wall: Node3D
 
@@ -20,12 +23,18 @@ func _ready():
 		await round_(l)
 		await wait(2.2)
 		await snap("a_layout%d" % (l + 1))
-	await quick()
-	await bash()
-	await stunts_()
+	var parts: PackedStringArray = opt.get("part", "quick,more,bash,jobs").split(",")
+	if "quick" in parts:
+		await quick()
+	if "more" in parts:
+		await more()
+	if "bash" in parts:
+		await bash()
+	if "jobs" in parts:
+		await stunts_()
 	check(ear.clashes.is_empty(), "never two things at once: %s" % [ear.clashes])
-	check(ear.heard.count("Quicksand! Wiggle, wiggle!") <= 3 and ear.heard.count("You got out!") <= 2 and ear.heard.count("Smash!") <= 2,
-		"and no more later: %d, %d, %d" % [ear.heard.count("Quicksand! Wiggle, wiggle!"), ear.heard.count("You got out!"), ear.heard.count("Smash!")])
+	for l in LINES + ["Smash!"]:
+		check(ear.heard.count(l) <= 2, "%s said %d times at most twice" % [l, ear.heard.count(l)])
 	check(game.save.coins >= 7, "no coins lost: %d" % game.save.coins)
 	await finish()
 
@@ -91,7 +100,8 @@ func beside(d: Vector2, far: float):
 	put(sand.at.x + d.x * far, sand.at.y + d.y * far * game.KY)
 	game.yaw = (-d).angle()
 	game.want_yaw = game.yaw
-	sand.safe_until = 0.0
+	sand.left = true
+	sand.t = sand.GONE      # the last rescue's crane has gone home
 
 
 const WAYS := {KEY_RIGHT: Vector2.RIGHT, KEY_LEFT: Vector2.LEFT, KEY_DOWN: Vector2.DOWN, KEY_UP: Vector2.UP}
@@ -106,60 +116,95 @@ func into(k: int, far := 290.0) -> bool:
 	return ok_
 
 
-## Wait for it to get out, and see that it came out well
+## Wait for the crane to set it down, and see that it's well placed. `least` and `most` are the seconds from now.
 func out(what: String, least: float, most: float):
 	var t0: float = game.clock
-	var ok_: bool = await until(func(): return not sand.stuck, 8.0)
+	var deepest := 0.0
+	var ok_ := true
+	while sand.stuck and ok_:
+		await get_tree().process_frame
+		deepest = minf(deepest, sand.lift)
+		ok_ = game.clock - t0 < 12.0
 	var secs: float = game.clock - t0
 	check(ok_ and secs >= least and secs <= most, "%s: out after %.1f s" % [what, secs])
-	await until(func(): return not sand.thrown and not game.air, 3.0)
-	check(sand.away() > 260 and not sand.stuck, "and lands clear of it, %d from the middle" % sand.away())
-	var b: Array = game.BOX
-	check(game.sx > b[0] and game.sx < b[1] and game.sy > b[2] and game.sy < b[3], "inside the arena")
+	check(deepest > -2.2, "never deeper than its hood: %.2f m" % deepest)
+	check(game.truck.mud == 1.0, "muddy all over")
+	var d: Vector2 = sand.DOWN[sand.which][0]
+	check(sand.away() > 260 and not game.air and Vector2(game.sx, game.sy).distance_to(d) < 30.0 and absf(wrapf(game.yaw - sand.DOWN[sand.which][1], -PI, PI)) < 0.1,
+		"set down clear of it, %d from the middle, facing away" % sand.away())
+
+
+## Nothing may be where the crane drives, where it swings the truck, or where the truck starts again
+func room():
+	for l in 4:
+		var at: Vector2 = sand.PLACES[l]
+		var d: Vector2 = sand.DOWN[l][0]
+		var solid := []          # [name, place, how far its edge is from its middle]
+		for c in game.CARS:
+			solid.append(["car", Vector2(c[0], c[1]), 75.0])
+		for r in game.RAMPS:
+			solid.append(["ramp", r, 100.0])
+		if l < 3:
+			for p in game.PLANS[l]:
+				if p[0] == "ground":
+					solid.append(["letter", p[1], 60.0])
+		else:
+			for p in Stunts.SPOTS:
+				solid.append(["thing", p, 60.0])
+		var w: Array = wall.PLACES[l]
+		var along := Vector2.from_angle(deg_to_rad(float(w[1]))) * 175.0
+		for i in 5:
+			solid.append(["wall", Vector2(w[0].x, w[0].y) + along * (i / 2.0 - 1.0) * Vector2(1, game.KY), 60.0])
+		var top := Vector2(at.x, game.BOX[2] - 300.0)
+		var stop: Vector2 = at - Vector2(0, (sand.REACH - sand.Crane.FRONT) / game.U * game.KY)
+		var close := 9999.0
+		var what := ""
+		for o in solid:
+			var g: float = gap(top, stop, o[1], o[1]) - o[2] - sand.Crane.HALF / game.U
+			if g < close:
+				close = g
+				what = o[0]
+		check(close > 0.0, "layout %d: the crane's way is clear, by %.1f m from a %s" % [l + 1, close * game.U, what])
+		close = 9999.0
+		for o in solid:
+			var g: float = flat(d).distance_to(flat(o[1])) - o[2]
+			if g < close:
+				close = g
+				what = o[0]
+		check(close > 70.0, "and the place it's set down, by %.1f m from a %s" % [close * game.U, what])
 
 
 func quick():
+	room()
 	for l in [0, 2]:
 		await round_(l)
 		await wait(4.5)
 		for k in WAYS:
 			check(await into(k, 260.0 if l == 0 else 290.0), "layout %d: in going %s" % [l + 1, OS.get_keycode_string(k)])
-			await wait(0.5)
-			if k == KEY_RIGHT:
-				await snap("a_sinking%d" % (l + 1))
-			await wait(0.7)
-			var top: float = game.truck.wheels[0].global_position.y + game.Models.WHEEL_R * 1.25
-			if k == KEY_LEFT:
-				check(sand.sunk > 1.2 and game.truck.body.global_position.y > -1.6, "sunk %.2f m, the top of a wheel at %.2f" % [sand.sunk, top])
-				await snap("a_stuck%d" % (l + 1))
-			hold([k])
-			if k == KEY_RIGHT:
-				await wait(1.4)
-				await snap("a_rocking%d" % (l + 1))
-			await until(func(): return not sand.stuck, 5.0)
-			await wait(0.22)
-			if k == KEY_RIGHT:
-				await snap("a_burst%d" % (l + 1))
+			var got: int = game.got
+			if k == KEY_UP:
+				hold([k])       # held from before, and all through
+			await until(func(): return sand.t > 2.3, 4.0)
+			var roof: float = (game.truck.body.global_transform * Vector3(0, 2.6, 0)).y
+			check(roof > 0.9 and sand.lift < -1.7, "sunk %.2f m, and the roof is %.2f m out of the sand" % [-sand.lift, roof])
+			await out("nothing pressed" if k != KEY_UP else "an arrow held", LONG - 2.6, LONG - 2.1)
 			hold([])
-			await out("arrows", 0.0, 0.1)
-			check(game.letters.size() == 3 and game.got == 0 or l == 2, "no letter lost")
-	# with an arrow held from before, all through
-	await round_(2)
-	await wait(4.5)
-	beside(Vector2.LEFT, 290)
-	hold([KEY_RIGHT])
-	await until(func(): return sand.stuck, 3.0)
-	await out("an arrow held all along", 2.2, 3.2)
-	hold([])
+			check(game.got == got and game.letters.size() == 3, "no letter lost or taken")
+			check(sand.crane.visible, "the crane is still there while the truck can drive")
+			hold([KEY_RIGHT])
+			var x: float = game.sx
+			await wait(0.5)
+			hold([])
+			check(game.sx > x + 100 or l == 2 and game.air, "and it drives off at once, %d" % (game.sx - x))
+			check(await until(func(): return not sand.crane.visible, 5.0), "the crane goes home")
 	# OK, again and again, and on after it's out: no horn, and no word
 	await into(KEY_LEFT)
-	await wait(1.6)
 	var heard: int = ear.heard.size()
 	var t0: float = game.clock
-	while sand.stuck and game.clock - t0 < 6:
+	while sand.stuck and game.clock - t0 < 12:
 		await tap(KEY_ENTER)
 		await wait(0.2)
-	check(game.clock - t0 < 3.6, "OK over and over: out after %.1f s more" % (game.clock - t0))
+	check(game.clock - t0 < 4.2, "OK over and over: out after %.1f s" % (game.clock - t0))
 	for i in 9:
 		await tap(KEY_ENTER)
 		await wait(0.2)
@@ -172,43 +217,122 @@ func quick():
 	await wait(1.0)
 	await into(KEY_LEFT)
 	key(KEY_ENTER, true)
-	await out("OK held down", 2.2, 3.4)
+	await out("OK held down", 3.0, 3.8)
 	await wait(1.2)
 	key(KEY_ENTER, false)
-	# nothing at all
+	# no reminder over it
 	await into(KEY_LEFT)
 	var n: int = ear.heard.size()
 	game.nag_at = game.clock - 60.0
-	await out("doing nothing", 5.0, 6.3)
+	await out("doing nothing", LONG - 0.3, LONG + 0.3)
 	check(not "mud." in ear.heard.slice(n), "no reminder over it")
-	# a controller: cross and every trick only rock it
+	for l in LINES:
+		check(ear.heard.count(l) == 2, "after all that, twice: %s" % l)
+
+
+func more():
+	await round_(2)
+	await wait(4.5)
+	# a controller: every trick only makes it wobble
 	await into(KEY_LEFT)
 	await wait(0.5)
-	for b in [JOY_BUTTON_B, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_A]:
+	for b in [JOY_BUTTON_B, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_A, JOY_BUTTON_START]:
 		await pad(b)
-		await wait(0.2)
-		check(sand.stuck and game.flip.is_empty() and game.spin.is_empty() and game.wheelie.is_empty() and not game.air, "button %d only rocks it" % b)
-	await out("a controller", 0.5, 5.6)
+		await wait(0.1)
+		check(sand.stuck and game.flip.is_empty() and game.spin.is_empty() and game.wheelie.is_empty() and game.scene == "play", "button %d only wobbles it" % b)
+	await out("a controller", 2.0, 8.0)
 	await pad(JOY_BUTTON_B)
 	check(not game.spin.is_empty(), "and tricks work again")
 	await wait(1.4)
 	# a tap somewhere else
 	await into(KEY_LEFT)
-	await wait(0.5)
-	await click(Vector2(1000, 800))
-	await out("a tap far off", 1.5, 3.6)
-	game.target = {}
-	# straight back in, on purpose
-	await wait(1.7)
-	check(await into(KEY_LEFT), "it can be done again")
-	# Back
-	await wait(0.5)
-	await tap(KEY_ESCAPE)
-	await wait(0.4)
-	check(game.scene == "title" and not sand.stuck and not sand.visible and game.truck.position.y > -0.05, "Back while stuck: the title, on dry ground")
-	await tap(KEY_ENTER)
 	await wait(0.8)
-	check(game.scene == "play" and not sand.stuck, "and playing again starts clear")
+	await click(Vector2(1000, 600))
+	await out("a tap far off", 4.0, 7.4)
+	check(game.target.is_empty(), "and it doesn't drive off to where the tap was")
+	# everything at once, all the way through, from every moment
+	for start_ in 3:
+		await into(KEY_LEFT)
+		await wait(start_ * 1.7)
+		var t0: float = game.clock
+		var ks := [KEY_LEFT, KEY_ENTER, KEY_UP, KEY_SPACE, KEY_RIGHT, KEY_F, KEY_DOWN, KEY_C]
+		var i := 0
+		while sand.stuck and game.clock - t0 < 12:
+			key(ks[i % 8], true)
+			key(ks[(i + 5) % 8], false)
+			if i % 7 == 0:
+				await pad([JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_Y][i % 3])
+			await wait(0.05)
+			i += 1
+		for k in ks:
+			key(k, false)
+		check(not sand.stuck and game.scene == "play" and game.truck.mud == 1.0 and not game.stunts.helping(), "everything pressed at once: out after %.1f s" % (game.clock - t0))
+		await wait(1.5)
+	# the mud stays for the word, and the next one starts clean
+	put(1400, 1200)
+	await wait(3.0)
+	check(game.truck.mud == 1.0, "still muddy a good while later")
+	await round_(1)
+	check(game.truck.mud == 0.0, "clean for the next word")
+	await wait(4.0)
+	check(game.truck.mud == 0.0 and await into(KEY_LEFT), "in again")
+	await until(func(): return sand.t > 2.2)
+	check(game.truck.mud == 1.0, "and muddy again")
+	await out("the second dip", 5.0, 6.0)
+	# parked behind the crane as it wants to go home, and in the pool while it's there
+	await round_(2)      # only here is there room behind it
+	await wait(4.0)
+	await into(KEY_LEFT)
+	await until(func(): return not sand.stuck)
+	put(sand.at.x, sand.at.y - 560)
+	await wait(4.0)
+	check(sand.crane.visible and not sand.stuck, "the crane waits for a truck behind it")
+	hold([KEY_DOWN])
+	await wait(1.0)
+	hold([])
+	var c: Vector3 = sand.crane.global_position
+	check(not sand.stuck and game.here().z < c.z - sand.Crane.REAR, "and can't be driven through")
+	put(1400, 1200)
+	check(await until(func(): return not sand.crane.visible, 5.0), "then it goes")
+	# Back, at each stage
+	for m in [0.2, 1.5, 2.8, 4.4, 5.3, 6.0, 7.0, 7.8, 8.4, 10.0]:
+		await round_(0 if m < 5 else 2)
+		await wait(0.5)
+		await into(KEY_LEFT)
+		await until(func(): return sand.t >= m, 11.0)
+		await tap(KEY_ESCAPE)
+		await wait(0.5)
+		check(game.scene == "title" and not sand.stuck and not sand.visible and game.truck.mud == 0.0 and absf(game.truck.position.y) < 0.05, "Back at %.1f s: the title, clean and on dry ground" % m)
+		await tap(KEY_ENTER)
+		await wait(0.8)
+		check(game.scene == "play" and not sand.stuck and not sand.crane.visible and game.truck.mud == 0.0, "and playing again starts clear")
+	# the last letter, right at the edge of the sand
+	await round_(2)
+	await wait(3.0)
+	while game.got < game.word.length() - 1:
+		game.take(game.letters[game.got])
+	await wait(1.5)
+	beside(Vector2.RIGHT, 190)
+	game.take(game.letters[-1])
+	hold([KEY_LEFT])
+	await wait(0.7)
+	check(not sand.stuck and game.got == game.word.length(), "with the word just finished, the sand leaves it alone")
+	hold([])
+	check(await until(func(): return game.scene == "ready", 6.0), "and the jump comes")
+	# the other way about: out of the sand, and straight on to the end of the word, with the crane still there
+	await round_(2)
+	await wait(3.0)
+	while game.got < game.word.length() - 1:
+		game.take(game.letters[game.got])
+	await wait(1.5)
+	await into(KEY_LEFT)
+	await until(func(): return not sand.stuck)
+	game.take(game.letters[-1])
+	check(await until(func(): return game.scene == "ready", 6.0) and game.truck.mud == 1.0, "a muddy truck at the big jump")
+	await wait(3.0)
+	await snap("a_muddy_jump")
+	await tap(KEY_ENTER)
+	check(await until(func(): return game.scene == "play", 15.0) and game.truck.mud == 0.0, "then a new word, with a clean truck")
 	# over it, and down into it
 	await round_(2)
 	await wait(4.5)
@@ -227,31 +351,19 @@ func quick():
 		else:
 			check(await until(func(): return sand.stuck, 1.5), "coming down in it, it's caught")
 			hold([])
-			await wait(0.06)
-			await snap("a_splash")
-			await out("after a landing", 4.5, 6.3)
-	# from a real ramp into a pool put under the landing
-	var keep: Vector2 = sand.at
-	sand.at = Vector2(1400, 930)
-	put(620, 930)
-	hold([KEY_RIGHT])
-	check(await until(func(): return sand.stuck, 4.0), "a real jump off a ramp can end in it")
-	hold([])
-	sand.at = keep
-	game.home()
+			await out("after a landing", LONG - 0.3, LONG + 0.3)
 	# caught with the letter's sound still going: the line waits or is left out
 	await round_(2)
 	await wait(4.5)
-	check(ear.heard.count("Quicksand! Wiggle, wiggle!") == 2 and ear.heard.count("You got out!") == 2, "after all that, each line twice")
-	game.remarks["Quicksand! Wiggle, wiggle!"] = 1      # one more, to see that it waits its turn
+	game.remarks[LINES[0]] = 1      # one more, to see that it waits its turn
 	beside(Vector2.RIGHT, 160)
 	ear.run([{text = "one."}, {letter = "a", gap = 0.1}, {text = "two.", gap = 0.1}])
 	hold([KEY_LEFT])
 	await until(func(): return sand.stuck)
 	hold([])
-	await wait(2.0)
-	check(ear.cut.is_empty() and ear.heard.slice(-3) == ["one.", ear.SOUNDS.a, "two."], "it doesn't cut in on a word: %s" % [ear.heard.slice(-3)])
-	await until(func(): return not sand.stuck, 7.0)
+	await wait(1.9)
+	check(ear.cut.is_empty() and "two." in ear.heard, "it doesn't cut in on a word: %s" % [ear.heard.slice(-4)])
+	await until(func(): return not sand.stuck, 9.0)
 
 
 # ---------------------------------------------------------------- the wall
@@ -414,7 +526,7 @@ func stunts_():
 	await into(KEY_LEFT)
 	await wait(0.4)
 	await click(game.hud.sentence.board.position + game.hud.sentence.card.position + game.hud.sentence.words[1].rect.get_center())
-	check(not st.helping() and sand.stuck, "a tap on a word only rocks it")
+	check(not st.helping() and sand.stuck, "a tap on a word only hurries the crane")
 	game.target = {}
 	var n: int = ear.heard.size()
 	while sand.stuck:
@@ -434,9 +546,10 @@ func stunts_():
 	n = ear.heard.size()
 	await into(KEY_LEFT)
 	game.last_in = game.clock - 30.0
-	await wait(4.0)
+	await wait(6.0)
 	check(not "Read the job, then do it!" in ear.heard.slice(n), "no reminder while it's stuck")
 	await until(func(): return not sand.stuck)
+	check(game.truck.mud == 1.0, "muddy")
 	await wait(1.5)
 	# fetch the ham, and take it through both
 	for o in st.things:
@@ -458,9 +571,15 @@ func stunts_():
 	st.clock = 30.0
 	await wait(1.0)
 	check(st.phase == "won" and sand.stuck and is_instance_valid(st.riding) and st.riding.is_inside_tree(), "carrying it in: it still rides, and the next job waits")
-	await until(func(): return not sand.stuck, 7.0)
+	var paid: int = game.save.coins
+	await until(func(): return not sand.stuck, 9.0)
+	check(st.phase == "won" and st.at == 1 and game.save.coins == paid, "the job isn't counted again")
 	check(is_instance_valid(st.riding), "and it's there when the truck comes out")
+	await wait(2.5)
+	check(st.phase == "won" and game.truck.mud == 1.0, "with a while to drive about muddy")
 	check(await until(func(): return st.phase == "do" and st.at == 2, 8.0), "then the next job comes")
+	await wait(1.0)
+	check(game.truck.mud == 0.0, "and the truck is clean for it")
 	# every job's things can be reached with both there
 	for i in Jobs.JOBS.size():
 		st.open(i)

@@ -29,7 +29,10 @@ var trick := 0.0                         # flip or wheelie angle, nose up
 var on_rear := false                     # a wheelie turns about the back wheels
 var ground_at: Callable                  # metres in, metres of height out
 var clock := 0.0
-var paint: ShaderMaterial                # the garage's colours, shared by the body and the wheels
+var paint: ShaderMaterial                # the garage's colours
+var tyres: ShaderMaterial                # the same again for what's low down, and for what's on the roof, as mud lies differently
+var above: ShaderMaterial                # on them: see solid.gdshader
+var mud := 0.0                           # 0 clean, 1 covered
 var pattern := ""
 var look := {}                           # what it has on, which in the garage may not be bought yet
 var hat: MeshInstance3D                  # the thing on the roof, or null
@@ -42,20 +45,25 @@ func _ready():
 	add_child(frame)
 	Models.Kit.mats()
 	paint = Models.Kit.solid.duplicate()
+	tyres = paint.duplicate()
+	above = paint.duplicate()
+	paint.set_shader_parameter("mud_at", Vector2(1, 0))
+	tyres.set_shader_parameter("mud_at", Vector2(0, 1.5))
+	above.set_shader_parameter("mud_at", Vector2(1, 2.3))
 	body = Models.truck_body("plain", paint)
 	frame.add_child(body)
-	flag = Models.made("pennant")
+	flag = Models.made("pennant", above)
 	flag.position = Vector3(-2.05, 1.9, 0.7)
 	body.add_child(flag)
 	for i in 4:
-		var w := Models.made("wheel", paint)
+		var w := Models.made("wheel", tyres)
 		frame.add_child(w)
 		wheels.append(w)
-		var s := Models.made("shock")
+		var s := Models.made("shock", tyres)
 		frame.add_child(s)
 		shocks.append(s)
 	for i in 2:
-		var a := Models.made("axle")
+		var a := Models.made("axle", tyres)
 		frame.add_child(a)
 		axles.append(a)
 
@@ -64,8 +72,9 @@ func _ready():
 func wear(l: Dictionary):
 	var was := look
 	look = l
-	paint.set_shader_parameter("tint", Looks.tints(look))
-	paint.set_shader_parameter("gild", 0.45 if look.paint == "gold" else 0.0)
+	for m in [paint, tyres, above]:
+		m.set_shader_parameter("tint", Looks.tints(look))
+		m.set_shader_parameter("gild", 0.45 if look.paint == "gold" else 0.0)
 	if look.pattern != pattern:
 		pattern = look.pattern
 		_swap(body, Models.truck_body(pattern, paint))
@@ -74,25 +83,54 @@ func wear(l: Dictionary):
 		wings = []
 		if pattern == "dragon":
 			for side in ["wing_l", "wing_r"]:
-				var w := Models.made(side, paint)
+				var w := Models.made(side, above)
 				w.scale = Vector3.ONE * 1.25
 				w.position = Vector3(-0.66, 2.02, -0.84 if side == "wing_l" else 0.84)
 				body.add_child(w)
 				wings.append(w)
 	if was.get("rims") != look.rims:
 		for w in wheels:
-			_swap(w, Models.made("wheel_" + look.rims if "wheel_" + look.rims in Models.WHEELS else "wheel", paint))
+			_swap(w, Models.made("wheel_" + look.rims if "wheel_" + look.rims in Models.WHEELS else "wheel", tyres))
 	if was.get("top", "none") != look.top:
 		if hat:
 			hat.free()
 		hat = null
 		if look.top != "none":
-			hat = Models.made("hat_" + look.top)
+			hat = Models.made("hat_" + look.top, above)
 			hat.scale = Vector3.ONE * (1.0 if look.top == "crown" else 1.25)
 			body.add_child(hat)
 	if hat:
 		hat.position = Extras.seat(pattern)
 	flag.visible = look.top != "flag"        # one flag is enough
+
+
+## Cover it in mud, or clean it. It's an amount in the shader it always has, so there's nothing new to get ready.
+func muddy(k: float):
+	if washing:
+		washing.kill()
+		washing = null
+	_mud(k)
+
+
+func _mud(k: float):
+	if k == mud:
+		return
+	mud = k
+	for m in [paint, tyres, above]:
+		m.set_shader_parameter("mud", k)
+
+
+## Clean again, over a moment, with a sparkle
+var washing: Tween
+func wash():
+	if mud == 0.0:
+		return
+	washing = create_tween()
+	washing.tween_method(_mud, mud, 0.0, 0.6)
+	washed.emit()
+
+
+signal washed
 
 
 ## Another shape, with its outline, in the same place

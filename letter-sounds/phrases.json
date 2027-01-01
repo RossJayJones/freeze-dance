@@ -170,7 +170,10 @@
       "phrases": [
         {"id": "arena-quicksand", "game": "monster-truck-godot", "text": "Quicksand! Wiggle, wiggle!", "note": "Giggly and excited: it's funny, not scary."},
         {"id": "arena-out", "game": "monster-truck-godot", "text": "You got out!", "note": "Really cheer!"},
-        {"id": "arena-smash", "game": "monster-truck-godot", "text": "Smash!", "note": "Short and loud. Move back a little."}
+        {"id": "arena-smash", "game": "monster-truck-godot", "text": "Smash!", "note": "Short and loud. Move back a little."},
+        {"id": "arena-stuck", "game": "monster-truck-godot", "text": "Uh oh! Stuck in the sand!", "note": "Giggly: it's funny, not scary."},
+        {"id": "arena-crane", "game": "monster-truck-godot", "text": "Here comes the crane!", "note": "Excited."},
+        {"id": "arena-muddy", "game": "monster-truck-godot", "text": "All muddy!", "note": "Laughing."}
       ]
     },
     {
