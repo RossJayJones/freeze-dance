@@ -29,5 +29,11 @@ func count(n: int):
 	position = (edge - Vector2(size.x / UI.S if right else 0.0, 0)) * UI.S
 
 
+## Somewhere else, another size
+func move(at: Vector2):
+	edge = at
+	count(int(words.text))
+
+
 func jump():
 	UI.tween(pic).tween_property(pic, "scale", Vector2.ONE, 0.26).from(Vector2.ONE * 1.3)

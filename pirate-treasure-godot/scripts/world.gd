@@ -46,10 +46,16 @@ static func camera() -> Camera3D:
 	var c := Camera3D.new()
 	c.rotation.x = -PI / 2
 	c.position = at(800, 450) + Vector3(0, HIGH, SOUTH)
-	var near := 20.0
-	c.set_frustum(900.0 / T * near / HIGH, Vector2(0, SOUTH * near / HIGH), near, 60.0)
 	c.keep_aspect = Camera3D.KEEP_HEIGHT
+	look(c, Vector2(800, 450), 900.0)
 	return c
+
+
+## Show this much of the stage, top to bottom, with this spot in the middle. The camera stays where it is and only its lens
+## shifts, so things lean just the same on every screen.
+static func look(c: Camera3D, mid: Vector2, high: float):
+	var near := 20.0
+	c.set_frustum(high / T * near / HIGH, Vector2(mid.x - 800.0, SOUTH * T - (mid.y - 450.0)) / T * near / HIGH, near, 60.0)
 
 
 static func lean() -> Basis:

@@ -15,6 +15,7 @@ const Lines := preload("res://scripts/lines.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Sailing := preload("res://scripts/sailing.gd")
 const Save := preload("res://scripts/save.gd")
+const Shape := preload("res://scripts/screen.gd")
 const Ship := preload("res://scripts/ship.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Speech := preload("res://scripts/speech.gd")
@@ -76,8 +77,12 @@ var pad_way := ""                        # a controller's arrow that's held on a
 var pad_next := 0.0
 var stun := 0.0
 var last_fire := -9.0
-var finger := {}                         # a press on the sea that's still down: {at, way, since}
-var pressed_on := ""                     # the screen a press began on
+var finger := {}                         # the press that counts, while it's down: {kind, from, at, since, slid, scene, word}
+var which := -1                          # and which finger it is
+var trip := {}                           # where a finger has sent the ship: {isle or -1, spot, ways, goal}
+var idle := 0.0                          # when something was last asked for, and how often a finger has been given a hint
+var nags := 0
+var screen: Node                         # its shape, and whether it's a TV or in the hand
 var tapping := false                     # is it a finger or a mouse?
 var with_pad := false
 var title_sel := 0
@@ -105,6 +110,11 @@ func _ready():
 	quality = Quality.new()
 	quality.app = app
 	quality.game = self
+	screen = Shape.new()
+	screen.app = app
+	screen.opt = quality.opt
+	add_child(screen)
+	tapping = screen.hand
 	save = Save.new()
 	RenderingServer.global_shader_parameter_set("paper", Store.thing("paper_grain", Store.maker("paper", "grain")))
 	RenderingServer.global_shader_parameter_set("paint", Store.thing("paper_paint", Store.maker("paper", "paint")))
@@ -144,6 +154,7 @@ func _ready():
 	sail.free = voyage.free_at
 	sail.hazard = func(q): return voyage.beast_at(q).get("name", "")
 	sail.held = func(_t): return way()
+	sail.ahead = func(q): return way(q)
 	sail.bumped.connect(func(_d):
 		sound.play("bump")
 		voyage.ship.nudge(12, 0.38))
@@ -152,12 +163,39 @@ func _ready():
 	_first_levels()
 	_show("title")
 	scene = "boot"
+	screen.changed.connect(_shape)
+	_look()
+
+
+## The window has another shape, or the phone is the other way up
+func _shape():
+	hud.arrange()
+	_look()
+	if scene == "parent":
+		hud.parents.fill()
+	if trip and scene == "play":
+		_ring()
+
+
+## Point the camera so that the sea is where the hud wants it. On the other screens it's kept in the middle with the page.
+func _look():
+	var z: float = hud.zoom
+	var mid: Vector2 = hud.mid
+	if scene != "play":
+		z = hud.pages.title.scale.x
+		mid = Vector2(800, 450)
+	World.look(cam, mid, hud.size.y / z)
+
+
+## How far the sea can be seen, from left to right
+func seen() -> Vector2:
+	return Vector2(hud.sea_at(Vector2.ZERO).x, hud.sea_at(Vector2(hud.size.x, 0)).x)
 
 
 func _make_sea():
 	sea = MeshInstance3D.new()
 	var q := PlaneMesh.new()
-	q.size = Vector2(1720, 980) / World.T
+	q.size = Vector2(3200, 2000) / World.T    # plenty for a screen of any shape
 	sea.mesh = q
 	sea.position = World.at(800, 450)
 	var mat := ShaderMaterial.new()
@@ -226,6 +264,7 @@ func warm():
 	hud.clue.page.modulate.a = 1.0
 	hud.parrot.at(Vector2(600, 300))
 	hud.parrot.visible = true
+	hud.show_aim(Vector2(800, 200), 2)
 	for f in 3:
 		await RenderingServer.frame_post_draw
 	hud.chart.warm()
@@ -252,6 +291,7 @@ func warm():
 	hud.warm(false)
 	hud.clue.put_away()
 	hud.parrot.visible = false
+	hud.show_aim()
 	fx.visible = false
 	hud.show_page("title")
 
@@ -454,6 +494,8 @@ func _show(s: String):
 	scene = s
 	scene_at = clock
 	finger = {}
+	which = -1
+	trip = {}
 	pad_way = ""
 	hud.show_page(s)
 	voyage.visible = s == "play"
@@ -466,6 +508,7 @@ func _show(s: String):
 	if s != "ship":
 		cam.current = true
 	hud.using(tapping, with_pad)
+	_look()
 
 
 func _fade_to(go: Callable):
@@ -494,6 +537,10 @@ func _reset():
 	held.clear()
 	until.clear()
 	finger = {}
+	which = -1
+	trip = {}
+	hud.show_aim()
+	nags = 0
 	last_way = ""
 	stun = 0.0
 	sail.reset(V.L.start, ms())
@@ -513,6 +560,7 @@ func start_voyage(k: int, fade := true):
 	var go := func():
 		speech.hush()
 		_take_new()
+		quality.rest()
 		set_up(k)
 		save.voyage = cur
 		save.title = V.title
@@ -602,17 +650,18 @@ func deliver(i: int):
 			# the last clue: it flies over the clouds, they part, and there's the treasure island
 			extra = 2.3
 			var x: Vector2 = voyage.top_of(voyage.x_isle())
-			p.fly([Vector2(1760, -180), x + Vector2(60, -160), x + Vector2(-60, -110), Vector2(520, 420), Vector2(150, 600)], 1.7 + extra)
+			x = hud.px(x)
+			p.fly([hud.share(1760, -180), x + Vector2(60, -160), x + Vector2(-60, -110), hud.share(520, 420), p.perch + Vector2(120, -116)], 1.7 + extra)
 			later(0.9, voyage.reveal)
 			later(1.5, func(): say(Lines.LOOK))
 		else:
-			p.fly([Vector2(1760, -180), Vector2(1100, 120), Vector2(520, 420), Vector2(150, 600)], 1.7)
+			p.fly([hud.share(1760, -180), hud.share(1100, 120), hud.share(520, 420), p.perch + Vector2(120, -116)], 1.7)
 		later(1.75 + extra, func():
 			p.drop()
 			later(0.24, func():
 				hud.clue.unroll()
 				sound.play("unroll")
-				p.fly([Vector2(150, 600), Vector2(90, 640), p.PERCH], 0.5, [0.0, 0.0, 0.58, 1.0])
+				p.fly([p.perch + Vector2(120, -116), p.perch + Vector2(60, -76), p.perch], 0.5, [0.0, 0.0, 0.58, 1.0])
 				later(0.32, func():
 					p.face(false)
 					p.flap(false))
@@ -621,6 +670,7 @@ func deliver(i: int):
 					showing = false
 					up = true
 					say(Lines.READ)
+					idle = clock
 					p.hop())))
 	hud.show_heading(false)
 	if up:
@@ -628,7 +678,7 @@ func deliver(i: int):
 		hud.clue.roll_up()
 		p.face(true)
 		p.flap(true)
-		p.fly([p.PERCH, Vector2(300, 500), Vector2(-260, 200)], 0.9, [0.42, 0.0, 1.0, 1.0])
+		p.fly([p.perch, p.perch + Vector2(270, -216), p.perch + Vector2(-290, -516)], 0.9, [0.42, 0.0, 1.0, 1.0])
 		later(1.3, go)
 	else:
 		go.call()
@@ -637,6 +687,10 @@ func deliver(i: int):
 ## The ship has stopped. Is this the place?
 func rest():
 	voyage.ship.go = false
+	if trip:
+		if sail.square(ms()) != trip.goal:
+			return                       # only waiting for something in the way
+		_no_trip()
 	if scene != "play" or not up or showing or reading:
 		return
 	var by: Array = voyage.near_to(sail.square(ms()))
@@ -649,7 +703,7 @@ func rest():
 		if c.last:
 			later(0.3 if chest else 1.2, _treasure)
 			return
-		later(0.7, func(): earn(1, voyage.top_of(c.to) - Vector2(0, 20)))
+		later(0.7, func(): earn(1, hud.px(voyage.top_of(c.to) - Vector2(0, 20))))
 		sound.play("praise")
 		say([Lines.GOOD, Lines.FOUND[c.item]])
 		var i := clue_i
@@ -715,10 +769,10 @@ func _find(c: Dictionary, i: int, chest: bool):
 				lid.transform = Transform3D(b, hinge - b * hinge), 0.0, 1.25, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			later(0.3, func():
 				fx.sparkles(at - Vector2(0, 14), 14, 50, 1.2)
-				hud.sparkle(at - Vector2(0, 26), 5, 46)))
+				hud.sparkle(hud.px(at - Vector2(0, 26)), 5, 46)))
 	later(2.2 if chest else 0.95, func():
 		node.queue_free()
-		hud.send(c.item, at, i, func(): sound.play("tick")))
+		hud.send(c.item, hud.px(at), i, func(): sound.play("tick")))
 
 
 func _treasure():
@@ -733,12 +787,12 @@ func _treasure():
 	_glad()
 	later(1.4, hud.parrot.hop)
 	hud.show_banner(116.0 if at.y > 330 else at.y + 130)
-	later(1.7, func(): earn(CHEST_COINS, at))
+	later(1.7, func(): earn(CHEST_COINS, hud.px(at)))
 	var k := cur
 	after_talk(6.8, func(): open_chart(k))
 
 
-## Coins are saved straight away, and then fly to the purse
+## Coins are saved straight away, and then fly to the purse from somewhere on the screen
 func earn(n: int, from: Vector2):
 	save.coins += n
 	save.write()
@@ -755,7 +809,7 @@ func enter_words():
 	sail.queued = ""
 	held.clear()
 	until.clear()
-	finger = {}
+	_no_trip()
 	sail.steer(ms())
 	sound.play("tick")
 	hud.clue.pick(0)
@@ -843,6 +897,8 @@ func struck(name_: String, at: Vector2i, push: Vector2i):
 	held.clear()
 	until.clear()
 	finger = {}
+	which = -1
+	_no_trip()
 	voyage.ship.go = false
 	slide = [from, Vector2(to), t]
 	voyage.ship.wobble([-9, 7, -4], 0.8)
@@ -905,16 +961,16 @@ func fire() -> bool:
 # and a mouse or a finger
 
 ## Which way the ship is being asked to go
-func way() -> String:
+func way(from := Vector2i(-99, -99)) -> String:
 	if scene != "play" or busy or reading or ms() < stun:
 		return ""
-	var on := func(w: String) -> bool: return held.has(w) or clock < until.get(w, -1.0) or stick == w or (finger and clock - finger.since > 0.35 and _finger_way() == w)
+	var on := func(w: String) -> bool: return held.has(w) or clock < until.get(w, -1.0) or stick == w
 	if last_way and on.call(last_way):
 		return last_way
 	for w in ["L", "R", "U", "D"]:
 		if on.call(w):
 			return w
-	return ""
+	return _trip_way(from if from.x != -99 else sail.square(ms())) if trip else ""
 
 
 func _hold(w: String, on: bool):
@@ -939,6 +995,8 @@ func arrow(w: String, again := false):
 				else:
 					leave_words()
 				return
+			_no_trip()
+			idle = clock
 			last_way = w
 			if not again and sail.g and sail.dir != w and ms() >= stun:
 				sail.queued = w
@@ -1043,8 +1101,15 @@ func _input(e: InputEvent):
 	elif e is InputEventJoypadMotion:
 		if e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 			_stick(e.device)
-	elif e is InputEventMouse and scene != "boot":
-		_pointer(e)
+	elif scene == "boot":
+		return
+	elif e is InputEventScreenTouch:
+		_touch(e.index, e.position, e.pressed and not e.canceled, e.canceled)
+	elif e is InputEventScreenDrag:
+		if e.index == which:
+			_slide(e.position)
+	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:      # Godot also makes a mouse of the first finger
+		_mouse(e)
 
 
 func _stick(device: int):
@@ -1067,98 +1132,228 @@ func _pad_arrow(w: String):
 		arrow(w)
 
 
-## A tap picks the thing under it and presses OK. On the sea it sails a square towards the finger, and holding sails on.
-func _pointer(e: InputEventMouse):
-	var touch := e.device == InputEvent.DEVICE_ID_EMULATION
-	if not touch and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
+## A mouse does what a finger does
+const MOUSE := 99
+
+func _mouse(e: InputEventMouse):
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_used(true, false)
-	var at: Vector2 = e.position / UI.S
 	if e is InputEventMouseMotion:
-		if finger:
-			finger.at = at
-		elif scene == "parent":
-			hud.parents.drag(at, e.button_mask & MOUSE_BUTTON_MASK_LEFT)
-		return
-	if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if which == MOUSE:
+			_slide(e.position)
+	elif e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		if scene == "parent" and e.pressed:
 			hud.parents.scroll_by(-90 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 90)
+	elif e.button_index == MOUSE_BUTTON_LEFT:
+		_touch(MOUSE, e.position, e.pressed, false)
+
+
+## Tap an island, or anywhere on the sea, and the ship sails there by itself: small fingers don't manage a tap for every square. Slide
+## a finger over the sea and the ship follows it, and stops when it's lifted. Buttons and words answer when the finger goes up.
+##
+## The latest finger to go down is the one that counts, so a palm that's already resting on the screen does no harm. A hand
+## that holds the phone may also touch the very edge: that never counts. A touch that the phone itself takes away, for its
+## own gestures, is undone.
+func _touch(id: int, at: Vector2, down: bool, canceled := false):
+	if not down:
+		if id == which:
+			_lift(at, canceled)
 		return
-	if e.button_index != MOUSE_BUTTON_LEFT:
+	if busy:
 		return
-	if e.pressed:
-		_used(true, false)
-		pressed_on = scene
-		if hud.back.visible and hud.back.get_rect().grow(12).has_point(e.position):
-			pressed_on = "back"
-		elif scene == "play" and not busy:
-			_sea_down(at)
-		elif scene == "parent":
-			hud.parents.grab(at)
+	var on_back: bool = hud.back.visible and hud.back.get_rect().grow(12).has_point(at)
+	if id != MOUSE and scene == "play" and not on_back and not screen.safe.grow(2).has_point(at):
 		return
+	if finger and finger.slid and finger.kind == "sea":
+		_no_trip()
+	_used(true, false)
+	idle = clock
+	which = id
+	finger = {kind = "page", from = at, at = at, since = clock, slid = false, scene = scene, word = -1}
+	if on_back:
+		finger.kind = "back"
+	elif scene == "parent":
+		hud.parents.grab(hud.on_page(at))
+	elif scene == "play":
+		var p: Vector2 = (at - hud.pages.play.position) / UI.S
+		if up and not showing and hud.clue.over(p):
+			finger.word = hud.clue.word_near(p, 46.0)
+			finger.kind = "word" if finger.word >= 0 else ("parrot" if p.x < hud.parrot.perch.x + 180 else "nothing")
+		elif hud.hand and p.y > hud.clue.top + 10:
+			finger.kind = "nothing"
+		else:
+			finger.kind = "sea"
+			_send(hud.sea_at(at / UI.S), false)
+
+
+func _slide(at: Vector2):
+	if finger.is_empty():
+		return
+	finger.at = at
+	if finger.kind == "page" and scene == "parent":
+		hud.parents.drag(hud.on_page(at), true)
+	if at.distance_to(finger.from) > maxf(5.5 * screen.mm, 60.0):
+		finger.slid = true
+	if finger.slid and finger.kind == "sea" and scene == "play":
+		idle = clock
+		_send(hud.sea_at(at / UI.S), true)
+
+
+func _lift(at: Vector2, canceled: bool):
+	var f := finger
 	finger = {}
-	sail.steer(ms())
-	var from := pressed_on
-	pressed_on = ""
-	if busy or clock - scene_at < 0.4:
+	which = -1
+	if f.is_empty():
 		return
-	if from == "back":
-		if hud.back.visible and hud.back.get_rect().grow(20).has_point(e.position):
-			back()
+	if f.kind == "sea":
+		if f.slid or canceled:
+			_no_trip()
+			sail.steer(ms())
 		return
-	if from != scene:
+	# not just after the screen changes, so that an eager second tap doesn't press what has just appeared
+	if canceled or busy or f.scene != scene or clock - scene_at < 0.4:
 		return
+	match f.kind:
+		"back":
+			if hud.back.visible and hud.back.get_rect().grow(40).has_point(at):
+				back()
+		"word":
+			if not f.slid and clock - f.since < 1.5 and up and not showing and not word_busy:      # longer is a hand that rests there
+				if not reading:
+					enter_words()
+				word = f.word
+				hud.clue.pick(word)
+				help()
+		"parrot":
+			if not f.slid and up and not showing and not word_busy and clock - f.since < 1.5:
+				say(Lines.READ)
+				hud.parrot.hop()
+				hud.clue.pulse()
+		"page":
+			if scene == "parent":
+				hud.parents.tap(hud.on_page(f.from))
+			elif not f.slid:
+				_tap(f.from)
+
+
+func _tap(at: Vector2):
 	match scene:
 		"title":
 			for i in 3:
-				if hud.buttons[i].get_global_rect().grow(8).has_point(e.position):
+				if hud.buttons[i].get_global_rect().grow(10).has_point(at):
 					choose(i)
 					ok()
 					return
-		"chart": hud.chart.tap(at)
-		"ship": hud.shop.tap(at)
-		"parent": hud.parents.tap(at)
+		"chart": hud.chart.tap(hud.on_page(at))
+		"ship": hud.shop.tap(hud.on_page(at))
 
 
-func _sea_down(at: Vector2):
-	if up and not showing:
-		var w: int = hud.clue.word_at(at)
-		if w >= 0:
-			if word_busy:
-				return
-			if not reading:
-				enter_words()
-			word = w
-			hud.clue.pick(w)
-			help()
-			return
-		if hud.clue.over(at) or (at.x < 190 and at.y > 640):
-			ok()
-			return
-		leave_words()
-	finger = {at = at, way = "", since = clock}
-	var w := _finger_way()
-	if w.is_empty():
-		finger = {}
-		bell()
+# ---------------------------------------------------------------- a trip: the ship finds its own way to where a finger has sent it
+
+## Send the ship to the island at a place on the stage, or the nearest to it, or else to that bit of sea
+func _send(s: Vector2, sliding: bool):
+	leave_words()
+	var here := Vector2i(sail.pos(ms()).round())
+	var mm: float = screen.mm / UI.S / hud.zoom
+	var near := World.T * 0.12 if sliding else maxf(World.T * 0.42, 5.0 * mm if hud.hand else 0.0)
+	var isle := -1
+	for k in voyage.isl.size():
+		var t: Array = voyage.isl[k].t
+		var r := Rect2(Levels.OX + t[0].x * World.T, Levels.OY + (t[0].y - 0.35) * World.T, t.size() * World.T, 1.35 * World.T)
+		var d := s.distance_to(s.clamp(r.position, r.end))
+		if d < near:
+			near = d
+			isle = k
+	var sq := Vector2i(clampi(floori((s.x - Levels.OX) / World.T), 0, Levels.COLS - 1), clampi(floori((s.y - Levels.OY) / World.T), 0, Levels.ROWS - 1))
+	if sq == here and (isle < 0 or near > 0.0):
+		_no_trip()
+		if not sliding:
+			bell()
 		return
-	last_way = w
+	if trip and trip.isle == isle and (isle >= 0 or trip.spot == sq):
+		return
+	trip = {isle = isle, spot = sq, ways = {}, goal = Vector2i(-99, -99)}
+	until.clear()
+	_plan(sail.square(ms()))
+	if not sliding:
+		sound.play("tick")
+	_ring()
+	if sail.g == null and sail.square(ms()) == trip.goal:
+		if sliding:
+			_no_trip()
+			return
+		last_wrong = -1                  # it's there already, so look again
+		rest()
+		return
 	if ms() >= stun:
-		sail.queued = w
-	sail.steer(ms())
+		sail.steer(ms())
 
 
-## Which way the finger is from the ship's square, or nothing when it's there. It keeps on one way until it's level with
-## the finger and then turns, so that the ship doesn't zigzag.
-func _finger_way() -> String:
-	var q := sail.square(ms())
-	var d: Vector2 = finger.at - Vector2(Levels.OX + (q.x + 0.5) * World.T, Levels.OY + (q.y + 0.5) * World.T)
-	var h := "L" if d.x < 0 else "R"
-	var v := "U" if d.y < 0 else "D"
-	var least := World.T * 0.5
-	if not ((finger.way == h and absf(d.x) >= least) or (finger.way == v and absf(d.y) >= least)):
-		finger.way = "" if maxf(absf(d.x), absf(d.y)) < least else (h if absf(d.x) >= absf(d.y) else v)
-	return finger.way
+func _ring():
+	if trip.isle >= 0:
+		var t: Array = voyage.isl[trip.isle].t
+		hud.show_aim(Vector2(Levels.OX + (t[0].x + t.size() / 2.0) * World.T, Levels.OY + (t[0].y + 0.5) * World.T), t.size())
+	else:
+		hud.show_aim(Vector2(Levels.OX + (trip.goal.x + 0.5) * World.T, Levels.OY + (trip.goal.y + 0.5) * World.T), -1)
+
+
+func _no_trip():
+	trip = {}
+	hud.show_aim()
+
+
+## Which way to go from a square. It waits for a shark that's just ahead, or finds a way round.
+func _trip_way(from: Vector2i) -> String:
+	if from == trip.goal:
+		return ""
+	if not trip.ways.has(from):
+		_plan(from)
+	var w: String = trip.ways.get(from, "")
+	if w and voyage.beast_at(from + Sailing.DIRS[w]):
+		_plan(from)
+		w = trip.ways.get(from, "")
+	return w
+
+
+## The cheapest way to the goal: short, with few corners, and not across a shark's lane or past other islands' shores if it can be
+## helped. Anything in the water now counts as land.
+func _plan(from: Vector2i):
+	var cost := {from: 0.0}
+	var prev := {}
+	var dir := {from: sail.dir if sail.g else ""}
+	var open := [from]
+	while open:
+		var q: Vector2i = open.pop_front()
+		for w in Sailing.DIRS:
+			var n: Vector2i = q + Sailing.DIRS[w]
+			if not voyage.free_at(n) or voyage.beast_at(n):
+				continue
+			var c: float = cost[q] + 1.0 + (0.3 if dir[q] and dir[q] != w else 0.0) + (3.0 if voyage.in_lane(n) else 0.0)
+			if c < cost.get(n, INF) - 0.001:
+				cost[n] = c
+				prev[n] = [q, w]
+				dir[n] = w
+				open.append(n)
+	var best := INF
+	trip.goal = from
+	for q in cost:
+		var far: float
+		if trip.isle >= 0:
+			var by: Array = voyage.near_to(q)
+			if not trip.isle in by:
+				continue
+			far = cost[q] + 4.0 * (by.size() - 1)
+		else:
+			far = 1000.0 * Vector2(q).distance_squared_to(Vector2(trip.spot)) + cost[q]
+		if far < best:
+			best = far
+			trip.goal = q
+	trip.ways = {}
+	var q: Vector2i = trip.goal
+	while prev.has(q) and q != from:
+		trip.ways[prev[q][0]] = prev[q][1]
+		q = prev[q][0]
 
 
 func _notification(what):
@@ -1169,15 +1364,23 @@ func _notification(what):
 		held.clear()                     # let go of everything, so that it doesn't sail on by itself
 		until.clear()
 		finger = {}
+		which = -1
 		stick = ""
 		pad_way = ""
+		sail.queued = ""
+		if hud:
+			_no_trip()
 		if what == NOTIFICATION_APPLICATION_PAUSED and sound:
+			get_tree().paused = true     # a phone may keep drawing for a while after it's been put away
 			sound.hush()
 			speech.hush()
 		if what == NOTIFICATION_APPLICATION_PAUSED and save:
 			save.finish()                # the TV may stop the app at any time now
-	elif what == NOTIFICATION_APPLICATION_RESUMED and sound and scene == "play":
-		_music()
+	elif what == NOTIFICATION_APPLICATION_RESUMED and sound:
+		get_tree().paused = false
+		if scene == "play":
+			idle = clock
+			_music()
 
 
 # ---------------------------------------------------------------- every frame
@@ -1192,7 +1395,7 @@ func _place_ship():
 			slide = []
 	voyage.ship.position = World.sq(p.x, p.y)
 	voyage.ship.face(sail.angle(t))
-	if scene == "play":
+	if scene == "play" and not hud.column:
 		hud.dim_tray(p.y < 0.95 and Levels.OX + (p.x + 1) * World.T > hud.tray_x and Levels.OX + p.x * World.T < hud.tray_x + V.clues.size() * 90 + 14)
 
 
@@ -1215,6 +1418,14 @@ func _process(real: float):
 		if slide.is_empty() and sail.g:
 			voyage.ship.go = true
 	_place_ship()
+	if trip and sail.g == null and slide.is_empty() and ms() >= stun and sail.square(ms()) == trip.goal:
+		rest()                           # something in the water moved, and there's nowhere better to go
+	if tapping and up and not showing and not reading and trip.is_empty() and nags < 2 and clock - idle > 14.0 and not speech.busy():
+		nags += 1
+		idle = clock
+		hud.show_heading(true, "Tap an island!")
+		say(Lines.PICK_TAP)
+		later(3.0, func(): hud.show_heading(false))
 	# the cannon pokes out for a second
 	cannon_t += real
 	var k: Thing = voyage.ship.cannon

@@ -10,6 +10,9 @@ const Levels := preload("res://scripts/levels.gd")
 const GAP := 12.0
 
 var game: Node
+var back: Panel
+var small := false                       # a phone: bigger words, and 9 mm for every button
+var tiny := 26.0                         # the size of the small print
 var head: Label
 var info: Label
 var left: Control
@@ -29,7 +32,7 @@ func _init(g: Node):
 	game = g
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(1920, 1080)
-	UI.box(self, UI.rect(-10, -10, 1620, 920), UI.plate(Color("24504f"), Color.TRANSPARENT, 0, 0))
+	back = UI.box(self, UI.rect(-10, -10, 1620, 920), UI.plate(Color("24504f"), Color.TRANSPARENT, 0, 0))
 	left = Control.new()
 	left.position = Vector2(50, 36) * S
 	left.mouse_filter = MOUSE_FILTER_IGNORE
@@ -41,6 +44,17 @@ func _init(g: Node):
 	frame.clip_contents = true
 	inner.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.add_child(inner)
+
+
+func spread(all: Rect2):
+	back.position = all.position - Vector2(12, 12)
+	back.size = all.size + Vector2(24, 24)
+	if small != game.screen.small:
+		small = game.screen.small
+		tiny = 34.0 if small else 26.0
+		info.add_theme_font_size_override("font_size", roundi((30.0 if small else 26.0) * S))
+		if items[1]:
+			fill()
 
 
 func _small(words: String, size_: float, colour: Color) -> Label:
@@ -65,25 +79,29 @@ func open():
 
 
 ## A thing to press, or a note. Returns how tall it is.
-func _item(into: Control, y: float, wide: float, words: String, small: String, kind: String, act = null, tag := "") -> float:
-	var p := UI.box(into, UI.rect(0, y, wide, 60), StyleBoxFlat.new())
+func _item(into: Control, y: float, wide: float, words: String, more: String, kind: String, act = null, tag := "", x := 0.0) -> float:
+	var p := UI.box(into, UI.rect(x, y, wide, 60), StyleBoxFlat.new())
 	var h := 12.0
+	var pad := 12.0 if wide < 200 else 24.0
 	var out := {panel = p, act = act, kind = kind, words = null, small = null, tag = null}
 	if words:
-		out.words = UI.text(p, words, 36, UI.rect(24, h, wide - 48, 44), UI.CREAM, false, null, HORIZONTAL_ALIGNMENT_LEFT)
+		out.words = UI.text(p, words, 42 if small else 36, UI.rect(pad, h, wide - 2 * pad, 50 if small else 44), UI.CREAM, false, null, HORIZONTAL_ALIGNMENT_LEFT)
 		if tag:
-			var w := UI.bold().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(36 * S)).x / S
+			var w := UI.bold().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi((42 if small else 36) * S)).x / S
 			out.tag = UI.text(p, tag, 27, UI.rect(24 + w + 16, h + 3, 260, 44), Color("f6d36b"), false, null, HORIZONTAL_ALIGNMENT_LEFT)
-		h += 46
-	if small:
-		var l := _small(small, 26, UI.CREAM)
-		l.position = Vector2(24, h) * S
-		l.size.x = (wide - 48) * S
+		h += 52 if small else 46
+	if more:
+		var l := _small(more, tiny, UI.CREAM)
+		l.position = Vector2(pad, h) * S
+		l.size.x = (wide - 2 * pad) * S
 		p.add_child(l)
-		var lines := UI.reading(false).get_multiline_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, (wide - 48) * S, roundi(26 * S), -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+		l.set_deferred("size", Vector2((wide - 2 * pad) * S, 0))      # it knows only now that it may wrap
+		var lines := UI.reading(false).get_multiline_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, (wide - 2 * pad) * S, roundi(tiny * S), -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
 		h += lines.y / S * 0.84 + 4
 		out.small = l
 	h += 12
+	if game.screen.hand and act != null:  # enough for a finger
+		h = maxf(h, 9.4 * game.screen.mm / S / game.hud.pages.parent.scale.x)
 	p.size.y = h * S
 	items[0 if into == left else 1].append(out)
 	return h
@@ -105,19 +123,35 @@ func fill():
 		var d := Time.get_datetime_dict_from_unix_time(int(LV.at) + Time.get_time_zone_from_system().bias * 60)
 		when = ", fetched %d %s, %02d:%02d" % [d.day, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.month - 1], d.hour, d.minute]
 	info.text = "Levels from %s%s.%s\n%d of %d voyages can be played.\nFinished %d of %d voyages. Coins: %d." % [src, when, "\n" + game.note if game.note else "", LV.voyages.size(), LV.total, fin, LV.voyages.size(), s.coins]
-	info.position = Vector2(0, 78) * S
+	if small:                            # the voyages are all listed beside it
+		info.text = "Levels from %s%s.%s\nFinished %d of %d voyages. Coins: %d." % [src, when, "\n" + game.note if game.note else "", fin, LV.total, s.coins]
+	var top := 78.0
+	if game.screen.hand:                 # clear of the way back
+		top = maxf(top, game.hud.on_page(game.hud.back.position + game.hud.back.size).y - left.position.y / S + 4)
+	info.position = Vector2(0, top) * S
 	info.size.x = 560 * S
-	var lines := UI.reading(false).get_multiline_string_size(info.text, HORIZONTAL_ALIGNMENT_LEFT, 560 * S, roundi(26 * S), -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
-	var y := 78 + lines.y / S * 0.84 + 16
+	var lines := UI.reading(false).get_multiline_string_size(info.text, HORIZONTAL_ALIGNMENT_LEFT, 560 * S, roundi((30.0 if small else 26.0) * S), -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+	var y := top + lines.y / S * 0.84 + 16
 	var arm: bool = game.clock - armed < 8.0
 	y += _item(left, y, 560, "Check for new levels", game.check_says, "", "check") + GAP
-	y += _item(left, y, 560, "Music: " + s.music.capitalize(), "", "", "music") + GAP
-	if game.sound.all.has("band_jolly_parrot"):
-		y += _item(left, y, 560, "Tunes: " + ("Band" if s.tunes == "band" else "First version"), "", "", "tunes") + GAP
-	y += _item(left, y, 560, "Sharks: " + ("Top-down" if s.shark == "a" else "Fin"), "", "", "shark") + GAP
+	if small:                            # three beside each other
+		var three := [["Music", s.music.capitalize(), "music"], ["Sharks", "Top-down" if s.shark == "a" else "Fin", "shark"]]
+		if game.sound.all.has("band_jolly_parrot"):
+			three.insert(1, ["Tunes", "Band" if s.tunes == "band" else "First", "tunes"])
+		var w := (560.0 - GAP * (three.size() - 1)) / three.size()
+		var h := 0.0
+		for i in three.size():
+			h = _item(left, y, w, three[i][0], three[i][1], "", three[i][2], "", i * (w + GAP))
+		y += h + GAP
+	else:
+		y += _item(left, y, 560, "Music: " + s.music.capitalize(), "", "", "music") + GAP
+		if game.sound.all.has("band_jolly_parrot"):
+			y += _item(left, y, 560, "Tunes: " + ("Band" if s.tunes == "band" else "First version"), "", "", "tunes") + GAP
+		y += _item(left, y, 560, "Sharks: " + ("Top-down" if s.shark == "a" else "Fin"), "", "", "shark") + GAP
 	y += _item(left, y, 560, game.ok_or("Sure? Press OK again", "Sure? Tap again") if arm else "Start again",
 		"Clears %d finished voyage%s, %d coin%s and the ship. Move away to keep them." % [fin, "" if fin == 1 else "s", s.coins, "" if s.coins == 1 else "s"] if arm else (says if says else "Clears progress, coins and the ship."), "arm" if arm else "", "reset") + GAP
-	y += _item(left, y, 560, "Back to the title", "", "", "done")
+	if not small:                        # the button in the corner does that
+		y += _item(left, y, 560, "Back to the title", "", "", "done")
 	left.scale = Vector2.ONE * minf(1.0, 836.0 / y)      # a long message makes it all a little smaller
 	# the right: the voyages, sea by sea, and then the problems
 	var next := Map.next_up(LV, game.cur, s.done)
@@ -280,7 +314,7 @@ func grab(p: Vector2):
 
 func drag(p: Vector2, down: bool):
 	if down and grabbed >= 0.0:
-		if absf(p.y - grabbed) > 10 or moved:
+		if absf(p.y - grabbed) > maxf(10, 2.5 * game.screen.mm / S if game.screen.hand else 0.0) or moved:
 			moved = true
 			scroll_by(grabbed - p.y)
 			grabbed = p.y
@@ -294,7 +328,7 @@ func tap(p: Vector2):
 	for c in 2:
 		for i in items[c].size():
 			var it: Dictionary = items[c][i]
-			if it.act != null and it.panel.get_global_rect().has_point(p * S) and (c == 0 or frame.get_rect().has_point(p * S)):
+			if it.act != null and it.panel.get_global_rect().has_point(game.hud.pages.parent.get_global_transform() * (p * S)) and (c == 0 or frame.get_rect().has_point(p * S)):
 				col = c
 				at[c] = i
 				mark()

@@ -42,6 +42,8 @@ var clock := 0.0
 var stale := true
 var ship_ang := 90.0
 var wearing := {}
+var all := Rect2(0, 0, 1920, 1080)      # as much of the page as the screen shows
+var bg := TextureRect.new()
 
 
 func _init(g: Node):
@@ -55,7 +57,6 @@ func _init(g: Node):
 	page.draw.connect(_paint)
 	page_vp.add_child(page)
 	add_child(page_vp)
-	var bg := TextureRect.new()
 	bg.texture = page_vp.get_texture()
 	bg.size = Vector2(1920, 1080)
 	add_child(bg)
@@ -86,6 +87,20 @@ func _init(g: Node):
 	card_pic = UI.image(card, null, UI.rect(20, 16, 62, 62))
 	purse = Purse.new(Vector2(36, 792))
 	add_child(purse)
+
+
+## The old map goes on to the edges of the screen, whatever its shape
+func spread(to: Rect2):
+	if to == all:
+		return
+	all = to
+	page_vp.size = Vector2i(all.size.ceil())
+	page.position = -all.position
+	bg.position = all.position
+	bg.size = Vector2(page_vp.size)
+	if map:
+		page.queue_redraw()
+		page_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func levels_changed():
@@ -170,11 +185,13 @@ func _paint():
 	if map == null:
 		return
 	var c := page
-	c.draw_rect(Rect2(0, 0, 1920, 1080), PAPER)
+	var a := all.position
+	var z := all.end
+	c.draw_rect(all, PAPER)
 	# folds
 	for x in [533, 800, 1066]:
-		c.draw_line(Vector2(x, 0) * S, Vector2(x, 900) * S, Color("d5ba84", 0.7), 3 * S)
-	c.draw_line(Vector2(0, 450) * S, Vector2(1600, 450) * S, Color("d5ba84", 0.7), 3 * S)
+		c.draw_line(Vector2(x * S, a.y), Vector2(x * S, z.y), Color("d5ba84", 0.7), 3 * S)
+	c.draw_line(Vector2(a.x, 450 * S), Vector2(z.x, 450 * S), Color("d5ba84", 0.7), 3 * S)
 	for rc in map.regions:
 		var dice := RandomNumberGenerator.new()
 		dice.seed = Levels.hash_of(rc.name)
@@ -216,13 +233,13 @@ func _paint():
 		c.draw_colored_polygon(UI.ellipse(Vector2(o.x + 4, o.y + o.r * 0.20) * S, o.r * 1.02 * S, o.r * 0.52 * S), Color(INK, 0.28))
 	_compass(c, Vector2(1488, 806), 58)
 	# aged edges
-	var rim := PackedVector2Array([Vector2(0, 0), Vector2(1920, 0), Vector2(1920, 1080), Vector2(0, 1080)])
-	var inner := PackedVector2Array([Vector2(210, 170), Vector2(1710, 170), Vector2(1710, 910), Vector2(210, 910)])
+	var rim := PackedVector2Array([a, Vector2(z.x, a.y), z, Vector2(a.x, z.y)])
+	var inner := PackedVector2Array([a + Vector2(210, 170), Vector2(z.x - 210, a.y + 170), z - Vector2(210, 170), Vector2(a.x + 210, z.y - 170)])
 	for i in 4:
 		var j := (i + 1) % 4
 		c.draw_polygon(PackedVector2Array([rim[i], rim[j], inner[j], inner[i]]), PackedColorArray([Color("6a3a14", 0.42), Color("6a3a14", 0.42), Color("7a4a1e", 0.0), Color("7a4a1e", 0.0)]))
-	c.draw_style_box(_frame(INK, 5, 22), Rect2(8 * S, 8 * S, 1584 * S, 884 * S))
-	UI.dashes(c, PackedVector2Array([Vector2(22, 22) * S, Vector2(1578, 22) * S, Vector2(1578, 878) * S, Vector2(22, 878) * S]), [14 * S, 8 * S], Color(INK2, 0.7), 2 * S, true)
+	c.draw_style_box(_frame(INK, 5, 22), all.grow(-8 * S))
+	UI.dashes(c, PackedVector2Array([a + Vector2(22, 22) * S, Vector2(z.x - 22 * S, a.y + 22 * S), z - Vector2(22, 22) * S, Vector2(a.x + 22 * S, z.y - 22 * S)]), [14 * S, 8 * S], Color(INK2, 0.7), 2 * S, true)
 
 
 static func _frame(colour: Color, w: float, r: float) -> StyleBoxFlat:

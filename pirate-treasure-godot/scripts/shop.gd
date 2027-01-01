@@ -11,6 +11,8 @@ const Thing := preload("res://scripts/thing.gd")
 const S := UI.S
 
 var game: Node
+var side: Panel
+var all := Rect2(0, 0, 1920, 1080)      # as much of the page as the screen shows
 var head: Label
 var info: Label
 var small: Label
@@ -29,7 +31,7 @@ func _init(g: Node):
 	game = g
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(1920, 1080)
-	var side := UI.box(self, UI.rect(584, -20, 1060, 960), UI.plate(Color("ecd9ab"), Color("8b6a44"), 6, 30, 0, 12, Color("1f4a50", 0.35)))
+	side = UI.box(self, UI.rect(584, -20, 1060, 960), UI.plate(Color("ecd9ab"), Color("8b6a44"), 6, 30, 0, 12, Color("1f4a50", 0.35)))
 	side.name = "Page"
 	head = UI.text(self, "My ship", 88, UI.rect(60, 22, 420, 110), UI.CREAM, true, null, HORIZONTAL_ALIGNMENT_LEFT)
 	info = UI.text(self, "", 52, UI.rect(20, 742, 550, 66), UI.CREAM, true)
@@ -52,6 +54,24 @@ func _init(g: Node):
 	add_child(purse)
 
 
+## The page with the gifts goes on to the edges of the screen, and the ship's picture shows more, not bigger
+func spread(to: Rect2):
+	all = to
+	side.position.y = minf(-20 * S, all.position.y - 30)
+	side.size = Vector2(maxf(1060 * S, all.end.x + 50 - side.position.x), maxf(960 * S, all.size.y + 60))
+	_lens()
+
+
+func _lens():
+	if cam == null:
+		return
+	cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(18.0)) * all.size.y / 1080.0))
+	var more := maxf(1.0, maxf(all.size.x / 1920.0, all.size.y / 1080.0))
+	set_.get_child(0).scale = Vector3.ONE * more
+	for i in [1, 2, 3]:
+		set_.get_child(i).scale = Vector3(more, 1.0, 1.0)
+
+
 ## The 3D part, with a camera of its own: made the first time it's wanted, and only there while it shows
 func stage(on: bool):
 	if on and set_ == null:
@@ -71,6 +91,7 @@ func stage(on: bool):
 		cam.fov = 36.0
 		set_.add_child(cam)
 		cam.look_at_from_position(Vector3(0, 0.75, 6.0), Vector3(0, 1.28, 0))
+		_lens()
 	if set_:
 		set_.visible = on
 		set_.process_mode = PROCESS_MODE_INHERIT if on else PROCESS_MODE_DISABLED
@@ -172,7 +193,7 @@ func ok():
 func tap(p: Vector2):
 	for r in 3:
 		for i in tiles[r].size():
-			if tiles[r][i].panel.get_rect().grow(6).has_point(p * S):
+			if Rect2(tiles[r][i].panel.position, tiles[r][i].panel.size).grow(6).has_point(p * S):
 				var same: bool = r == row and i == at[r]
 				row = r
 				at[r] = i

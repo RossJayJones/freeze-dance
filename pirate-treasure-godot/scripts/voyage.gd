@@ -29,6 +29,7 @@ var gull: Thing
 var gull_t := -8.0
 var gull_y := 200.0
 var gull_dir := 1.0
+var gull_span := Vector2(0, 1600)        # as wide as the sea that shows
 var beat := 0.0
 var clock := 0.0
 
@@ -274,7 +275,7 @@ func scare(z: Dictionary, at: Vector2):
 	z.occ = []
 	var t: Thing = z.node
 	UI.still(t, "swim")
-	game.hud.bang(at - Vector2(0, 20))
+	game.hud.bang(game.hud.px(at - Vector2(0, 20)))
 	var tw := UI.tween(t, "gone")
 	match z.name:
 		"shark":
@@ -282,7 +283,7 @@ func scare(z: Dictionary, at: Vector2):
 			_face(z)
 			tw.tween_property(t, "position:y", 0.9, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 			tw.tween_property(t, "position:y", 0.0, 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-			tw.tween_property(t, "position:x", -3.0 if z.d < 0 else Levels.COLS + 3.0, 1.05).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+			tw.tween_property(t, "position:x", (minf(-3.0, game.seen().x / World.T - 1.5) if z.d < 0 else maxf(Levels.COLS + 3.0, game.seen().y / World.T + 1.0)), 1.05).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		"kraken":
 			game.fx.ink(Vector2(Levels.OX + (z.at.x + 1) * World.T, Levels.OY + (z.at.y + 1) * World.T))
 			tw.tween_property(t, "rotation:y", deg_to_rad(120), 1.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -365,10 +366,11 @@ func _process(dt: float):
 	gull_t += dt
 	if gull_t > 26.0:
 		gull_t = 0.0
+		gull_span = game.seen()
 		gull_dir = 1.0 if randf() < 0.5 else -1.0
 		gull_y = randf_range(90, 330)
 	gull.visible = gull_t >= 0.0 and gull_t < 15.0
 	if gull.visible:
-		var x := gull_t / 15.0 * 1800 - 100
-		gull.position = World.under(Vector2(x if gull_dir > 0 else 1600 - x, gull_y + sin(gull_t * 0.7) * 30), 2.2)
+		var x := lerpf(gull_span.x - 100, gull_span.y + 100, gull_t / 15.0)
+		gull.position = World.under(Vector2(x if gull_dir > 0 else gull_span.x + gull_span.y - x, gull_y + sin(gull_t * 0.7) * 30), 2.2)
 		gull.rotation.y = -PI / 2 * gull_dir

@@ -6,7 +6,6 @@ const UI := preload("res://scripts/ui.gd")
 const Fit := preload("res://scripts/clue_fit.gd")
 const Levels := preload("res://scripts/levels.gd")
 const S := UI.S
-const LEFT := 210.0
 
 var paper := TextureRect.new()
 var paint := Control.new()               # painted into a picture once for each clue: it's a hundred separate strokes
@@ -23,6 +22,15 @@ var lift := []                           # how far each word's card is up, 0..1
 var lit := []                            # and each group of its letters
 var lit_to := []
 var tilt := 0.0                          # the yellow bar's wiggle
+# its shape: how wide and high the map is, where its top is, and where the words go. These are a TV's; see place().
+var wide := 1600.0
+var high := 210.0
+var top := 690.0
+var left := 210.0
+var room := Fit.WIDE
+var big := 0.0                           # the biggest the words may be, or 0 for a TV's sizes
+var compass := 1500.0                    # where that is, or 0 for none
+var said := ["", {}]
 
 
 func _init():
@@ -31,8 +39,6 @@ func _init():
 	for c in [paper, page, roll]:
 		c.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(c)
-	paper.pivot_offset = Vector2(24, 105) * S
-	page.pivot_offset = Vector2(LEFT + Fit.WIDE / 2, 105) * S
 	paint.draw.connect(_paper)
 	paint_vp.transparent_bg = true
 	paint_vp.disable_3d = true
@@ -50,12 +56,32 @@ func _init():
 	_place(0.0)
 
 
+## Another shape of screen. What it says is set again to fit.
+func place(wide_: float, high_: float, top_: float, left_: float, room_: float, big_: float, compass_: float):
+	wide = wide_
+	high = high_
+	top = top_
+	left = left_
+	room = room_
+	big = big_
+	compass = compass_
+	position = Vector2.ZERO
+	_place(0.0)
+	if said[0]:
+		var was := on
+		set_words(said[0], said[1])
+		if was >= 0:
+			pick(was)
+
+
 func _place(g: float):
 	if g != grow or position == Vector2.ZERO:
 		grow = g
-		position = Vector2(0, (690 - g) * S)
-		size = Vector2(1600, 210 + g) * S
-		paint_vp.size = Vector2i(1920, int((210 + g) * S) + 12)
+		page.pivot_offset = Vector2(left + room / 2, high / 2) * S
+		paper.pivot_offset = Vector2(24, high / 2) * S
+		position = Vector2(0, (top - g) * S)
+		size = Vector2(wide, high + g) * S
+		paint_vp.size = Vector2i(int(wide * S), int((high + g) * S) + 12)
 		paper.size = paint_vp.size
 		paint.queue_redraw()
 		paint_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -63,11 +89,12 @@ func _place(g: float):
 
 
 func set_words(text: String, special: Dictionary):
+	said = [text, special]
 	rows = Levels.words_of(text, special)
 	words = []
 	for r in rows:
 		words += r
-	plan = Fit.fit(rows, font)
+	plan = Fit.fit(rows, font, Vector2(room, high - 6), big)
 	on = -1
 	lift = words.map(func(_w): return 0.0)
 	lit = words.map(func(w): return w.gs.map(func(_g): return 0.0))
@@ -79,16 +106,17 @@ func set_words(text: String, special: Dictionary):
 # ---------------------------------------------------------------- the paper
 
 func _paper():
-	var k := (210 + grow) / 210.0
+	var k := (high + grow) / 210.0
+	var far := wide - 1600.0             # how much further off the right edge is than on a TV
 	var x := RandomNumberGenerator.new()
 	x.seed = 11
 	var pts := PackedVector2Array()
 	var put := func(px: float, py: float): pts.append(Vector2(px, py * k) * S)
-	for i in range(24, 1576, 34):
+	for i in range(24, int(1576 + far), 34):
 		put.call(i, 14 + x.randf() * 10)
 	for i in range(24, 196, 30):
-		put.call(1572 + x.randf() * 8, i)
-	for i in range(1576, 24, -34):
+		put.call(1572 + far + x.randf() * 8, i)
+	for i in range(int(1576 + far), 24, -34):
 		put.call(i, 192 + x.randf() * 10)
 	for i in range(196, 24, -30):
 		put.call(20 + x.randf() * 8, i)
@@ -101,7 +129,7 @@ func _paper():
 	paint.draw_colored_polygon(pts, UI.PAPER)
 	paint.draw_polyline(ring, Color("c49a5e"), 7 * S, true)
 	# stains and folds, well away from the words
-	for e in [[90, 60, 62, 24], [1470, 178, 84, 14]]:
+	for e in [[90, 60, 62, 24], [1470 + far, 178, 84, 14]]:
 		paint.draw_colored_polygon(UI.ellipse(Vector2(e[0], e[1] * k) * S, e[2] * S, e[3] * S), Color("e0c58b"))
 	var ink := UI.PAPER.lerp(Color("8b6a44"), 0.6)
 	# little waves under the parrot's perch
@@ -109,21 +137,24 @@ func _paper():
 		for l in UI.path(d, Vector2(0, 210 * k - 210) * S, S):
 			paint.draw_polyline(l, ink, 3 * S, true)
 	# a compass, and a trail to a little X
-	var c := Vector2(1500, 105 * k) * S
+	if compass <= 0.0:
+		return
+	far = compass - 1500.0
+	var c := Vector2(compass, 105 * k) * S
 	paint.draw_arc(c, 40 * S, 0, TAU, 48, ink, 3 * S, true)
 	UI.dashes(paint, UI.ellipse(c, 30 * S, 30 * S), [4 * S, 5 * S], ink, 1.6 * S, true)
 	for p in [["M0-52L9 0L0 52L-9 0Z", "d3b070"], ["M-52 0L0 9L52 0L0-9Z", "dcc084"]]:
 		for l in UI.path(p[0], c, S):
 			UI.shape(paint, l.slice(0, l.size() - 1), Color(p[1]), ink, 2.5 * S)
 	paint.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -52) * S, c + Vector2(9, 0) * S, c + Vector2(-9, 0) * S]), Color("c4785a"))
-	for l in UI.path("M1412 178Q1436 146 1424 118", Vector2.ZERO, S):
+	for l in UI.path("M1412 178Q1436 146 1424 118", Vector2(far, high - 210) * S, S):
 		UI.dashes(paint, l, [4 * S, 9 * S], ink, 4 * S)
 	for d in [[Vector2(1404, 178), Vector2(1416, 190)], [Vector2(1416, 178), Vector2(1404, 190)]]:
-		paint.draw_line(d[0] * S, d[1] * S, Color("c4785a"), 4 * S, true)
+		paint.draw_line((d[0] + Vector2(far, high - 210)) * S, (d[1] + Vector2(far, high - 210)) * S, Color("c4785a"), 4 * S, true)
 
 
 func _roll():
-	var h := (190 + grow) * S
+	var h := (high - 20 + grow) * S
 	var b := UI.plate(Color("e3c98f"), UI.INK, 3, 14)
 	roll.draw_style_box(b, Rect2(17 * S, 10 * S, 40 * S, h))
 	roll.draw_line(Vector2(28, 26) * S, Vector2(28 * S, h - 4 * S), Color("f3e3b8"), 6 * S)
@@ -140,7 +171,7 @@ func unroll():
 	paper.scale.x = 0.03
 	var tw := UI.tween(self, "roll")
 	tw.tween_property(paper, "scale:x", 1.0, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.parallel().tween_property(roll, "position:x", 1520.0 * S, 0.8).from(-10.0 * S).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(roll, "position:x", (wide - 80.0) * S, 0.8).from(-10.0 * S).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(roll, "modulate:a", 0.0, 0.08)
 	tw.tween_callback(func(): roll.visible = false)
 
@@ -234,7 +265,7 @@ func _word(i: int):
 	var up: float = lift[i]
 	var s: float = plan.size
 	var px := roundi(s * S)
-	var o := Vector2(LEFT, 6)
+	var o := Vector2(left, 6)
 	var card := Rect2((p.at.position + o) * S, p.at.size * S)
 	var mid := card.get_center()
 	page.draw_set_transform(mid - mid * (1.0 + 0.08 * up) - Vector2(0, 10 * S * up), 0, Vector2.ONE * (1.0 + 0.08 * up))
@@ -271,16 +302,29 @@ func word_at(at: Vector2) -> int:
 		return -1
 	for i in words.size():
 		var r: Rect2 = plan.words[i].at
-		if Rect2(r.position + Vector2(LEFT, 696 - grow), r.size).grow(4).has_point(at):
+		if Rect2(r.position + Vector2(left, top + 6 - grow), r.size).grow(4).has_point(at):
 			return i
 	return -1
 
 
+## The word nearest to a finger that missed by a little
+func word_near(at: Vector2, by: float) -> int:
+	var best := -1
+	if visible and not plan.is_empty():
+		for i in words.size():
+			var r := Rect2(plan.words[i].at.position + Vector2(left, top + 6 - grow), plan.words[i].at.size)
+			var d := at.distance_to(at.clamp(r.position, r.end))
+			if d < by:
+				by = d
+				best = i
+	return best
+
+
 func over(at: Vector2) -> bool:
-	return visible and at.y > 700 - grow
+	return visible and at.y > top + 10 - grow
 
 
 ## The top of a word, on the stage
 func top_of(i: int) -> Vector2:
 	var r: Rect2 = plan.words[i].at
-	return Vector2(LEFT + r.get_center().x, 696 - grow + r.position.y)
+	return Vector2(left + r.get_center().x, top + 6 - grow + r.position.y)

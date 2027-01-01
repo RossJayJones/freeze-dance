@@ -7,9 +7,9 @@ const Store := preload("res://scripts/store.gd")
 const World := preload("res://scripts/world.gd")
 const Thing := preload("res://scripts/thing.gd")
 const UI := preload("res://scripts/ui.gd")
-const PERCH := Vector2(30, 716)
 const SIZE := 170.0
 
+var perch := Vector2(30, 716)            # where it sits on the map
 var vp := SubViewport.new()
 var bird: Thing
 var pic := TextureRect.new()

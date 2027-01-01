@@ -49,6 +49,7 @@ class Glide:
 var free: Callable                       # (Vector2i) -> bool: is it open sea?
 var hazard: Callable                     # (Vector2i) -> String: the name of what's there, or ""
 var held: Callable                       # (ms) -> "L", "R", "U", "D" or "": which way is being asked for
+var ahead: Callable                      # (Vector2i) -> the same, once it has reached that square, if anybody knows
 signal bumped(dir: String)
 signal struck(name: String, at: Vector2i)    # sailed into a hazard
 signal stopped
@@ -142,7 +143,7 @@ func start(d: String, t: float, kind := "rest", t0 := -1.0, at := Vector2i(-99, 
 	n.to = to
 	n.dir = d
 	n.kind = kind
-	n.mode = "go" if queued or held.call(t) else "stop"
+	n.mode = "go" if queued or (ahead.call(to) if ahead.is_valid() else held.call(t)) else "stop"
 	n.dur = EASE[kind][n.mode][0]
 	n.curve = EASE[kind][n.mode][1]
 	n.prev = g if t0 >= 0.0 else null

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds build/pirate-treasure-3d.apk, a debug build for the TV. See "On the TV" in README.md for what it needs.
+# Builds build/pirate-treasure-3d.apk, a debug build for the TV, or for a phone. See "On the TV" in README.md for what it needs.
 # It has the family's own recordings in it, if there are any here, so it must never be published. With "no-voice" they're
 # left out, and it's build/pirate-treasure-3d-no-voice.apk.
 set -euo pipefail
@@ -31,7 +31,9 @@ cd "$here/android/build"
 chmod +x gradlew
 cp "$here/android-tv/GodotApp.java" src/main/java/com/godot/game/GodotApp.java
 mkdir -p res/drawable-xhdpi res/drawable-xxxhdpi res/drawable res/drawable-nodpi
-cp "$here/android-tv/fm_splash.xml" res/drawable/
+mkdir -p res/drawable-television       # a phone's screen may be any shape, so there GodotApp.java draws it
+cp "$here/android-tv/fm_splash.xml" res/drawable-television/
+cp "$here/android-tv/fm_splash_phone.xml" res/drawable/fm_splash.xml
 cp "$here/android-tv/"fm_splash_*.png res/drawable-nodpi/
 cp "$here/android-tv/fm_theme.xml" res/values/
 cp "$here/android-tv/banner.png" res/drawable-xhdpi/tv_banner.png
@@ -67,9 +69,15 @@ P
 "$here/tools/bake.sh"
 "$here/tools/voice.sh" $recordings
 "$godot" --headless --path "$here" --import   # so that the export takes in what was just baked
+rm -f "$here/build/$apk"
 "$godot" --headless --path "$here" --export-debug "Android TV" "$here/build/$apk"
 # When /tmp is full, or your share of it, Godot puts in only part of a big file and says that all is well
 for f in "$here"/baked/*.res "$here/levels.md"; do
 	unzip -p "$here/build/$apk" "assets/${f#"$here"/}" | cmp - "$f" || { rm "$here/build/$apk"; echo "The app didn't get all of $f. Is /tmp full?"; exit 1; }
 done
+if [ "$recordings" = none ] && [[ $(unzip -l "$here/build/$apk") == *voice.res* ]]; then
+	rm "$here/build/$apk"
+	echo "There are recordings in it!"
+	exit 1
+fi
 ls -l "$here/build/$apk"

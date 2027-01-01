@@ -38,8 +38,8 @@ after `--`, for example `--path . -- level=medium log`:
 
 | | Remote or keyboard | Controller | Mouse or finger |
 | --- | --- | --- | --- |
-| Sail, choose | Arrows; hold to keep going | Stick or D-pad | Tap the sea for one square, or hold |
-| Help with a word | OK, then left and right, then OK | ✕, ○ or Start | Tap the word |
+| Sail, choose | Arrows; hold to keep going | Stick or D-pad | Tap an island or the sea, and the ship sails there. Or slide, and it follows |
+| Help with a word | OK, then left and right, then OK | ✕, ○ or Start | Tap the word; tap the parrot to hear "Read the clue!" |
 | Ring the bell, when there's no clue to read | OK | ✕, ○ or Start | Tap the ship |
 | Cannon | F on a keyboard | △ | none |
 | Back; on the title it quits | Back, Escape | □ | The arrow |
@@ -187,9 +187,12 @@ is only ever a hazard, never an island. Tips for good clues:
   second. What it hits gets a fright and goes away for 20 to 30 seconds, and never comes back
   right beside the ship. It doesn't fire while a word is being sounded out or the parrot is
   bringing a clue.
-- **Touch and mouse**: a tap picks a thing and presses OK. Tapping the sea sails a square that
-  way, and holding keeps sailing until the ship is under the finger. In My ship the first tap
-  tries a thing on, and the second buys it. The game then says "tap" instead of "press OK".
+- **Touch and mouse**: tap an island, or near it, and the ship finds its own way and stops right
+  beside it. A golden ring shows where it's going. Tapping the sea sends it to that spot. It keeps
+  out of the sharks' lanes if it can, and a new tap changes its mind. Sliding a finger over the sea
+  makes the ship follow it, until it's lifted. In My ship the first tap tries a thing on, and the
+  second buys it. The game says "tap" instead of "press OK", and after 14 quiet seconds
+  "Tap an island to sail!", twice at most in a voyage.
 
 ### The grown-ups' screen
 
@@ -241,6 +244,37 @@ fiddle, whistle, plucked strings, plucked bass and hand drum. They're made in ad
 CC0 recordings of real instruments; see [`music/`](music/README.md). The first versions, all
 synthesiser, are still here, with the same notes. "Tunes" on the grown-ups' screen changes between them.
 
+## Phones and tablets
+
+The same app runs on them, in landscape either way up. `scripts/screen.gd` knows the shape
+of the screen and which part is safe from the camera, rounded corners and edge swipes.
+
+- On a voyage the whole grid of the sea is kept clear. The way back and the treasure tray go beside
+  it, and the map with the clue is taller, with bigger words. `arrange()` in `scripts/hud.gd` does that.
+- The other screens are laid out for 1920 x 1080 and stay in the middle. The sea, the old map and
+  the shop's page go on to the edges.
+- On a phone or a little tablet, under 112 mm high, buttons are bigger: at least 9 mm.
+- A square of the sea is only about 5 mm on a phone. That's why one tap sails the whole way, and a
+  tap within about 5 mm of an island means the island.
+- The newest finger counts. One that's resting, or at the very edge, or that the phone takes away for
+  a gesture of its own, doesn't steer.
+- Put away, the game pauses and goes quiet, and lets go of whatever was pressed.
+- A strong phone starts on the `full` picture, and others on `medium`. Either goes down a level
+  between voyages if it's too slow. The TV never changes by itself.
+
+To see one on a computer, give the dots to an inch, and the dots the camera takes from the
+left, top, right and bottom:
+
+```
+godot --path . --windowed --resolution 2400x1080 -- phone=450 cut=90,0,0,0
+```
+
+Other shapes worth trying: `1280x720 phone=294`, `1280x800 phone=189` and `2048x1536 phone=264`.
+If the log says the window is smaller than that, the computer's screen is too small for it.
+
+For somebody else's phone, leave the recordings out: `android-tv/build.sh no-voice` makes
+`build/pirate-treasure-3d-no-voice.apk`, and stops if there are any in it.
+
 ## On the TV
 
 ```
@@ -273,7 +307,7 @@ fail on it.
 
 ### Picture quality
 
-The TV starts on medium, a computer on full. Words and buttons are always sharp.
+The TV starts on medium, a computer on full, a phone on either. Words and buttons are always sharp.
 
 | | full | medium | low |
 | --- | --- | --- | --- |
@@ -304,7 +338,8 @@ Don't cut them down to fewer letters: both licences reserve the font's name, so 
 would have to be renamed.
 
 - `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
-- `scripts/game.gd`: what happens and when, the controls, and fetching the levels.
+- `scripts/game.gd`: what happens and when, the controls, and fetching the levels. `screen.gd`: the
+  screen's shape.
 - `scripts/levels.gd`: reads and checks levels.md and lays out each sea. `sailing.gd`: how
   the ship moves. `chart_map.gd`: where things go on the chart. `clue_fit.gd`: where the
   words go. These four have no pictures in them, and `test/` checks them against the
@@ -341,6 +376,10 @@ Also `events` (hazards, cannon, clouds), `hands` (controller, mouse, finger, Bac
 (with made-up recordings), `android` (speech, with a stand-in for the Android app), `look` and
 `seas` (pictures), `speed` (frame times), `count` (what the draw calls go on) and `sheet`
 (the drawings side by side).
+
+`touch` is for phones and tablets: the size of everything that's pressed, a whole voyage by finger,
+fingers that slide or rest, the back gesture, and being put away. Give it a screen as in "Phones and
+tablets". `look` takes the same options, and `v=7` is the voyage with the longest clue.
 
 `first` goes through everything there is, and fails if a shader is compiled, or something is
 drawn in a new way, after the start-up: on the TV either stops the picture. If it does, add the
