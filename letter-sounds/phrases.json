@@ -99,7 +99,8 @@
         {"id": "find-it", "game": "monster-truck-godot", "text": "Can you find it?", "note": "Gentle: this comes just after a letter sound."},
         {"id": "big-jump", "game": "monster-truck-godot", "text": "The big jump! Press OK!"},
         {"id": "trophy", "game": "monster-truck-godot", "text": "You won the trophy!", "note": "Really cheer."},
-        {"id": "trophy-again", "game": "monster-truck-godot", "text": "Press OK to play again!"}
+        {"id": "trophy-again", "game": "monster-truck-godot", "text": "Press OK to play again!"},
+        {"id": "drive-tap", "game": "monster-truck-godot", "text": "Tap where you want to drive!", "note": "Only on a phone or tablet."}
       ]
     },
     {

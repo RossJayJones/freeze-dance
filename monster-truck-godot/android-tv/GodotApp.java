@@ -2,10 +2,17 @@ package com.godot.game;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
+import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -18,6 +25,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 
 import androidx.activity.EdgeToEdge;
@@ -25,12 +33,16 @@ import androidx.activity.EdgeToEdge;
 import org.godotengine.godot.Godot;
 import org.godotengine.godot.GodotActivity;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.MissingResourceException;
 import java.util.Set;
 
 /**
  * The Android side of the game. It replaces the GodotApp.java in Godot's Android template (build.sh puts it there),
  * and adds what a TV needs: a splash that moves, speech, the remote's keys, and the picture quality from the launch
- * command. The game calls ready, say, hush and option.
+ * command. The same app runs on phones and tablets. The game calls isTv, ready, say, hush, talking and option.
  */
 public class GodotApp extends GodotActivity {
 	private static final String TAG = "MT3D";
@@ -49,9 +61,25 @@ public class GodotApp extends GodotActivity {
 	@Override
 	public void onCreate(Bundle state) {
 		EdgeToEdge.enable(this);
+		setVolumeControlStream(AudioManager.STREAM_MUSIC);      // the volume keys always change the game's sound
 		startVoice();
 		super.onCreate(state);
+		if (!isTv() && Build.VERSION.SDK_INT >= 28) {
+			WindowManager.LayoutParams p = getWindow().getAttributes();
+			p.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+					: WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+			getWindow().setAttributes(p);
+		}
 		if (state == null) showCover();
+	}
+
+	/** On a phone the picture goes right under the camera: otherwise Godot leaves a black strip there. scripts/screen.gd keeps the
+	 *  buttons clear of it. This is the same as Godot's export setting "edge to edge", but the TV is left as it was. */
+	@Override
+	public List<String> getCommandLine() {
+		List<String> all = new ArrayList<>(super.getCommandLine());
+		if (!isTv() && !all.contains("--edge_to_edge")) all.add("--edge_to_edge");
+		return all;
 	}
 
 	@Override
@@ -81,6 +109,12 @@ public class GodotApp extends GodotActivity {
 		super.onDestroy();
 	}
 
+	/** A TV, rather than a phone or a tablet */
+	public boolean isTv() {
+		return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+				|| getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+	}
+
 	// ---- The splash ----
 	// Getting the graphics ready takes this TV many seconds, and the game's own drawing stops meanwhile. So the Funny
 	// Monkey's picture goes in a view of its own on top, with three hopping dots, drawn by Android rather than the game.
@@ -90,7 +124,8 @@ public class GodotApp extends GodotActivity {
 
 	private void showCover() {
 		FrameLayout f = new FrameLayout(this);
-		f.setBackgroundResource(getResources().getIdentifier("fm_splash", "drawable", getPackageName()));
+		if (isTv()) f.setBackgroundResource(getResources().getIdentifier("fm_splash", "drawable", getPackageName()));
+		else f.addView(new Picture(this));
 		f.addView(new Dots(this));
 		cover = f;
 		addContentView(f, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -110,6 +145,36 @@ public class GodotApp extends GodotActivity {
 		});
 	}
 
+	/** The Funny Monkey on a screen of any shape, as scripts/intro.gd draws it: the badge in the middle of a 16:9 part, over a
+	 *  background that fills the rest. The TV's own picture (fm_splash.xml) is made for its exact size. */
+	private static class Picture extends View {
+		private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+		private final Bitmap back, badge;
+
+		Picture(Context c) {
+			super(c);
+			back = load(c, "fm_splash_bg");
+			badge = load(c, "fm_splash_badge");
+		}
+
+		private static Bitmap load(Context c, String name) {
+			return BitmapFactory.decodeResource(c.getResources(), c.getResources().getIdentifier(name, "drawable", c.getPackageName()));
+		}
+
+		private void draw(Canvas c, Bitmap b, float wide, float high) {
+			float x = getWidth() / 2f, y = getHeight() / 2f;
+			if (b != null) c.drawBitmap(b, null, new RectF(x - wide / 2, y - high / 2, x + wide / 2, y + high / 2), paint);
+		}
+
+		@Override
+		protected void onDraw(Canvas c) {
+			float fill = Math.max(getWidth() / 16f, getHeight() / 9f), fit = Math.min(getWidth() / 16f, getHeight() / 9f);
+			c.drawColor(0xff1f4a50);
+			draw(c, back, 16 * fill, 9 * fill);
+			draw(c, badge, 8 * fit, 8 * fit);
+		}
+	}
+
 	private static class Dots extends View {
 		private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
 		private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -123,11 +188,11 @@ public class GodotApp extends GodotActivity {
 
 		@Override
 		protected void onDraw(Canvas c) {
-			float u = getHeight() / 540f;
+			float u = Math.min(getWidth() / 960f, getHeight() / 540f), top = (getHeight() - 540 * u) / 2;
 			float t = (SystemClock.uptimeMillis() - from) / 1000f;
 			for (int i = 0; i < 3; i++) {
 				float hop = Math.max(0f, (float) Math.sin(t * 5.2 - i * 0.9));
-				float x = getWidth() / 2f + (i - 1) * 25 * u, y = (526 - hop * 11) * u;
+				float x = getWidth() / 2f + (i - 1) * 25 * u, y = top + (526 - hop * 11) * u;
 				c.drawCircle(x + u, y + 1.5f * u, 7.5f * u, ink);
 				c.drawCircle(x, y, 6f * u, fill);
 			}
@@ -189,21 +254,48 @@ public class GodotApp extends GodotActivity {
 		try {
 			Set<Voice> all = tts.getVoices();
 			if (all != null) for (Voice v : all) {
-				if (!"en".equals(v.getLocale().getLanguage()) || v.isNetworkConnectionRequired() || v.getName().endsWith("-language")
-						|| v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
-				int s = v.getQuality() * 10 + ("US".equals(v.getLocale().getCountry()) ? 1 : 0);
+				if (v == null || !english(v.getLocale()) || v.isNetworkConnectionRequired() || v.getName().endsWith("-language")
+						|| (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))) continue;
+				String c = v.getLocale().getCountry();
+				int s = v.getQuality() * 10 + ("US".equals(c) || "USA".equals(c) ? 1 : 0);
 				if (s > score) {
 					score = s;
 					best = v;
 				}
 			}
 			if (best != null) tts.setVoice(best);
+			else useDefault(all);
 		} catch (RuntimeException e) {
 			Log.w(TAG, "keeping the default voice", e);
 		}
 		tts.setPitch(1.05f);
 		tts.setSpeechRate(0.95f);
 		Log.i(TAG, "voice " + (best == null ? "default" : best.getName()) + ", chosen in " + (SystemClock.uptimeMillis() - t) + " ms");
+	}
+
+	/** Some makers' speech engines, Samsung's for one, say "eng" and "USA" where Google's says "en" and "US" */
+	private static boolean english(Locale l) {
+		if (l == null) return false;
+		if ("en".equals(l.getLanguage()) || "eng".equals(l.getLanguage())) return true;
+		try {
+			return "eng".equals(l.getISO3Language());
+		} catch (MissingResourceException e) {
+			return false;
+		}
+	}
+
+	/** No English voice was found by name. Ask for English, and otherwise stay with whatever voice the phone uses. */
+	private void useDefault(Set<Voice> all) {
+		Voice now = tts.getVoice();
+		if (now == null || !english(now.getLocale())) {
+			if (tts.isLanguageAvailable(Locale.US) >= TextToSpeech.LANG_AVAILABLE) tts.setLanguage(Locale.US);
+			else if (tts.isLanguageAvailable(Locale.ENGLISH) >= TextToSpeech.LANG_AVAILABLE) tts.setLanguage(Locale.ENGLISH);
+		}
+		now = tts.getVoice();
+		StringBuilder s = new StringBuilder();
+		int n = 0;
+		if (all != null) for (Voice v : all) if (v != null && n++ < 6) s.append(' ').append(v.getName()).append('=').append(v.getLocale());
+		Log.w(TAG, "no English voice by name among " + (all == null ? "no list" : all.size() + ":" + s) + ". Using " + (now == null ? "the default" : now.getName()));
 	}
 
 	private int said = 0;                        // the number of the latest line, and whether it's still to be heard

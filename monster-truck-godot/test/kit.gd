@@ -88,6 +88,8 @@ func tap(k: int, secs := 0.06):
 	await wait(secs)
 	key(k, false)
 	await wait(0.05)
+	if opt.has("phone"):
+		game.using(false, true)          # the keys these tests press would bring back the words for a remote
 
 
 func pad(b: int):
@@ -105,12 +107,43 @@ func click(at: Vector2, down := true, up := true):
 		if (d and down) or (not d and up):
 			var e := InputEventMouseButton.new()
 			e.button_index = MOUSE_BUTTON_LEFT
-			e.position = at
-			e.global_position = at
+			e.position = dots(at)
+			e.global_position = e.position
 			e.pressed = d
 			Input.parse_input_event(e)
 			await get_tree().process_frame
 			await get_tree().process_frame
+
+
+## Input is given in the window's own dots, so a finger's place is turned into those
+func dots(at: Vector2) -> Vector2:
+	return get_viewport().get_screen_transform() * at
+
+
+## The middle of a button, as it's seen
+func mid(c: Control) -> Vector2:
+	return c.get_global_rect().get_center()
+
+
+func touch(i: int, at: Vector2, down: bool, canceled := false):
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = dots(at)
+	e.pressed = down
+	e.canceled = canceled
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func slide(i: int, from: Vector2, at: Vector2):
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = dots(at)
+	e.relative = dots(at) - dots(from)
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func hold(ks: Array):

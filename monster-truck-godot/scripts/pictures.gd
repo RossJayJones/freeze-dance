@@ -10,7 +10,7 @@ const ICONS := ["trophy", "coin", "garage", "jobs", "ear", "tick", "play", "agai
 	"pattern_plain", "pattern_flames", "pattern_lightning", "pattern_stripes", "pattern_stars",
 	"paint_red", "paint_blue", "paint_green", "paint_orange", "paint_purple", "paint_black", "rims_yellow", "rims_silver", "rims_red", "rims_blue",
 	"pattern_blocks", "pattern_shark", "pattern_dragon", "paint_pink", "paint_gold", "rims_spikes", "rims_glow",
-	"top_none", "top_flag", "top_siren", "top_crown", "trail_none", "trail_bubbles", "trail_stars", "trail_rainbow"]
+	"top_none", "top_flag", "top_siren", "top_crown", "trail_none", "trail_bubbles", "trail_stars", "trail_rainbow", "trick"]
 
 
 static func word(w: String) -> Texture2D:

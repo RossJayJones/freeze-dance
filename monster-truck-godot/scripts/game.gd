@@ -8,6 +8,7 @@ const Models := preload("res://scripts/models.gd")
 const Ground := preload("res://scripts/ground.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Truck := preload("res://scripts/truck.gd")
+const Shape := preload("res://scripts/screen.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Speech := preload("res://scripts/speech.gd")
 const Hud := preload("res://scripts/hud.gd")
@@ -40,6 +41,9 @@ const ORDERS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0
 const FLIP_T := 0.8
 const SPIN_T := 1.0
 const PAY := 5                         # coins for a word, and as many again with the trophy
+const MOUSE := 99                      # it counts as a finger, with this number
+const TAP := 0.5                       # a touch shorter than this, in seconds, and that doesn't slide, is a tap
+const SLID := 5.0                      # how many mm a finger has to move to mean it
 const LOW := ["title", "play", "job", "cut"]  # scenes where the sun is at the side; in the others it comes round to the front
 
 var scene := "boot"                    # boot, title, play, cut, ready, jump, party, trophy, done, garage, and job for the stunt jobs
@@ -89,7 +93,13 @@ var dust_t := 0.0
 var prints := [null, null, null, null]
 var stick := ""                        # which way a controller's stick points, for the buttons
 var pad_on := false                    # a controller was the last thing used
-var tapping := false                   # or a finger
+var tapping := false                   # or a finger, so nothing should mention OK or the arrows
+var screen: Node                       # its shape, and whether it's a TV or in the hand
+var fingers := {}                      # those on the screen: number -> see _take
+var pilot := -1                        # the one that's driving, or -1
+var shown := 0                         # which trick the button does next
+var tile_k := 1.0                      # a phone has bigger letters in the arena
+var told := false                      # how to drive with a finger has been said
 var target := {}                       # where a mouse or a finger wants the truck to go
 var brief := {}                        # arrows pressed for only a moment still count for a fifth of a second
 var sel := 0                           # which of a screen's two buttons is in focus
@@ -137,6 +147,14 @@ func _ready():
 	if OS.has_feature("android"):
 		app = Engine.get_singleton("AndroidRuntime").getActivity()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	quality = Quality.new()
+	quality.game = self
+	quality.app = app
+	screen = Shape.new()
+	screen.app = app
+	screen.opt = quality.opt
+	add_child(screen)
+	tapping = screen.hand
 	save = Save.new()
 	word = save.word()
 	_light()
@@ -144,12 +162,14 @@ func _ready():
 	ground = Ground.new()
 	world.add_child(ground)
 	world.add_child(Models.stadium())
+	if screen.hand:
+		world.add_child(Models.stadium("beyond"))
 	var flat := ShaderMaterial.new()
 	flat.shader = load("res://shaders/flat.gdshader")
 	var sky := Models.made("sky", flat)
 	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(sky)
-	crowd = Models.crowd()
+	crowd = Models.crowd(screen.hand)
 	for c in crowd:
 		world.add_child(c)
 		crowd_mat = c.material_override
@@ -192,6 +212,8 @@ func _ready():
 	add_child(smooth)
 	hud = Hud.new()
 	hud.layer = 2
+	hud.screen = screen
+	hud.tapping = tapping
 	add_child(hud)
 	hud.shelf.save = save
 	hud.landed.connect(func(i): sound.play("coin", -8, 1.0 + i * 0.083))
@@ -200,12 +222,17 @@ func _ready():
 	cam.near = 0.5
 	cam.far = 260.0
 	_furnish()
-	quality = Quality.new()
-	quality.game = self
-	quality.app = app
 	add_child(quality)
 	home()
+	_shape()
+	screen.changed.connect(_shape)
 	scene = "boot"
+
+
+## The screen is another shape, or has been turned the other way up
+func _shape():
+	tile_k = 1.35 if screen.small else 1.0
+	hud.arrange()
 
 
 ## Draw one of everything, behind the intro. The first time a thing is drawn the TV stops to get it ready, which would
@@ -220,6 +247,7 @@ func warm():
 	arrow.visible = true
 	hud.board.visible = true
 	hud.pads.visible = true
+	hud.trick.visible = screen.hand
 	hud.shelf.visible = true
 	hud.shelf.draw(0, 0)
 	# the stunt jobs' things, made the same way as in play, and squashed as a van is
@@ -466,10 +494,11 @@ func lay_out(which := -1, what_order := -1):
 				let.y = c.y
 				let.h = 2.92
 		var p := metres(let.x, let.y)
+		let.h += (tile_k - 1.0) * 1.5
 		let.y3 = let.h
 		t.position = Vector3(p.x, let.h, p.y)
 		t.rotation.x = -0.42
-		t.scale = Vector3.ONE * 1.16
+		t.scale = Vector3.ONE * 1.16 * tile_k
 		props.add_child(t)
 		letters.append(let)
 	got = 0
@@ -488,7 +517,7 @@ func lay_out(which := -1, what_order := -1):
 	prints = [null, null, null, null]
 	sx = 1455.0
 	sy = 970.0
-	target = {}
+	let_go()
 	spin_at = -9.0
 	tri_held = false
 	hud.set_word(word)
@@ -557,7 +586,7 @@ func start_word(which := -1, what_order := -1):
 	hud.back_btn.visible = true
 	hud.board.visible = true
 	hud.board.position.y = -260
-	hud.create_tween().tween_property(hud.board, "position:y", 18.0, 0.7).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	hud.create_tween().tween_property(hud.board, "position:y", hud.top, 0.7).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	show_pads()
 	swoop(1.5)
 	horn(-6)
@@ -572,6 +601,11 @@ func start_word(which := -1, what_order := -1):
 	after(3.2, func():
 		if got == 0 and not speech.busy():
 			speech.say(word + "."))
+	if tapping and not told:
+		after(5.5, func():
+			if tapping and clock - last_in > 5.0 and not speech.busy():
+				told = true
+				speech.say("Tap where you want to drive!"))
 
 
 # ---------------------------------------------------------------- the two buttons on the title and after the trophy
@@ -642,7 +676,7 @@ func job_done(i: int):
 func halt():
 	vx = 0.0
 	vy = 0.0
-	target = {}
+	let_go()
 	brief.clear()
 	tri_up()
 
@@ -666,6 +700,8 @@ func open_garage():
 	hud.cards.visible = false
 	hud.back_btn.visible = true
 	hud.shelf.visible = true
+	hud.shelf.first = 0
+	show_pads()
 	world.visible = false
 	props.visible = false
 	prize.visible = false
@@ -796,6 +832,7 @@ func swoop(secs: float):
 	cam_len = secs
 
 
+var tilt := 0.0
 func _aim(dt: float):
 	var s := shot()
 	if cam_t < 1.0:
@@ -807,6 +844,12 @@ func _aim(dt: float):
 	var j := shake * shake * far * 0.012
 	cam.look_at_from_position(s[0], s[1])
 	cam.fov = s[2]
+	if screen.spread > 1.0:
+		# a squarer screen sees as much from side to side, and more above and below. In the arena that's nearly all above.
+		cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(s[2]) / 2.0) * screen.spread))
+		var up := 1.0 if scene in ["play", "job", "cut"] else 0.0
+		tilt = up if cam_t >= 1.0 else move_toward(tilt, up, dt / cam_len)
+		cam.rotate_object_local(Vector3.RIGHT, deg_to_rad(cam.fov - s[2]) / 2.0 * tilt)
 	cam.h_offset = sin(clock * 71.0) * j
 	cam.v_offset = sin(clock * 93.0) * j
 	# for the low cameras the sun comes round to the front, so the letters' faces are lit
@@ -840,8 +883,16 @@ func steer() -> Array:
 			# eight ways: the smaller part counts once it's a good half of the bigger one
 			d += Vector2(signf(s.x) if absf(s.x) > m * 0.45 else 0.0, signf(s.y) if absf(s.y) > m * 0.45 else 0.0)
 	d = d.sign().normalized()
+	if d == Vector2.ZERO:
+		_lead()
 	if d == Vector2.ZERO and target:
 		var to := Vector2(target.x - sx, (target.y - sy) / KY)
+		if target.get("via") != null:
+			# too near a ramp to jump it: back off first, for a run at it
+			to = Vector2(target.via.x - sx, (target.via.y - sy) / KY)
+			if to.length() < 70:
+				target.via = null
+			return [to.normalized(), false]
 		if to.length() < 34:
 			if not target.down:
 				target = {}
@@ -854,15 +905,17 @@ const ARROWS := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vecto
 
 
 func using(controller: bool, finger := false):
-	tapping = finger
-	if pad_on != controller:
+	if pad_on != controller or tapping != finger:
 		pad_on = controller
+		tapping = finger
 		show_pads()
 
 
 func show_pads():
 	if hud:
 		hud.pads.visible = pad_on and scene == "play"   # the stunt jobs' sentence needs the room
+		hud.trick.visible = tapping and scene in ["play", "job"]
+		hud.using(tapping)
 
 
 ## The game isn't listening while it's getting ready or the intro is on: see start.gd
@@ -908,8 +961,12 @@ func _input(e: InputEvent):
 			JOY_BUTTON_DPAD_DOWN: arrow_key(Vector2.DOWN)
 	elif e is InputEventJoypadMotion:
 		_stick(e)
-	elif e is InputEventMouse:
-		_pointer(e)
+	elif e is InputEventScreenTouch:
+		_touch(e.index, e.position, e.pressed and not e.canceled, e.canceled)
+	elif e is InputEventScreenDrag:
+		_slide(e.index, e.position)
+	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:      # Godot also makes a mouse of the first finger
+		_mouse(e)
 
 
 ## A stick pushed one way works the buttons like an arrow, once a push. The triggers, L2 and R2, do tricks like L1 and R1.
@@ -936,69 +993,265 @@ func _stick(e: InputEventJoypadMotion):
 			arrow_key(d)
 
 
-## A mouse or a finger: buttons work as you'd expect, and the truck drives to wherever is pressed
-func _pointer(e: InputEventMouse):
-	var finger := e.device == InputEvent.DEVICE_ID_EMULATION
-	if not finger and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
+func _mouse(e: InputEventMouse):
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (e is InputEventMouseButton or e.relative.length() > 2.0):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var at := e.position
 	if e is InputEventMouseMotion:
-		if target and target.down:
-			_aim_at(at)
+		_slide(MOUSE, e.position)
+	elif e.button_index == MOUSE_BUTTON_LEFT:
+		_touch(MOUSE, e.position, e.pressed)
+
+
+## Buttons work as you'd expect. In the arena, hold a finger anywhere and the truck comes to it and follows it, until it's
+## let go of. A quick tap sends it there. A tap on the truck, or up in the stands, is the horn.
+## With several fingers down, the one that last did something drives: went down, or slid. So a resting palm does no harm,
+## whether it came before or after the finger, and lifting one never leaves another in charge.
+func _touch(id: int, at: Vector2, down: bool, canceled := false):
+	if not down:
+		_lift(id, canceled)
 		return
-	if e.button_index != MOUSE_BUTTON_LEFT:
-		return
-	if not e.pressed:
-		if target:
-			target.down = false
-		return
-	using(false, finger)
+	using(false, id != MOUSE)
 	last_in = clock
 	var what: String = hud.hit(at)
+	# in the corners the truck can be under a button, and then it's whichever is nearer that was meant
+	if what in ["back", "trick"] and scene in ["play", "job"] and not sand.stuck:
+		var b: Control = hud.back_btn if what == "back" else hud.trick
+		if at.distance_to(_on_truck()) < at.distance_to(b.get_global_rect().get_center()):
+			what = ""
 	if what == "back":
 		back()
-	elif sand.stuck:
-		sand.push(true)
-	elif scene in ["title", "done"]:
-		if what:
-			choose({garage = 1, jobs = 2}.get(what, 0), false)
-			pressed()
-	elif scene == "garage":
-		if what:
-			var rc := what.split(" ")
-			if rc[0] == "more":
-				arrow_key(Vector2(0, int(rc[1])))
-			elif int(rc[1]) == row and int(rc[2]) == col:
-				buy()
+		return
+	# not just after the screen changes, so that an eager second tap doesn't press what has just appeared
+	if id != MOUSE and not scene in ["play", "job"] and since < 0.4:
+		return
+	match scene:
+		"title", "done":
+			if what:
+				choose({garage = 1, jobs = 2}.get(what, 0), false)
+				pressed()
+		"garage":
+			if screen.hand:      # when it's lifted, as the finger may be sliding the shelf
+				fingers[id] = {at = at, from = at, meant = at, slid = false, what = what, shelf = hud.shelf.under(at), hurry = false}
+			elif what:
+				_shop(what)
+		"ready", "party":
+			ok()
+		"play", "job":
+			if sand.stuck:
+				sand.push(true)
+				fingers[id] = {at = at, from = at, meant = at, t = clock, slid = true, on = false, off = Vector2.ZERO, goal = null, loose = false, hurry = true}
+			elif what == "trick":
+				show_trick()
+			elif scene == "job" and hud.sentence.on(at):
+				var w: int = hud.sentence.hit(at)
+				if w >= 0 and stunts.phase == "do":
+					stunts.help(w)
+				else:
+					stunts.ok()
 			else:
-				look_at_item(int(rc[1]), int(rc[2]))
-	elif scene in ["ready", "party"]:
-		ok()
-	elif scene == "job":
-		var w: int = hud.sentence.hit(at)
-		if w >= 0 and stunts.phase == "do":
-			stunts.help(w)
-		else:
-			if stunts.helping():
-				stunts.close()
-			_aim_at(at)
-	elif scene == "play":
-		# a tap on the truck, or up in the stands, is OK
-		if cam.unproject_position(truck.position + Vector3(0, 1.6, 0)).distance_to(at) < 74 or not _aim_at(at):
-			honk()
+				if scene == "job" and stunts.helping():
+					stunts.close()
+				_take(id, at)
 
 
-func _aim_at(at: Vector2) -> bool:
+## A finger on the ground, or on the truck
+func _take(id: int, at: Vector2):
+	var was := pilot
+	var it := _on_truck()
+	var mm: float = screen.mm if screen.hand else 9.0
+	# loose: just under the truck, where a finger can lead it without hiding it
+	var f := {at = at, from = at, meant = at, t = clock, slid = false, on = at.distance_to(it) < 74.0 * (1.2 if screen.hand else 1.0), off = Vector2.ZERO, goal = null, loose = false, hurry = false}
+	fingers[id] = f
+	if was != -1 and not screen.safe.has_point(at):      # a hand holding the device
+		f.slid = true
+		return
+	f.loose = screen.hand and not f.on and absf(at.x - it.x) < 5.0 * mm and at.y > it.y and at.y - it.y < 9.0 * mm
+	f.goal = null if f.on or f.loose else _thing(at)
+	if f.on or f.loose:
+		f.off = Vector2(sx, sy) - _ground(at)   # it's been taken hold of, so it doesn't jump
+	pilot = id
+
+
+func _slide(id: int, at: Vector2):
+	if not fingers.has(id):
+		return
+	var f: Dictionary = fingers[id]
+	f.at = at
+	var mm: float = screen.mm if screen.hand else 9.0
+	if scene == "garage":
+		if f.shelf and absf(at.y - f.meant.y) > maxf(SLID * mm, hud.shelf.pitch * 0.45):
+			hud.shelf.scroll(-1 if at.y > f.meant.y else 1)
+			f.meant = at
+			f.slid = true
+		elif at.distance_to(f.from) > SLID * mm:
+			f.slid = true
+		return
+	if at.distance_to(f.meant) > SLID * mm:
+		f.meant = at
+		f.slid = true
+		f.loose = false
+		last_in = clock
+		if pilot != id and not f.hurry:
+			f.off = Vector2.ZERO
+			pilot = id
+		if f.off == Vector2.ZERO:
+			f.goal = _thing(at)
+
+
+func _lift(id: int, canceled := false):
+	if not fingers.has(id):
+		return
+	var f: Dictionary = fingers[id]
+	fingers.erase(id)
+	if scene == "garage":
+		if not canceled and not f.slid and f.what and hud.hit(f.at) == f.what:
+			_shop(f.what)
+		return
+	if id != pilot:
+		return
+	pilot = -1
+	target = {}
+	if canceled or f.slid or clock - f.t > TAP or sand.stuck:
+		return
+	if f.on or (f.goal == null and _high(f.at)):
+		honk()
+	else:
+		var p: Vector2 = f.goal if f.goal != null else _ground(f.at)
+		target = _to(p)
+		target.down = false
+
+
+## Where the finger that's driving wants the truck to go, as the camera and the truck move under it
+func _lead():
+	if pilot == -1 or not fingers.has(pilot):
+		return
+	var f: Dictionary = fingers[pilot]
+	if f.loose and clock - f.t > 0.6:
+		f.loose = false                  # it's only being held there, so that's where to go
+		f.off = Vector2.ZERO
+	var via = target.get("via") if target and target.down else null
+	var fresh: bool = target.is_empty() or not target.down or f.goal != target.get("goal")
+	target = _to(f.goal if f.goal != null else _ground(f.at) + f.off)
+	target.goal = f.goal
+	if not fresh:
+		target.via = via
+
+
+func _to(p: Vector2) -> Dictionary:
+	var t := {x = clampf(p.x, BOX[0], BOX[1]), y = clampf(p.y, BOX[2], BOX[3]), down = true, via = null}
+	for r in RAMPS:
+		if p == r and flat_to(r) < 190.0:
+			var d := Vector2(sx - r.x, (sy - r.y) / KY)
+			d = d.normalized() if d.length() > 20.0 else Vector2(-cos(yaw), -sin(yaw))
+			t.via = Vector2(r.x + d.x * 330.0, clampf(r.y + d.y * 330.0 * KY, BOX[2] + 40, BOX[3] - 40))
+	return t
+
+
+func flat_to(p: Vector2) -> float:
+	return Vector2(sx - p.x, (sy - p.y) / KY).length()
+
+
+## Nothing is held any more, and the truck isn't on its way anywhere
+func let_go():
+	fingers.clear()
+	pilot = -1
+	target = {}
+
+
+func _on_truck() -> Vector2:
+	return cam.unproject_position(truck.position + Vector3(0, 1.6, 0))
+
+
+## What's under a point on the screen, in truck units: far away if it's above the ground
+func _ground(at: Vector2) -> Vector2:
 	var from := cam.project_ray_origin(at)
 	var way := cam.project_ray_normal(at)
 	if way.y > -0.01:
-		return false
+		return Vector2(from.x / U + MID.x, -9999.0)
 	var p := from - way * from.y / way.y
-	if p.z < -18.6 and target.is_empty():
-		return false
-	target = {x = clampf(p.x / U + MID.x, BOX[0], BOX[1]), y = clampf(p.z / U * KY + MID.y, BOX[2], BOX[3]), down = true}
-	last_in = clock
-	return true
+	return Vector2(p.x / U + MID.x, p.z / U * KY + MID.y)
+
+
+## Up in the stands?
+func _high(at: Vector2) -> bool:
+	return _ground(at).y < -18.6 / U * KY + MID.y
+
+
+## A letter, a stunt job's thing or a ramp near a finger, which needn't be exact: a letter in the air isn't where it looks.
+## They're all treated alike, right or wrong. Returns a place in truck units, or null.
+func _thing(at: Vector2):
+	var best := INF
+	var out = null
+	var least: float = 5.0 * screen.mm if screen.hand else 40.0
+	for l in letters:
+		if l.gone or not is_instance_valid(l.node):
+			continue
+		var p: Vector3 = l.node.global_position
+		var c := cam.unproject_position(p)
+		var far := c.distance_to(at)
+		if far < maxf(least, cam.unproject_position(p + Vector3(1.5 * tile_k, 0, 0)).distance_to(c)) and far < best:
+			best = far
+			out = Vector2(l.x, l.y)
+	for o in stunts.things:
+		if o.gone or not is_instance_valid(o.node):
+			continue
+		var far := cam.unproject_position(o.node.global_position + Vector3(0, 1.3, 0)).distance_to(at)
+		if far < maxf(least, 70.0) and far < best:
+			best = far
+			out = Vector2(o.x, o.y)
+	if out == null:
+		var g := _ground(at)
+		for r in RAMPS:
+			if Vector2(g.x - r.x, (g.y - r.y) / KY).length() < 95.0:
+				out = r
+	return out
+
+
+## The button: each time another trick, and always a flip in the air
+func show_trick():
+	if grounded(ground_h(sx, sy)):
+		var k: int = shown % 3
+		if busy or flip or spin or wheelie or stunts.helping():
+			return
+		shown += 1
+		if k == 0:
+			trick("donut", false)
+		elif k == 1:
+			trick("tri", false)
+			tri_up()
+		else:
+			trick("flip", false)
+	else:
+		trick("flip", false)
+
+
+## Something in the garage has been tapped. In the hand, a tap tries a thing on, or puts on one that's theirs, and only the
+## button buys.
+func _shop(what: String):
+	var rc := what.split(" ")
+	if rc[0] == "more":
+		if screen.hand:
+			if hud.shelf.scroll(int(rc[1])):
+				sound.play("tick", -6)
+		else:
+			arrow_key(Vector2(0, int(rc[1])))
+	elif what == "buy":
+		hud.shelf.nudge()
+		buy()
+	elif rc[0] == "item":
+		var r := int(rc[1])
+		var c := int(rc[2])
+		if screen.hand:
+			look_at_item(r, c)
+			if save.own[Looks.SHOP[r][0]].has(Looks.SHOP[r][1][c][0]):
+				if worn(r) != c:
+					buy()
+			else:
+				hud.shelf.nudge()
+		elif r == row and c == col:
+			buy()
+		else:
+			look_at_item(r, c)
 
 
 func _notification(what):
@@ -1008,11 +1261,16 @@ func _notification(what):
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		# let go of everything, so the truck doesn't drive on by itself
 		tri_up()
-		target = {}
+		let_go()
 		brief.clear()
 		if what != NOTIFICATION_WM_WINDOW_FOCUS_OUT and sound:
 			sound.hush()
 			speech.hush()
+		if what == NOTIFICATION_APPLICATION_PAUSED and screen and screen.hand:
+			get_tree().paused = true     # a phone may keep drawing for a while after it's been put away
+	elif what == NOTIFICATION_APPLICATION_RESUMED and screen and screen.hand:
+		get_tree().paused = false
+		last_in = clock
 
 
 func arrow_key(d: Vector2):
@@ -1474,7 +1732,7 @@ func crush(c: Dictionary):
 		c.letter = null
 		l.mode = "flat"
 		if l.i != got:
-			l.h = 1.95
+			l.h = 1.95 + (tile_k - 1.0) * 1.5
 		touch(l, 0.38)
 
 
@@ -1577,6 +1835,7 @@ func curtain(change: Callable):
 	var id := turn_id
 	tw.tween_callback(func():
 		if id == turn_id:
+			quality.rest()
 			change.call())
 	tw.tween_property(hud.fade, "modulate:a", 0.0, 0.4)
 
@@ -1745,7 +2004,7 @@ func party():
 	save.n += 1
 	save.coins += PAY * (2 if save.n == Save.PER else 1)
 	save.write()
-	hud.create_tween().tween_property(hud.board, "position:y", 18.0, 0.6).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	hud.create_tween().tween_property(hud.board, "position:y", hud.top, 0.6).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	after(0.35, func(): speech.say(word + "!"))
 	after(1.15, func():
 		hud.light(save.n - 1)
@@ -1758,9 +2017,9 @@ func party():
 	_rockets(9)
 
 
-## Where something in the world is on the 1920 x 1080 page
+## Where something in the world is on the page
 func _on_page(at: Vector3) -> Vector2:
-	return cam.unproject_position(at) * Vector2(1920, 1080) / get_viewport().get_visible_rect().size
+	return cam.unproject_position(at)
 
 
 ## After a word: the next one, or the trophy after the third
@@ -1993,11 +2252,11 @@ func _process(dt: float):
 				l.node.position += sight.normalized() * far * l.back
 			if behind != l.thin:
 				l.thin = behind
-				l.node.create_tween().tween_property(l.node, "scale", Vector3.ONE * (0.55 if behind else 1.16), 0.15)
+				l.node.create_tween().tween_property(l.node, "scale", Vector3.ONE * (0.55 if behind else 1.16) * tile_k, 0.15)
 		var nx = need()
 		if arrow.visible and nx:
 			var p := metres(nx.x, nx.y)
-			arrow.position = Vector3(p.x, nx.h + 1.9 + absf(sin(clock * 5.0)) * 0.7, p.y)
+			arrow.position = Vector3(p.x, nx.h + 1.9 + (tile_k - 1.0) * 1.3 + absf(sin(clock * 5.0)) * 0.7, p.y)
 			arrow.rotation.x = -0.4
 	cheer = move_toward(cheer, 1.0 if clock < cheer_until else 0.08, dt * (3.0 if clock < cheer_until else 0.9))
 	crowd_mat.set_shader_parameter("cheer", cheer)

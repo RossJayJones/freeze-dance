@@ -90,16 +90,13 @@ func _ready():
 	check(ear.heard.slice(n) == ["dog."], "a click on the truck is the horn: %s" % [ear.heard.slice(n)])
 	game.finale()
 	await wait(0.9)
-	var e := InputEventMouseButton.new()   # as Godot passes on a finger
-	e.device = InputEvent.DEVICE_ID_EMULATION
-	e.button_index = MOUSE_BUTTON_LEFT
-	e.position = Vector2(900, 700)
-	e.pressed = true
-	game._pointer(e)
+	await touch(0, Vector2(900, 700), true)
+	await touch(0, Vector2(900, 700), false)
 	check(game.scene == "jump", "a tap jumps")
 	await until(func(): return game.scene == "party")
 	await wait(1.5)
-	game._pointer(e)
+	await touch(0, Vector2(900, 700), true)
+	await touch(0, Vector2(900, 700), false)
 	check(await until(func(): return game.scene == "play"), "and another goes on")
 	game.finale()
 	await wait(0.8)

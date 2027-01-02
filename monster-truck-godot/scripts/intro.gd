@@ -6,11 +6,13 @@ extends CanvasLayer
 const Pictures := preload("res://scripts/pictures.gd")
 const LONG := 2500.0
 
+signal fading                           # what's behind it is about to be seen
 signal done
 var showing := true
 var going := false
 var t := 0.0
 var leaving := -1.0
+var faded := false
 var root := Control.new()
 var stage := Control.new()              # 1920 x 1080
 var badge := Control.new()
@@ -27,6 +29,7 @@ func _ready():
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	stage.size = Vector2(1920, 1080)
+	get_viewport().size_changed.connect(_fit)
 	var plan := Pictures.intro_layers()
 	var win := Rect2(plan.window[0] * 1920, plan.window[1] * 1080, plan.window[2] * 1920, plan.window[3] * 1080)
 	var window := Control.new()          # cuts off what goes below it; a copy of the badge with a hole hides the corners
@@ -53,7 +56,7 @@ func _ready():
 		if l.name == "fmBg":
 			root.add_child(n)
 			root.add_child(stage)
-			n.size = Vector2(1920, 1080)
+			n.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		elif l.name.begins_with("fmStar"):
 			stage.add_child(n)
 			stars.append(n)
@@ -77,6 +80,16 @@ func _ready():
 	letters = after
 	for n in ["fmWink", "fmSpark", "fmPuff"]:
 		part[n].modulate.a = 0.0
+	_fit()
+
+
+## The badge is in the middle, and what's behind it fills a screen of any shape. android-tv/GodotApp.java does the same.
+func _fit():
+	var all := get_viewport().get_visible_rect().size
+	root.size = all
+	part.fmBg.position = Vector2.ZERO
+	part.fmBg.size = all
+	stage.position = (all - stage.size) / 2
 
 
 ## The value at time t from keys [ms, value, ease]: "in", "out" or in and out
@@ -101,6 +114,7 @@ func begin():
 func skip():
 	if showing and leaving < 0.0:
 		leaving = 0.0
+		_fade()
 		if not going:
 			going = true
 
@@ -147,6 +161,8 @@ func _process(dt: float):
 		stars[i].rotation_degrees = at([[0, 0.0], [400, 45.0], [800, 0.0]], v)
 	badge.scale = at([[1880, one, "out"], [1960, Vector2(1.06, 0.94)], [2060, Vector2(0.97, 1.04)], [2150, one]], t)
 	root.modulate.a = at([[2150, 1.0], [2500, 0.0]], t)
+	if t >= 2150.0:
+		_fade()
 	if t >= LONG:
 		_finish()
 
@@ -156,6 +172,12 @@ func _shift(n: String, by: Vector2):
 	if not c.has_meta("home"):
 		c.set_meta("home", c.position)
 	c.position = c.get_meta("home") + by
+
+
+func _fade():
+	if not faded:
+		faded = true
+		fading.emit()
 
 
 func _finish():

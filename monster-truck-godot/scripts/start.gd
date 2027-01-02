@@ -29,6 +29,10 @@ func _ready():
 		game.app.ready()
 		await get_tree().create_timer(0.25).timeout
 	if intro.showing:
+		# no need to draw the game while the intro hides it, on a phone. The TV is left as it was.
+		if game.screen.hand:
+			game.visible = false
+			intro.fading.connect(func(): game.visible = true)
 		intro.begin()
 		await intro.done
 	game.start()
@@ -46,7 +50,7 @@ func _input(e: InputEvent):
 		intro.skip()
 	elif e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_START]:
 		intro.skip()
-	elif e is InputEventMouseButton:
+	elif e is InputEventMouseButton or e is InputEventScreenTouch:
 		intro.skip()
 
 

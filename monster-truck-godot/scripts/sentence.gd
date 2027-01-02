@@ -16,6 +16,7 @@ var card := Panel.new()
 var pick := Panel.new()                 # behind the word that's picked
 var words := []                         # each: {rect, letters: [Label]}
 var badge := Panel.new()                # OK, and an ear: how to get help
+var ok: Label
 var ear: TextureRect
 var tick: TextureRect
 var ways := []                          # an arrow at each end, while help is open
@@ -24,14 +25,13 @@ var strip := Panel.new()
 
 
 func _ready():
-	size = Vector2(1920, 1080)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(board)
 	board.add_child(strip)
 	board.add_child(card)
 	card.add_child(pick)
 	board.add_child(badge)
-	hud.text(badge, "OK", hud.loud, 46, Rect2(0, 6, 116, 52), INK)
+	ok = hud.text(badge, "OK", hud.loud, 46, Rect2(0, 6, 116, 52), INK)
 	ear = hud.image(badge, Pictures.icon("ear"), Rect2(24, 54, 68, 68))
 	tick = hud.image(board, Pictures.icon("tick"), Rect2(0, 0, 104, 104))
 	for s in 2:
@@ -63,7 +63,6 @@ func write(line: String, done: int, of: int):
 	card.position = Vector2(20, 18)
 	card.size = Vector2(long + 72, 140)
 	board.size = Vector2(card.size.x + 176, 176)
-	board.position = Vector2(960 - board.size.x / 2, 18)
 	board.add_theme_stylebox_override("panel", hud.plate(DARK, MUST, 9, 34))
 	badge.position = Vector2(card.size.x + 38, 20)
 	badge.size = Vector2(116, 136)
@@ -93,6 +92,29 @@ func write(line: String, done: int, of: int):
 		lamps.append(hud.image(strip, Pictures.icon("lamp" if i < done else "lamp_off"), Rect2(14 + i * 44, 5, 40, 40)))
 	won(false)
 	choose(-1)
+	arrange()
+
+
+## In the middle, as big as fits beside the coins. A phone has it larger, to be read at arm's length.
+func arrange():
+	size = hud.screen.size
+	var k := 1.0
+	var x := (size.x - board.size.x) / 2
+	if hud.screen.hand:
+		var from: float = hud.corner() + 24.0
+		var to: float = size.x - maxf(hud.screen.cut[2], 24.0) - 14.0
+		k = minf(1.12 if hud.screen.small else 1.0, (to - from) / board.size.x)
+		x = clampf((size.x - board.size.x * k) / 2, from, to - board.size.x * k)
+	board.scale = Vector2.ONE * k
+	board.position = Vector2(x, hud.top)
+	using()
+
+
+## With a finger there's no OK to press, only the ear to tap
+func using():
+	ok.visible = not hud.tapping
+	ear.position = Vector2(14, 24) if hud.tapping else Vector2(24, 54)
+	ear.size = Vector2(88, 88) if hud.tapping else Vector2(68, 68)
 
 
 ## It's done: the board turns gold, with a tick
@@ -145,9 +167,23 @@ func sound(w: int, i: int):
 			tw.tween_property(ls[k], "scale", Vector2.ONE, 0.4)
 
 
-## Which word is under a mouse or a finger, or -1
+## Is a mouse or a finger on the board?
+func on(at: Vector2) -> bool:
+	return is_visible_in_tree() and Rect2(Vector2.ZERO, board.size + Vector2(0, 40)).has_point(_in(at))
+
+
+func _in(at: Vector2) -> Vector2:
+	return board.get_global_transform().affine_inverse() * at
+
+
+## Which word that is, or -1 if it's the ear. Anywhere above or below a word will do, and a gap is the nearer word's.
 func hit(at: Vector2) -> int:
+	var p := _in(at) - card.position
+	if p.x > card.size.x + 8:
+		return -1
+	var best := 0
 	for i in words.size():
-		if Rect2(board.position + card.position + words[i].rect.position, words[i].rect.size).has_point(at):
-			return i
-	return -1
+		var far := func(k: int) -> float: return maxf(0.0, maxf(words[k].rect.position.x - p.x, p.x - words[k].rect.end.x))
+		if far.call(i) < far.call(best):
+			best = i
+	return best

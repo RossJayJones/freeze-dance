@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Everything flat: the scoreboard, coins, buttons, the words that pop up, and the trophy's cards.
-## Laid out on a 1920 x 1080 stage. The garage's shelf of things to choose is in shelf.gd.
+## Laid out on a 1920 x 1080 stage. On a screen of another shape the menus stay in the middle and the rest goes to the edges
+## (screen.gd), and a phone has bigger buttons. The garage's shelf of things to choose is in shelf.gd.
 
 const Kit := preload("res://scripts/kit.gd")
 const Pictures := preload("res://scripts/pictures.gd")
@@ -11,10 +12,14 @@ const INK := Color("2b1d16")
 const CREAM := Color("fbf0d6")
 const MUST := Color("f0b32e")
 const DARK := Color("35231f")
-const COINS := Vector2(148, 26)          # the coin counter's corner
 
 var loud: Font       # Lilita One
 var abc: Font        # Andika
+var screen: Node
+var tapping := false                     # a finger is in use
+var end := Control.new()                 # the last screen's buttons
+var trick := Panel.new()                 # does a trick, for a finger
+var top := 18.0                          # the boards' top edge
 var root := Control.new()
 var board := Panel.new()
 var picture: TextureRect
@@ -111,7 +116,6 @@ func _button(into: Control, id: String, words: String, icon: String, at: Rect2, 
 
 
 func _ready():
-	root.size = Vector2(1920, 1080)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	# scoreboard
@@ -143,20 +147,26 @@ func _ready():
 		var l := text(s, "", abc, 104, Rect2(0, -28, 130, 140), INK)
 		slots.append([s, l])
 	# title
-	title.size = root.size
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(title)
 	var name_ := text(title, "Monster truck", loud, 210, Rect2(0, 60, 1920, 260), CREAM, 44)
 	name_.pivot_offset = Vector2(960, 130)
 	name_.rotation_degrees = -2.0
-	menus.title = [_button(title, "play", "Play", "play", Rect2(170, 880, 400, 150), 92), _button(title, "garage", "Garage", "garage", Rect2(620, 880, 470, 150), 84),
-		_button(title, "jobs", "Stunt jobs", "jobs", Rect2(1140, 880, 610, 150), 84)]
-	var end := Control.new()
-	end.size = root.size
+	if screen.hand:      # taller, and further apart
+		menus.title = [_button(title, "play", "Play", "play", Rect2(150, 872, 400, 176), 92), _button(title, "garage", "Garage", "garage", Rect2(620, 872, 470, 176), 84),
+			_button(title, "jobs", "Stunt jobs", "jobs", Rect2(1160, 872, 610, 176), 84)]
+	else:
+		menus.title = [_button(title, "play", "Play", "play", Rect2(170, 880, 400, 150), 92), _button(title, "garage", "Garage", "garage", Rect2(620, 880, 470, 150), 84),
+			_button(title, "jobs", "Stunt jobs", "jobs", Rect2(1140, 880, 610, 150), 84)]
+	end.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(end)
-	menus.done = [_button(end, "again", "Play again", "again", Rect2(330, 912, 660, 132), 84), _button(end, "garage", "Garage", "garage", Rect2(1090, 912, 500, 132), 80)]
+	if screen.hand:
+		menus.done = [_button(end, "again", "Play again", "again", Rect2(330, 880, 660, 176), 84), _button(end, "garage", "Garage", "garage", Rect2(1090, 880, 500, 176), 80)]
+	else:
+		menus.done = [_button(end, "again", "Play again", "again", Rect2(330, 912, 660, 132), 84), _button(end, "garage", "Garage", "garage", Rect2(1090, 912, 500, 132), 80)]
 	root.add_child(cards)
 	# which button does which trick, for a controller
-	pads.position = Vector2(1474, 24)
 	root.add_child(pads)
 	for i in 3:
 		image(pads, Pictures.icon(["badge_spin", "badge_wheelie", "badge_flip"][i]), Rect2(i * 145, 0, 140, 106))
@@ -169,7 +179,6 @@ func _ready():
 	sentence.visible = false
 	root.add_child(sentence)
 	# coins
-	coins.position = COINS
 	coins.size = Vector2(170, 76)
 	coins.pivot_offset = coins.size / 2
 	coins.add_theme_stylebox_override("panel", plate(DARK, MUST, 6, 38, 6))
@@ -177,7 +186,6 @@ func _ready():
 	image(coins, Pictures.icon("coin"), Rect2(6, 6, 64, 64))
 	coin_text = text(coins, "0", loud, 54, Rect2(68, -3, 90, 78))
 	# a way back for a mouse or a finger
-	back_btn.position = Vector2(24, 22)
 	back_btn.size = Vector2(100, 100)
 	back_btn.add_theme_stylebox_override("panel", plate(Color(INK, 0.8), Color(INK, 0.8), 0, 50, 0))
 	root.add_child(back_btn)
@@ -190,21 +198,76 @@ func _ready():
 	chev.end_cap_mode = Line2D.LINE_CAP_ROUND
 	back_btn.add_child(chev)
 	spots.append(["back", back_btn])
+	# and a trick, for a finger
+	trick.size = Vector2(100, 100)
+	trick.add_theme_stylebox_override("panel", plate(CREAM, INK, 5, 50, 4))
+	image(trick, Pictures.icon("trick"), Rect2(12, 12, 76, 76))
+	trick.visible = false
+	root.add_child(trick)
+	spots.append(["trick", trick])
+	back_btn.visibility_changed.connect(_purse)
 	# words that pop up
 	_dress(caption, loud, 150, CREAM, 34)
-	caption.position = Vector2(0, 850)
-	caption.size = Vector2(1920, 200)
-	caption.pivot_offset = Vector2(960, 100)
 	caption.modulate.a = 0.0
 	root.add_child(caption)
 	fade.color = Color("1c1210")
-	fade.size = root.size
 	fade.modulate.a = 0.0
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(fade)
 	menu("")
 	pads.visible = false
 	wipe()
+	arrange()
+
+
+## Put everything where it belongs on this shape of screen
+func arrange():
+	root.size = screen.size
+	for c in [title, end, cards]:
+		screen.centre(c)
+	# the last screen's cards make room for taller buttons
+	if screen.hand:
+		cards.position.y -= 28.0 * cards.scale.y
+	top = maxf(18.0, screen.cut[1])      # nobody presses the boards, so they may be nearer the edge than a button
+	var k := 1.0 if not screen.hand else 1.66 if screen.small else 1.2
+	for b in [back_btn, trick]:
+		b.scale = Vector2.ONE * k
+	back_btn.position = Vector2(screen.edge(0, 24), screen.edge(1, 22))
+	trick.position = Vector2(screen.size.x - screen.edge(2, 24), screen.size.y - screen.edge(3, 24)) - trick.size * k
+	coins.scale = Vector2.ONE * coin_k()
+	_purse()
+	pads.position = Vector2(screen.size.x - 446, 24)
+	board.position = Vector2((screen.size.x - board.size.x) / 2, top if board.position.y > -100 else board.position.y)
+	caption.size = Vector2(screen.size.x, 200)
+	caption.position = Vector2(0, screen.size.y - 230)
+	caption.pivot_offset = caption.size / 2
+	fade.position = Vector2(-20, -20)
+	fade.size = screen.size + Vector2(40, 40)
+	shelf.arrange()
+	sentence.arrange()
+
+
+## The coins are beside the way back, or in its place on the title
+func _purse():
+	if screen.hand:
+		var k := back_btn.scale.x
+		coins.position = back_btn.position + Vector2(100.0 * k + 24.0 if back_btn.visible else (coins.scale.x - 1.0) * coins.pivot_offset.x, (100.0 * k - 76.0) / 2.0)
+	else:
+		coins.position = Vector2(148, 26)
+
+
+func coin_k() -> float:
+	return 1.25 if screen.small else 1.0
+
+
+## Where the coins end, for the boards to keep clear of
+func corner() -> float:
+	return coins.position.x + coins.size.x * (1.0 + coins.scale.x) / 2.0 + 16.0
+
+
+func using(finger: bool):
+	tapping = finger
+	sentence.using()
 
 
 # ---------------------------------------------------------------- buttons
@@ -253,8 +316,8 @@ func count(n: int):
 
 func pulse(by := 1.2):
 	var tw := coins.create_tween()
-	tw.tween_property(coins, "scale", Vector2.ONE * by, 0.08)
-	tw.tween_property(coins, "scale", Vector2.ONE, 0.25)
+	tw.tween_property(coins, "scale", Vector2.ONE * by * coin_k(), 0.08)
+	tw.tween_property(coins, "scale", Vector2.ONE * coin_k(), 0.25)
 
 
 ## Five coins fly to the counter, which counts up as each lands. They're already saved by then.
@@ -268,7 +331,7 @@ func fly_coins(from: Vector2, n: int):
 		tw.tween_interval(i * 0.13)
 		tw.tween_property(c, "position", c.position + Vector2(cos(a) * 100, sin(a) * 70), 0.32).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		tw.parallel().tween_property(c, "scale", Vector2.ONE * 1.4, 0.32)
-		tw.tween_property(c, "position", COINS + Vector2(0, 0), 0.58).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(c, "position", coins.position, 0.58).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.parallel().tween_property(c, "scale", Vector2.ONE * 0.85, 0.58)
 		tw.tween_callback(func():
 			c.queue_free()
@@ -368,7 +431,7 @@ func warm(on: bool):
 	for j in Jobs.JOBS:
 		text(root, j[0], abc, Sentence.fit(abc, j[0]), Rect2(0, 300, 1920, 200), INK).set_meta("warm", 1)
 	for l in [["Let's spell! Jump! Press OK to jump! Tap to You spelled %s" % "abcdefghijklmnopqrstuvwxyz", 150, loud, 34], ["Press OK to jump! Tap", 120, loud, 34], ["You spelled %s!" % "abcdefghijklmnopqrstuvwxyz", 130, loud, 34],
-			["abcdefghijklmnopqrstuvwxyz", 104, abc, 0], ["abcdefghijklmnopqrstuvwxyz", 112, abc, 0], ["0123456789", 54, loud, 0]]:
+			["Buy 0123456789", 76, loud, 0], ["abcdefghijklmnopqrstuvwxyz", 104, abc, 0], ["abcdefghijklmnopqrstuvwxyz", 112, abc, 0], ["0123456789", 54, loud, 0]]:
 		text(root, l[0], l[2], l[1], Rect2(0, 100, 1920, 200), CREAM, l[3]).set_meta("warm", 1)
 
 
@@ -388,7 +451,7 @@ func set_word(w: String):
 	for i in slots.size():
 		slots[i][0].visible = i < w.length()
 	board.size.x = 234 + w.length() * 142
-	board.position.x = 960 - board.size.x / 2
+	board.position.x = (screen.size.x - board.size.x) / 2
 	prog.position.x = (board.size.x - prog.size.x) / 2
 	wipe()
 

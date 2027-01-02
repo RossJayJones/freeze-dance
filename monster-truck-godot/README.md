@@ -26,10 +26,11 @@ isn't on the PATH.
 
 | | Remote or keyboard | Controller | Mouse or finger |
 | --- | --- | --- | --- |
-| Drive, choose | Arrows | Stick or D-pad | Press or hold where to go |
-| OK: play, buy, the big jump; while driving, the horn and the word again | OK, Enter | ✕, Start | Tap; while driving, tap the truck or the scoreboard |
+| Drive, choose | Arrows | Stick or D-pad | Hold a finger where to go, or tap there |
+| OK: play, buy, the big jump; while driving, the horn and the word again | OK, Enter | ✕, Start | Tap; while driving, tap the truck or the stands |
 | In a stunt job: hear a word's sounds | OK, then left and right | ✕, then left and right | Tap the word |
 | Back; on the title it quits | Back, Escape | □ | The arrow |
+| Donut, wheelie or backflip, taking turns | | | The round button at the bottom right, with a finger |
 | Donut | C or D | ○, L1, L2 | |
 | Wheelie: tap for a second, hold for up to three | T | △ | |
 | Backflip off a ramp | T | △ | |
@@ -41,7 +42,7 @@ isn't on the PATH.
   about halfway through the jump. Holding it over a ramp doesn't flip.
 - Outside driving, ○ and △ are OK too. Small pictures at the top right show the
   buttons while a controller is used.
-- The tricks are extras. The remote and touch don't have them, and no letter
+- The tricks are extras. The remote doesn't have them, and no letter
   needs them.
 
 ## How a round goes
@@ -146,8 +147,8 @@ away. The garage is the second button on the title and the trophy screen.
 
 - There are five rows: bodywork, paint, wheels, the roof, and the trail behind the truck.
   Three show at a time, and an arrow at the side says there are more above or below. Up and
-  down change the row, left and right the item, and OK buys it or puts it on. With touch,
-  tap once to try and again to buy.
+  down change the row, left and right the item, and OK buys it or puts it on. With a
+  mouse, click once to try and again to buy. In the hand it's different: see "Phones and tablets".
 - The truck on the turntable wears whatever is in focus, so you can try before
   buying. Owned things have a tick and are free to swap.
 - If there aren't enough coins, it says "Spell more words to get this one!" and
@@ -230,6 +231,50 @@ repo is public: git ignores `baked/` and `build/`. For an app without them, use
   Godot's own version fetches the whole voice list again before every line, on the
   thread that draws, and that list takes about a second on our TV.
 
+## Phones and tablets
+
+The same app runs on them, in landscape either way up. `scripts/screen.gd` knows the shape
+of the screen and which part is safe from the camera, rounded corners and edge swipes. None
+of this changes anything on a TV.
+
+- **Driving:** the truck comes to a finger and follows it until it's let go. A quick tap sends
+  it there. Near a letter, a stunt job's thing or a ramp, the finger needn't be exact, and right
+  and wrong ones are alike. If the truck is too close to a ramp to jump, it backs off first for a run at it.
+- A finger that lands on the truck, or just under it, takes hold of it there, so it can be led
+  without hiding it. A tap on the truck is the horn.
+- With several fingers down, the last one that went down or slid is the one that drives. A
+  resting palm does nothing, and lifting the driving finger always stops the truck.
+- In the quicksand, any tap hurries the crane. A finger that led the truck in doesn't lead
+  it back in afterwards, unless it moves.
+- **Tricks:** the round button at the bottom right does a donut, then a wheelie, then a
+  backflip, and always a backflip in the air.
+- **Garage:** a tap only tries a thing on, or puts on one that's owned. Buying has its own
+  button beside the picture. Slide the shelf up and down, or tap the arrows, to see more; a
+  finger that has slid never picks anything.
+- **Layout:** the arena fills the screen. A wider one shows more of the stands, and a squarer
+  one more above them. The extra crowd, field and trees are only made in the hand. On a phone
+  or a little tablet, under 112 mm high, the buttons are at least 9 mm, the letters and
+  sentences are bigger, and the garage shows two rows.
+- Once a finger is used, it speaks of tapping. If nobody drives at first it says "Tap where
+  you want to drive!", once.
+- Put away, the game pauses and goes quiet, and lets go of whatever was pressed. It goes on from
+  there. If Android closes it meanwhile, it starts again from the same word.
+- A strong phone starts on the `full` picture, and others on `medium`. Either goes down a
+  level between words if it's too slow. The TV never changes by itself.
+
+To see one on a computer, give the dots to an inch, and the dots the camera takes from the
+left, top, right and bottom:
+
+```
+godot --path . --windowed --resolution 2400x1080 -- phone=450 cut=90,0,0,0
+```
+
+Other shapes worth trying: `1280x720 phone=294`, `1280x800 phone=189` and `2048x1536 phone=264`.
+
+**Without the recordings**, `android-tv/build.sh no-voice` makes `build/monster-truck-3d-no-voice.apk`.
+Use it for any phone but the family's own. The phone's own voice says everything, and each letter
+is a little word from `SOUNDS` in `scripts/speech.gd`, such as "suh" for s.
+
 ## On the TV
 
 ```
@@ -311,7 +356,7 @@ fonts and Funny Monkey come from this repo.
   `baked/`, which git ignores. If the code has changed since, it makes them afresh.
 - `scripts/hud.gd`, `shelf.gd`, `pictures.gd`: the scoreboard, menus, garage shelf.
 - `scripts/ground.gd`: the dirt, and the tyre tracks printed into it.
-- `scripts/fx.gd`, `sound.gd`, `speech.gd`, `save.gd`, `quality.gd`.
+- `scripts/fx.gd`, `sound.gd`, `speech.gd`, `save.gd`, `quality.gd`, `screen.gd`.
 - `tools/art.mjs`: copies the intro's pictures from `shared/funny-monkey/` into
   `art/intro/`. Run it with `node` after changing them there, then `tools/bake.sh`.
 - `bake/dirt.tscn`: draws the dirt picture. Run it by hand after changing its shader.
@@ -329,9 +374,10 @@ Also `busy` (frame times with everything happening at once), `cost` (what the qu
 the wall take to work out), `arena` (the quicksand, the crane and the wall, and whether any is in the way; `part=` runs one part), `crane` (pictures of the rescue), `stunts` (every stunt job, with the wrong things and the help), `things` (pictures of
 the stunt jobs' things), `words` (pictures of each added word, and how words are dealt
 out), `voice` (what is said for every word, and when), `spoken` (a show and the garage,
-listed line by line), `garage`, `shop` (pictures of everything the garage sells, worn in the arena), `intro`, `look` (pictures of screens), `start` (start-up times),
+listed line by line), `garage`, `touch` (a phone or tablet, with fingers only), `shapes` (a picture of every screen; both take the options in "Phones and tablets"), `shop` (pictures of everything the garage sells, worn in the arena), `intro`, `look` (pictures of screens), `start` (start-up times),
 `first` (does anything freeze on a first run) and
 `levels` (frame times).
 
 `test/pack.sh first level=medium` runs a test on what's really in the APK, away from this
-folder, so that nothing missing can be found here by accident.
+folder, so that nothing missing can be found here by accident. Put `APK=monster-truck-3d-no-voice.apk`
+in front for the other one.

@@ -177,6 +177,7 @@ func catch(fall := 0.0):
 	g.tri_held = false
 	g.brief.clear()
 	g.target = {}
+	g.pilot = -1          # a finger that's still down leads it again once it slides, and not straight back in
 	g.prints = [null, null, null, null]
 	g.truck.kick(-minf(4.0, 1.2 + fall * 0.004))
 	var big := clampf(fall / 600.0, 0.0, 1.0)
@@ -246,7 +247,7 @@ func down() -> Vector3:
 ## Instead of driving, while it's stuck: everything here follows from the clock
 func hold(dt: float):
 	var g := game
-	var hurry: bool = t > 0.6 and (g.clock < fast_until or _ok_down())
+	var hurry: bool = t > 0.6 and (g.clock < fast_until or _ok_down() or g.fingers.values().any(func(f): return f.hurry))
 	t += dt * (FAST if hurry else 1.0)
 	g.last_in = g.clock
 	var d: Vector2 = g.steer()[0]
@@ -338,6 +339,8 @@ func _free():
 	lift = 0.0
 	ok_quiet = g.clock + 1.2
 	out_at = g.clock
+	for f in g.fingers.values():
+		f.hurry = false
 	g.air = false
 	g.sz = 0.0
 	g.vx = 0.0

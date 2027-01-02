@@ -4,8 +4,9 @@ extends Node
 ##
 ## A new line or letter stops the one before, except that a letter's recording, which is short, is always heard out.
 
-const SOUNDS := {a = "ah", b = "buh", c = "kuh", d = "duh", e = "eh", f = "fff", g = "guh", h = "huh", i = "ih", j = "juh", k = "kuh", l = "lll", m = "mmm",
-	n = "nnn", o = "aw", p = "puh", q = "kwuh", r = "rrr", s = "sss", t = "tuh", u = "uh", v = "vvv", w = "wuh", x = "ks", y = "yuh", z = "zzz"}
+## For the machine's voice. They're all written as little words: with no vowel, a voice may spell out the letters instead.
+const SOUNDS := {a = "ah", b = "buh", c = "kuh", d = "duh", e = "eh", f = "fuh", g = "guh", h = "huh", i = "ih", j = "juh", k = "kuh", l = "luh", m = "muh",
+	n = "nuh", o = "aw", p = "puh", q = "kwuh", r = "ruh", s = "suh", t = "tuh", u = "uh", v = "vuh", w = "wuh", x = "icks", y = "yuh", z = "zuh"}
 ## Made by tools/voice.sh. Its "letters" are recordings by letter, and its "lines" by what they say, as key() gives it.
 const RECORDED := "res://baked/voice.res"
 

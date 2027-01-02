@@ -49,7 +49,7 @@ const RAMP := [2.08, 2.12, 1.0, 1.0, 1.32]   # the arena's: half the base, half 
 ## Every shape there is, for bake/bake.gd: a name, and how to make it
 static func all(words: Array) -> Dictionary:
 	var d := {wheel = _wheel, shock = _shock, axle = _axle, pennant = _pennant, ramp = _ramp.bindv(RAMP), big_ramp = _big_ramp.bind(BIG.x, BIG.y, BIG.z),
-		stadium = _stadium, sky = _sky, arrow = _arrow, room = _room, turntable = _turntable, cup = _cup, plinth = _plinth}
+		stadium = _stadium, beyond = _beyond, sky = _sky, arrow = _arrow, room = _room, turntable = _turntable, cup = _cup, plinth = _plinth}
 	d.wheel_spikes = _wheel.bind("spikes")
 	d.wheel_glow = _wheel.bind("glow")
 	for id in Extras.all():
@@ -87,10 +87,10 @@ static func wreck(kind: int) -> MeshInstance3D:
 
 
 ## The stands never move out of the light, so they have a cheaper shader
-static func stadium() -> MeshInstance3D:
+static func stadium(part := "stadium") -> MeshInstance3D:
 	var own := ShaderMaterial.new()
 	own.shader = load("res://shaders/stadium.gdshader")
-	var o := made("stadium", own)
+	var o := made(part, own)
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return o
 
@@ -913,6 +913,23 @@ static func _stadium() -> Kit:
 	return k
 
 
+## Behind the back wall, where only a squarer screen sees: a field, with trees along it
+static func _beyond() -> Kit:
+	var k := Kit.new()
+	k.ink = false
+	k.paint("386a6b", 0.05)
+	k.box(Vector3(-130, -1.0, -125), Vector3(130, -0.2, -HZ - 15.5), 0.05)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for row in 3:
+		for i in 26:
+			var big := rng.randf_range(2.6, 4.2)
+			var at := Vector3(-78.0 + i * 6.2 + rng.randf_range(-1.6, 1.6), 0, -HZ - 22.0 - row * 9.0 + rng.randf_range(-2.0, 2.0))
+			k.paint(Color("2f5f52").lerp(Color("5b8d5c"), rng.randf()), 0.05)
+			k.ball(at + Vector3(0, big * 0.9, 0), Vector3(big, big * 1.15, big), 9, 6)
+	return k
+
+
 ## The evening sky in flat bands with wobbly edges and a few long clouds, like the Funny Monkey card, and hills in front.
 ## It's a painted dome: a real sky shader costs the TV a second to get ready, and more every frame.
 static func _sky() -> Kit:
@@ -996,7 +1013,8 @@ static func _fan(kind: int) -> Mesh:
 	return k.mesh()
 
 
-static func crowd() -> Array:
+## more: with the near ends of the side stands full too, which a TV's picture doesn't reach
+static func crowd(more := false) -> Array:
 	var kinds: Array = Store.thing("crowd", _crowd)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/crowd.gdshader")
@@ -1008,8 +1026,11 @@ static func crowd() -> Array:
 		o.multimesh.use_custom_data = true
 		o.multimesh.use_colors = true
 		o.multimesh.mesh = k[0]
-		o.multimesh.instance_count = k[1].size() / 20
-		o.multimesh.buffer = k[1]
+		var who: PackedFloat32Array = k[1]
+		if more:
+			who = who + k[2]
+		o.multimesh.instance_count = who.size() / 20
+		o.multimesh.buffer = who
 		o.material_override = mat
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		out.append(o)
@@ -1046,4 +1067,18 @@ static func _crowd() -> Array:
 				b.append_array([t.basis.x[r], t.basis.y[r], t.basis.z[r], t.origin[r]])
 			b.append_array([1, 1, 1, 1, c.r, c.g, c.b, rng.randf()])
 		out.append([_fan(i), b])
+	for i in 5:
+		out[i].append(PackedFloat32Array())
+	for r in 7:
+		for s in [-1.0, 1.0]:
+			var z := 6.6 if r < 3 else -HZ + 0.5
+			while z < HZ + 5.0:
+				if rng.randf() > 0.2:
+					var t := Transform3D(Basis(Y, -s * PI / 2 + rng.randf_range(-0.2, 0.2) + s * 0.5), Vector3(s * (HX + 1.65 + r * 1.5), 1.0 + r * 0.95, z))
+					var c: Color = shirts[rng.randi() % shirts.size()]
+					var b: PackedFloat32Array = out[rng.randi() % 5][2]
+					for j in 3:
+						b.append_array([t.basis.x[j], t.basis.y[j], t.basis.z[j], t.origin[j]])
+					b.append_array([1, 1, 1, 1, c.r, c.g, c.b, rng.randf()])
+				z += rng.randf_range(1.5, 1.95)
 	return out
