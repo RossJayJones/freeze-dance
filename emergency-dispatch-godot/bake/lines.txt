@@ -1,9 +1,22 @@
 Emergency Dispatch! Press OK to play!
+Duck's turn!
+Frog's turn!
 Ring ring! Somebody needs help!
 Oh no! The house is on fire!
+Ouch! Somebody hurt their knee!
+Uh oh! A dog is running on the road!
+Oh no! A cat is stuck up a tree!
+Oh dear! Grandpa feels sick!
 Who can help?
 Whoops! A banana! Try again!
 Yes! Here comes the fire engine!
+Yes! Here comes the ambulance!
+Yes! Here comes the police car!
 Hold OK for the siren!
 Hooray! The fire is out! Well done!
+Hooray! The knee is all better! Well done!
+Hooray! The dog is safe! Well done!
+Hooray! The cat is down! Well done!
+Hooray! Grandpa feels better! Well done!
+Hooray! You helped everybody!
 Press OK to play again!

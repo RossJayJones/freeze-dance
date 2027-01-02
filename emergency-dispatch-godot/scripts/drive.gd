@@ -11,19 +11,28 @@ const ASIDE := 0.75                      # seconds for a car to pull aside
 const OPEN := 0.85                       # and how much of that must be over before the vehicle goes by
 const SIGHT := 830.0                     # a car this far ahead is on every screen
 const REACH := 500.0                     # a siren that goes on sounding moves the next ones from here
-const LAST := 720.0                      # from the last car to the end of the road
+const END := 3384.0                       # how long the road is
 
 ## The traffic, one lot after another: how far from the lot before, and the cars in it from back to front: each one's name and
 ## length, and the side it pulls over to: -1 is the vehicle's left, 1 its right. The bus is tall, so it goes to the far side.
-const LOTS := [
-	[560.0, [["car_yellow", 220.0, 1]]],
-	[790.0, [["van_purple", 250.0, -1], ["car_green", 220.0, 1]]],
-	[900.0, [["bus_orange", 380.0, -1]]]]
-## What a vehicle can do at the end. Each is a function here: _rescue_hose
-const RESCUES := ["hose"]
+## Each road has every car of CARS once, and none stands further on than 2750, or it would be in the way at the rescue.
+const CARS := {car_yellow = 220.0, van_purple = 250.0, car_green = 220.0, bus_orange = 380.0}
+const ROADS := [
+	[[560.0, [["car_yellow", 1]]], [790.0, [["van_purple", -1], ["car_green", 1]]], [900.0, [["bus_orange", -1]]]],
+	[[560.0, [["van_purple", -1]]], [760.0, [["bus_orange", -1]]], [860.0, [["car_yellow", 1], ["car_green", -1]]]],
+	[[560.0, [["car_green", 1], ["car_yellow", -1]]], [830.0, [["van_purple", 1]]], [830.0, [["bus_orange", -1]]]],
+	[[600.0, [["bus_orange", -1]]], [880.0, [["car_green", 1]]], [740.0, [["car_yellow", 1], ["van_purple", -1]]]]]
+## What can happen at the end. hose: the function _rescue_hose. The others only take their time, and stage.gd shows them.
+## long: in seconds. sounds: [when, which one from sound.gd]
+const RESCUES := {
+	hose = {},
+	ladder = {long = 7.0, sounds = [[0.1, "motor"], [1.4, "motor"], [2.9, "meow"], [4.8, "boing"], [5.7, "purr"]]},
+	plaster = {long = 6.6, sounds = [[3.1, "stick"], [4.5, "giggle"]]},
+	care = {long = 6.6, sounds = [[3.1, "puff"], [4.3, "giggle"]]},
+	fetch = {long = 7.0, sounds = [[0.2, "woof"], [1.5, "whistle"], [3.3, "woof"], [5.9, "woof"]]}}
 
 var lots := []                           # {rear, cars: [{id, kind, x, wide, side, t}], gone}
-var end := 0.0
+var end := END
 var at := 0.0
 var speed := 0.0
 var moved := 0.0                         # how far it went in this frame
@@ -40,37 +49,30 @@ signal arrived
 signal out(which: int)                   # one fire is out
 signal rescued
 signal water
+signal sounds(which: String)
 
 
 func _init():
+	_traffic(0)
+
+
+func _traffic(road: int):
+	lots.clear()
 	var x := 0.0
-	var n := 0
-	for l in LOTS:
+	for l in ROADS[posmod(road, ROADS.size())]:
 		x += l[0]
 		var lot := {rear = x, cars = [], gone = false}
 		var from := x
 		for c in l[1]:
-			lot.cars.append({id = n, kind = c[0], x = from + c[1] / 2, wide = c[1], side = c[2], t = -1.0})
-			from += c[1] + 34
-			n += 1
+			var wide: float = CARS[c[0]]
+			lot.cars.append({id = CARS.keys().find(c[0]), kind = c[0], x = from + wide / 2, wide = wide, side = c[1], t = -1.0})
+			from += wide + 34
 		lots.append(lot)
-		end = from + LAST
 
 
-## How long the road is
-static func length() -> float:
-	var x := 0.0
-	var from := 0.0
-	for l in LOTS:
-		x += l[0]
-		from = x
-		for c in l[1]:
-			from += c[1] + 34
-	return from + LAST
-
-
-## Back at the start, with all the traffic in the way again, and this many fires at the end
-func begin_again(burning := 0):
+## Back at the start of one of the roads, with all its traffic in the way, and this many fires at the end
+func begin_again(burning := 0, road := 0):
+	_traffic(road)
 	at = 0.0
 	speed = 0.0
 	moved = 0.0
@@ -79,13 +81,10 @@ func begin_again(burning := 0):
 	owed = false
 	glad = false
 	rescue = ""
+	work = 0.0
 	fires.clear()
 	for i in burning:
 		fires.append({size = 1.0})
-	for l in lots:
-		l.gone = false
-		for c in l.cars:
-			c.t = -1.0
 
 
 func set_off():
@@ -162,12 +161,26 @@ func step(dt: float):
 			waiting = room < 1.0 and end - at > 1.0
 	if rescue:
 		work += dt
-		call("_rescue_" + rescue, dt)
+		if rescue == "hose":
+			_rescue_hose(dt)
+		else:
+			_tell(RESCUES[rescue], dt)
 
 
 func start_rescue(what: String):
 	rescue = what
 	work = 0.0
+
+
+## One that only takes its time
+func _tell(r: Dictionary, dt: float):
+	for s in r.sounds:
+		if work >= s[0] and work - dt < s[0]:
+			sounds.emit(s[1])
+	if work >= r.long:
+		rescue = ""
+		glad = true
+		rescued.emit()
 
 
 ## The fire the water is on, or -1

@@ -6,7 +6,7 @@ const Store := preload("res://scripts/store.gd")
 const PHOTO := Vector2i(629, 360)        # as big as it's ever shown, with a bit to spare
 
 
-## The picture of a call, by the name of its place. tools/photos.sh takes it, from the 3D
+## The picture of a call, by the name of its place, or of the duck or the frog. tools/photos.sh takes it, from the 3D
 static func photo(place: String) -> Texture2D:
 	return Store.thing("photo_" + place, func():
 		var file := "res://art/photos/%s.png" % place

@@ -4,12 +4,16 @@ extends Node3D
 const MOST := 150
 const GLOWS := 90
 const BITS := 110
+const HEARTS := 12
 const PARTY := [Color("f04a3a"), Color("ffc53a"), Color("3fb58e"), Color("fff3d6"), Color("4f93e6"), Color("b48cf0")]
 const Store := preload("res://scripts/store.gd")
 
 var puffs := MultiMesh.new()
 var glows := MultiMesh.new()
 var bits := MultiMesh.new()
+var hearts := MultiMesh.new()
+var loving := []                         # {p, t, turn}
+var face := Basis.IDENTITY               # the camera's, for what turns to it
 var falling := []                        # {p, v, t, life, axis, turn, spin, col}
 var live := []                           # {p, v, t, life, s0, s1, drag, g, col, seed, turn}
 var n := 0
@@ -57,20 +61,26 @@ func _init():
 		k.paint("ffffff", 0, 0, 0.55)
 		k.crate(Vector3(-0.5, -0.02, -0.32), Vector3(0.5, 0.02, 0.32), "yY")
 		return k.mesh())
-	bits.instance_count = BITS
-	bits.visible_instance_count = 0
-	var b := MultiMeshInstance3D.new()
-	b.multimesh = bits
-	b.material_override = ShaderMaterial.new()
-	b.material_override.shader = load("res://shaders/fixed.gdshader")
-	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
-	add_child(b)
+	hearts.transform_format = MultiMesh.TRANSFORM_3D
+	hearts.use_colors = true
+	hearts.mesh = Store.thing("heart", func(): return load("res://scripts/draw/beings.gd").hearts().mesh())
+	for m in [[bits, BITS], [hearts, HEARTS]]:
+		m[0].instance_count = m[1]
+		m[0].visible_instance_count = 0
+		var b := MultiMeshInstance3D.new()
+		b.multimesh = m[0]
+		b.material_override = ShaderMaterial.new()
+		b.material_override.shader = load("res://shaders/fixed.gdshader")
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
+		add_child(b)
 
 
 func clear():
 	live.clear()
 	falling.clear()
+	loving.clear()
+	hearts.visible_instance_count = 0
 	puffs.visible_instance_count = 0
 	bits.visible_instance_count = 0
 
@@ -81,6 +91,12 @@ func party(over: Vector3, wide: Vector3):
 	for i in BITS:
 		falling.append({p = over + Vector3(randf_range(-1, 1), randf_range(0, 2.2), randf_range(-1, 1)) * wide, v = Vector3(0, randf_range(-2.1, -1.3), 0), t = -randf() * 1.2, life = 9.0,
 			axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized(), turn = randf() * TAU, spin = randf_range(2.0, 5.0), col = PARTY.pick_random()})
+
+
+## A heart that floats up, after a moment
+func heart(at: Vector3, after := 0.0):
+	if loving.size() < HEARTS:
+		loving.append({p = at, t = -after, turn = randf() * TAU})
 
 
 func puff(at: Vector3, vel: Vector3, life: float, s0: float, s1: float, col: Color, drag := 1.5, g := 0.0):
@@ -121,6 +137,8 @@ func _process(dt: float):
 	dt = minf(dt, 0.05)
 	if falling:
 		_confetti(dt)
+	if loving:
+		_love(dt)
 	if live.is_empty():
 		puffs.visible_instance_count = 0
 		return
@@ -138,6 +156,21 @@ func _process(dt: float):
 		puffs.set_instance_custom_data(i, Color(u, b.turn, b.seed, lerpf(b.s0, b.s1, 1.0 - (1.0 - u) * (1.0 - u))))
 		i += 1
 	puffs.visible_instance_count = i
+
+
+func _love(dt: float):
+	loving = loving.filter(func(b): return b.t < 2.0)
+	var i := 0
+	for b in loving:
+		b.t += dt
+		if b.t <= 0.0:
+			continue
+		b.p.y += dt * 0.55
+		var big: float = 0.34 * minf(1.0, b.t * 5.0) * (1.0 - smoothstep(1.5, 2.0, b.t))
+		hearts.set_instance_transform(i, Transform3D((face * Basis(Vector3.BACK, 0.2 * sin(b.t * 3.0 + b.turn))).scaled(Vector3.ONE * maxf(big, 0.001)), b.p + Vector3(sin(b.t * 2.2 + b.turn) * 0.12, 0, 0)))
+		hearts.set_instance_color(i, Color("ef4a5f"))
+		i += 1
+	hearts.visible_instance_count = i
 
 
 func _confetti(dt: float):

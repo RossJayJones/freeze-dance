@@ -10,6 +10,9 @@ uniform vec2 beat = vec2(0.0); // how brightly the left and right emergency lamp
 uniform float brake = 0.0;
 uniform float dim = 1.0;       // less for those that aren't chosen
 uniform float wave = 0.0;      // how far the arms swing
+uniform float stride = 0.0;    // where the legs are in their swing,
+uniform float reach = 0.0;     // how far they swing,
+uniform float hip = 0.9;       // and how high up they begin
 varying vec2 finish;
 varying float steel;
 varying float mist;
@@ -32,6 +35,7 @@ void vertex() {
 		finish.y = on * 0.42;
 	}
 	if (part == 4) { VERTEX.z += wave * sin(TIME * 5.0 + VERTEX.x) * (VERTEX.y - 1.2); }
+	if (part == 5 || part == 6) { VERTEX.z += sin(stride + (part == 5 ? 0.0 : PI)) * reach * max(0.0, hip - VERTEX.y); }
 	COLOR.rgb *= dim;
 	mist = haze(length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz));
 }

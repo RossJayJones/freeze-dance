@@ -7,6 +7,7 @@ const Drive := preload("res://scripts/drive.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Plan := preload("res://scripts/plan.gd")
 const Store := preload("res://scripts/store.gd")
+const Show := preload("res://scripts/show.gd")
 const Vehicle := preload("res://scripts/vehicle.gd")
 
 const SUN := Vector3(-0.420, 0.720, 0.552)          # the same as in shaders/sun.gdshaderinc
@@ -14,7 +15,7 @@ const SUNNY := 0.66
 const LAMPLIGHT := Color("ffb45a")
 const WHITE_LIGHT := Color("ffe6b0")
 const WHO := ["fire", "ambulance", "police"]         # from left to right, in the station yard
-const SCENES := ["title", "ring", "call", "choose", "drive", "rescue", "end"]
+const SCENES := ["title", "turn", "ring", "call", "choose", "drive", "rescue", "end", "party"]
 const SILLY := 1.6                       # how long the wrong vehicle takes to fall over its banana
 
 var drive := Drive.new()
@@ -27,8 +28,12 @@ var station := Node3D.new()
 var office := Node3D.new()
 var places := {}                         # what's at the end of the road, by its name in Plan.PLACES
 var place := ""
+var deed := ""                           # what's done there, by its name in Drive.RESCUES
+var house: ShaderMaterial                # the one house, which is painted differently at each place
+var house_parts := []
 var vehicles := {}
-var cars := []                           # the vehicle for each car in drive.lots, by its id
+var cars := []                           # the vehicle for each of Drive.CARS, by its id
+var skin := {}                           # the shapes of each vehicle, for each part of the game
 var lamps := []                          # where the street lamps' heads are
 var woods := []                          # the trees, a stretch at a time: [MultiMesh, x of its middle]
 var tree: Mesh
@@ -37,7 +42,15 @@ var flames := []
 var jet: MeshInstance3D
 var jet_mat: ShaderMaterial
 var jet_out := 0.0
-var family := []
+var people := {}                         # those who stand and wave, by place: [[node, yaw]]
+var who := {}                            # everybody else there, and the animals, by name
+var legs := {}                           # the material of each one that walks
+var ladder := Node3D.new()
+var ladder_top: Node3D
+var mascots := {}                        # the duck and the frog
+var child := "duck"                      # whose turn it is
+var desk := []                           # what stands on the desk with the phone
+var was_w := 0.0                         # how far the rescue was, a frame ago
 var frames := []
 var cone: MeshInstance3D
 var handset: Node3D
@@ -106,11 +119,12 @@ func _ready():
 	for k in WHO:
 		vehicles[k] = Vehicle.new(k, fixed)
 		add_child(vehicles[k])
-	for l in drive.lots:
-		for c in l.cars:
-			cars.append(Vehicle.new(c.kind, fixed))
-			street.add_child(cars[-1])
-	set_up("fire", "burning_house")
+		skin[k] = {drive = Vehicle.shape(k, "drive"), rescue = Vehicle.shape(k, "rescue"), any = Vehicle.shape(k)}
+	skin.fire.ladder = Vehicle.shape("fire_bare", "rescue")
+	for k in Drive.CARS:
+		cars.append(Vehicle.new(k, fixed))
+		street.add_child(cars[-1])
+	set_up("fire", "burning_house", "hose")
 
 
 const SHAPES := ["sky", "street", "yard", "room", "banana"]
@@ -169,7 +183,10 @@ func _street():
 	add_child(street)
 	for m in t.fixed:
 		_still(street, m, fixed)
-	_still(street, t.house, fixed).position = Plan.house()
+	house = _mat("fixed")
+	house_parts = [_still(street, t.house, house), _still(street, t.house_shade, fixed, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)]
+	for o in house_parts:
+		o.position = Plan.house()
 	_still(street, t.shade, fixed, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	_still(street, t.ground, grass)
 	tree = t.tree
@@ -184,15 +201,28 @@ func _street():
 				_many(t.tree_shade, t.trees[i], street, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		if t.posts[i].size():
 			_many(t.lamp, t.posts[i], street)
-	_burning_house(t)
+	for p in Plan.PLACES:
+		var into := Node3D.new()
+		into.position.x = Plan.house_at()
+		street.add_child(into)
+		places[p] = into
+		people[p] = []
+		for q in Plan.PLACES[p].people:
+			var o := _figure(into, t.cast[q[0]])
+			o.position = Vector3(q[1], 0.16, q[2])
+			o.rotation.y = q[3]
+			people[p].append([o, q[3]])
+		call("_" + p, t, into)
 
 
-# ---------------------------------------------------------------- what can be at the end of the road, a function for each
+# ---------------------------------------------------------------- what can be at the end of the road. For each there's a function that
+# ---------------------------------------------------------------- builds it, and one that moves it, _at_..., every frame
 
-func _burning_house(t: Dictionary):
-	var into := Node3D.new()
+func _burning_house(t: Dictionary, _into: Node3D):
+	var into := Node3D.new()                 # the fires know where they are in the street
 	street.add_child(into)
-	places.burning_house = into
+	into.position.x = 0.0
+	places.burning_house.visibility_changed.connect(func(): into.visible = places.burning_house.visible)
 	for p in Plan.PLACES.burning_house.fires:
 		var q := QuadMesh.new()
 		q.size = Vector2(2, 2)
@@ -212,11 +242,56 @@ func _burning_house(t: Dictionary):
 	jet = _still(into, strip, jet_mat)
 	jet.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800)
 	jet.visible = false
-	for p in t.family:
-		var o := _figure(into, p)
-		o.position = p[3]
-		o.rotation.y = p[4]
-		family.append(o)
+
+
+## Somebody who can walk, or an animal: their legs have a material of their own
+func _walker(into: Node3D, name_: String, made: Array, hip: float) -> Node3D:
+	var o := _figure(into, made)
+	legs[name_] = solid.duplicate()
+	legs[name_].set_shader_parameter("wave", 0.0)
+	legs[name_].set_shader_parameter("hip", hip)
+	o.material_override = legs[name_]
+	who[name_] = o
+	return o
+
+
+func _ground_(into: Node3D, made: Array):
+	_still(into, made[0], fixed)
+	_still(into, made[1], fixed, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+
+
+func _tall_tree(t: Dictionary, into: Node3D):
+	_ground_(into, t.tall_tree)
+	_walker(into, "cat", t.cat, 0.30).scale = Vector3.ONE * 1.3
+	add_child(ladder)
+	_figure(ladder, t.ladder[0], false)
+	ladder_top = _figure(ladder, t.ladder[1], false)
+	ladder.visible = false
+
+
+func _playground(t: Dictionary, into: Node3D):
+	_ground_(into, t.playground)
+	who.hurt = _figure(into, t.cast.hurt)
+	who.hurt.position = Plan.BENCH + Vector3(0, 0.11, 0)
+	who.better = _figure(into, t.cast.better)
+	who.stuck = _figure(into, t.stuck, false)
+	who.stuck.position = who.hurt.position + Vector3(0.125, 0.545, 0.49) * 0.742
+	_walker(into, "medic", t.cast.medic, 0.95)
+
+
+func _cottage(t: Dictionary, into: Node3D):
+	_ground_(into, t.cottage)
+	who.poorly = _figure(into, t.cast.poorly)
+	who.well = _figure(into, t.cast.well)
+	who.comfort = _figure(into, t.comfort, false)
+	for k in ["poorly", "well", "comfort"]:
+		who[k].position = Plan.BENCH
+	_walker(into, "medic2", t.cast.medic, 0.95)
+
+
+func _loose_dog(t: Dictionary, into: Node3D):
+	_walker(into, "dog", t.dog, 0.46)
+	_walker(into, "officer", t.cast.officer, 0.97)
 
 
 func _station():
@@ -246,19 +321,29 @@ func _office():
 		var o := _figure(office, t[k], false)
 		o.position.y = 1.0
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		desk.append(o)
 		if k == "handset":
 			handset = o
+	for a in ["duck", "frog"]:
+		mascots[a] = _figure(self, t[a])
 
 
 # ---------------------------------------------------------------- scenes
 
-## Ready for a call: who goes, and where to
-func set_up(who: String, where: String):
-	kind = who
+## Ready for a call: who goes, where to, what they do there, and by which of Drive.ROADS
+func set_up(vehicle: String, where: String, what: String, road := 0):
+	kind = vehicle
 	place = where
+	deed = what
+	var h: bool = Plan.PLACES[where].has("tint")
+	for o in house_parts:
+		o.visible = h
+	if h:
+		var c: Color = Plan.PLACES[where].tint
+		house.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
 	for p in places:
 		places[p].visible = p == where
-	drive.begin_again(Plan.PLACES[where].fires.size())
+	drive.begin_again(Plan.PLACES[where].fires.size(), road)
 
 
 func to(s: String):
@@ -267,18 +352,25 @@ func to(s: String):
 	since = clock
 	fool = -1
 	leaving = -1.0
-	var at_station := s in ["choose", "title"]
+	var at_station := s in ["choose", "title", "party"]
+	var at_desk := s in ["ring", "turn"]
 	station.visible = at_station
-	office.visible = s == "ring"
-	street.visible = not at_station and s != "ring"
-	sun.light_energy = (0.40 if at_station else (0.52 if s == "ring" else SUNNY)) * now.sun
-	sun.directional_shadow_max_distance = {title = 34.0, ring = 14.0, choose = 42.0, call = 48.0, drive = 52.0, rescue = 46.0, end = 46.0}[s]
+	office.visible = at_desk
+	for o in desk:
+		o.visible = s == "ring"
+	for a in mascots:
+		mascots[a].visible = s == "party" or (at_desk and a == child)
+	street.visible = not at_station and not at_desk
+	ladder.visible = false
+	sun.light_energy = (0.40 if at_station else (0.52 if at_desk else SUNNY)) * now.sun
+	sun.directional_shadow_max_distance = {title = 34.0, turn = 14.0, ring = 14.0, choose = 42.0, party = 42.0, call = 48.0, drive = 52.0, rescue = 46.0, end = 46.0}[s]
 	for k in vehicles:
-		vehicles[k].visible = s == "choose" or (s == "title" and k == "fire") or (s in ["drive", "rescue", "end"] and k == kind)
+		vehicles[k].visible = s in ["choose", "party"] or (s == "title" and k == "fire") or (s in ["drive", "rescue", "end"] and k == kind)
 		vehicles[k].dim = 1.0
 		vehicles[k].brake = 0.0
 		vehicles[k].lit = true
 		vehicles[k].transform = Transform3D.IDENTITY
+		vehicles[k].wear(skin[k].drive if s == "drive" else (skin[k].ladder if s in ["rescue", "end"] and deed == "ladder" and k == "fire" else (skin[k].rescue if s in ["rescue", "end"] else skin[k].any)))
 	for c in cars:
 		c.visible = s in ["drive", "rescue", "end"]
 	for f in frames:
@@ -294,7 +386,10 @@ func to(s: String):
 		_traffic(0.0)
 		_vehicle(0.0)
 	if s == "end":
-		fx.party(Vector3(Plan.house_at() + 4.5, 4.6, -3.4), Vector3(6.5, 1.9, 3.6))
+		var v := Plan.view("end", 0.0, 1.0, place)
+		fx.party(v[0].lerp(v[1], 0.75) + Vector3(0, 2.6, 0), Vector3(6.0, 1.7, 3.0))
+	if s == "party":
+		fx.party(Plan.STATION + Vector3(0, 4.6, 6.5), Vector3(8.0, 2.4, 3.0))
 
 
 func pick(i: int):
@@ -331,6 +426,10 @@ func use(n: Dictionary):
 ## Everything that only comes up now and then, in front of the camera, so that it's drawn once behind the intro
 func show_off():
 	jet.visible = scene in ["rescue", "end"]
+	for k in who:
+		who[k].visible = true
+	ladder.visible = place == "tall_tree" and scene in ["rescue", "end"]
+	fx.heart(look)
 	jet_mat.set_shader_parameter("from", flames[0].position + Vector3(-8, 0, 8))
 	jet_mat.set_shader_parameter("to", flames[0].position)
 	banana.visible = scene == "choose"
@@ -363,14 +462,23 @@ func _process(dt: float):
 			if scene != "call":
 				_traffic(dt)
 				_vehicle(dt)
-			if places.burning_house.visible:
-				_fires(dt)
+			if scene != "drive" or Plan.house_at() - look.x < 62.0:          # it can't be seen from further off
+				places[place].visible = true
 				_people()
+				call("_at_" + place, dt)
+			else:
+				places[place].visible = false
 			_street_lights()
 		"choose":
 			_choice(dt)
 		"title":
 			_title()
+		"turn":
+			_turn()
+		"party":
+			_celebrate(dt)
+	was_w = drive.work
+	fx.face = cam.global_basis
 	fx.lay()
 
 
@@ -384,6 +492,38 @@ func _phone():
 	handset.position = Vector3(0, 1.0 + 0.90 + absf(sin(clock * 19.0)) * 0.13 * on, -0.24)
 	handset.rotation = Vector3(0, 0, sin(clock * 38.0) * 0.06 * on)
 	fx.pool(Plan.OFFICE + Vector3(0, 1.012, 0.3), 3.0, 1.9, 0.0, WHITE_LIGHT, 0.34)
+	# the one whose turn it is waits beside it, and hops when it rings
+	_mascot(child, Plan.OFFICE + Vector3(-1.72, 1.0 + absf(sin(clock * 9.5)) * 0.10 * on, 0.62), 0.50, 0.42)
+
+
+func _mascot(a: String, at: Vector3, yaw: float, big: float):
+	mascots[a].transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, 0.05 * sin(clock * 3.1)) * Basis.from_scale(Vector3.ONE * big), at)
+
+
+## Whose turn it is: big, on the desk, bouncing up and down
+func _turn():
+	var t := clock - since
+	var hop := absf(sin(t * 5.0)) * (0.30 if t < 1.9 else 0.06)
+	_mascot(child, Plan.OFFICE + Vector3(0, 1.0 + hop, 0.15), 0.18 + 0.22 * sin(t * 2.4), 1.0)
+	fx.pool(Plan.OFFICE + Vector3(0, 1.012, 0.3), 3.0, 1.9, 0.0, WHITE_LIGHT, 0.50)
+
+
+## After the last call: everybody in the station yard
+func _celebrate(_dt: float):
+	for i in 3:
+		var v: Node3D = vehicles[WHO[i]]
+		v.position = Plan.STATION + Plan.STAND[i]
+		v.rotation = Vector3(0, Plan.TURN, 0)
+		v.lit = true
+		_lamps(v, 0.8)
+	var n := 0
+	for a in mascots:
+		_mascot(a, Plan.STATION + Vector3([-4.05, 4.65][n], absf(sin(clock * 4.6 + n * 1.3)) * 0.55, 7.6), [0.22, -0.22][n] + 0.2 * sin(clock * 2.3 + n), 1.55)
+		fx.pool(Plan.STATION + Vector3([-4.05, 4.65][n], 0.04, 7.6), 2.6, 2.0, 0.0, WHITE_LIGHT, 0.4)
+		n += 1
+	if fx.falling.size() < 30:               # it goes on for as long as anybody looks
+		fx.party(Plan.STATION + Vector3(0, 5.6, 6.5), Vector3(8.0, 2.0, 3.0))
+	_lanterns()
 
 
 ## Trees a long way off are simpler ones
@@ -404,7 +544,7 @@ func _traffic(dt: float):
 			if by > 0.0 and by < 1.0:
 				o.drive(by, dt)
 			o.position = to_
-			o.skins[1].visible = to_.x - eye.x < now.ink
+			o.skins[1].visible = absf(to_.x - eye.x) < now.ink * (1.0 if scene == "drive" else 0.5)
 			o.rotation.y = -c.side * 0.24 * sin(u * PI)
 			o.brake = 0.85 if u == 0.0 or u > 0.9 else 0.0
 			if u > 0.0 and u < 1.0:
@@ -456,7 +596,7 @@ func _street_lights():
 			fx.pool(Vector3(p.x, 0.05, p.z), 3.4, 2.8, 0.0, LAMPLIGHT, 0.20)
 
 
-func _fires(dt: float):
+func _at_burning_house(dt: float):
 	for i in flames.size():
 		var f: MeshInstance3D = flames[i]
 		var s: float = drive.fires[i].size
@@ -495,14 +635,154 @@ func _jet(dt: float, wet: int):
 			fx.puff(to_ + Vector3(randf_range(-0.4, 0.4), 0.7, 0.2), Vector3(0.5, 1.9, 0.3), 1.9, 0.45, 1.3, Color(0.94, 0.92, 0.94, 0.55), 0.4)
 
 
-## They wave, and when the fire is out they jump for joy
+## They wave, and when all is well they jump for joy
 func _people():
-	for i in family.size():
-		var o: Node3D = family[i]
+	for i in people[place].size():
+		var o: Node3D = people[place][i][0]
 		o.visible = scene != "drive" or Plan.house_at() - look.x < 45.0
 		var hop := absf(sin(clock * 5.2 + i * 1.1)) if scene == "end" else 0.0
 		o.position.y = 0.16 + 0.34 * hop
 		o.rotation.z = sin(clock * 2.6 + i * 2.0) * (0.07 if scene == "end" else 0.0)
+
+
+## Somebody goes from a to b between two moments, and then turns to what's at `face_`
+func _walk(name_: String, a: Vector3, b: Vector3, t0: float, t1: float, face_: Vector3):
+	var o: Node3D = who[name_]
+	var w: float = drive.work
+	var u := clampf((w - t0) / (t1 - t0), 0.0, 1.0)
+	var on := u > 0.0 and u < 1.0
+	var step_ := w * 8.5
+	o.position = a.lerp(b, u) + Vector3(0, absf(cos(step_)) * 0.045 if on else 0.0, 0)
+	o.position.y += 0.16 * smoothstep(-6.2, -6.8, o.position.z)           # up the kerb
+	var way := (face_ if u >= 1.0 else b) - o.position
+	o.rotation.y = lerp_angle(o.rotation.y, atan2(way.x, way.z), 0.2 if on or u >= 1.0 else 1.0)
+	_legs(name_, step_, 0.52 if on else 0.0)
+
+
+func _legs(name_: String, stride: float, reach: float):
+	legs[name_].set_shader_parameter("stride", stride)
+	legs[name_].set_shader_parameter("reach", reach)
+
+
+## Hearts that float up, when the rescue passes this moment
+func _hearts(when: float, at: Vector3, n := 4):
+	if drive.work >= when and was_w < when and scene == "rescue":
+		for i in n:
+			fx.heart(Vector3(Plan.house_at(), 0, 0) + at + Vector3(randf_range(-0.45, 0.45), randf_range(0.0, 0.5), randf_range(0.0, 0.3)), i * 0.22)
+
+
+func _at_playground(_dt: float):
+	var w: float = drive.work
+	var b := Plan.BENCH
+	who.medic.visible = scene in ["rescue", "end"]
+	_walk("medic", Vector3(-9.2, 0, -1.9), Vector3(-2.95, 0, -7.65), 0.2, 2.5, b)
+	who.medic.rotation.x = 0.0
+	who.medic.rotate_object_local(Vector3.RIGHT, 0.34 * smoothstep(2.5, 2.9, w) * (1.0 - smoothstep(3.7, 4.2, w)))
+	var up := w > 4.5
+	who.hurt.visible = not up
+	who.hurt.rotation.z = sin(clock * 2.2) * 0.035
+	who.stuck.visible = w > 3.1 and not up
+	who.stuck.scale = Vector3.ONE * Show.pop(w - 3.1)
+	who.better.visible = up
+	who.better.position = b + Vector3(0.1, absf(sin(clock * 5.6)) * 0.30, 0.95)
+	_hearts(3.1, b + Vector3(0.1, 0.9, 0.5), 3)
+	_hearts(4.6, b + Vector3(0.1, 1.5, 0.9), 5)
+
+
+func _at_cottage(dt: float):
+	var w: float = drive.work
+	var b := Plan.BENCH
+	who.medic2.visible = scene in ["rescue", "end"]
+	_walk("medic2", Vector3(-9.2, 0, -1.9), Vector3(-3.05, 0, -7.55), 0.2, 2.5, b)
+	who.medic2.rotation.x = 0.0
+	who.medic2.rotate_object_local(Vector3.RIGHT, 0.30 * smoothstep(2.5, 2.9, w) * (1.0 - smoothstep(3.7, 4.2, w)))
+	var fine := w > 4.2
+	who.poorly.visible = not fine
+	who.poorly.rotation.z = sin(clock * 1.4) * 0.03
+	who.well.visible = fine
+	who.comfort.visible = w > 3.1
+	who.comfort.scale = Vector3.ONE * Show.pop(w - 3.1)
+	if w > 3.3 and randf() < dt * 3.0:       # the tea is hot
+		fx.puff(Vector3(Plan.house_at(), 0, 0) + b + Vector3(-0.60, 0.65, 0.0), Vector3(0.05, 0.35, 0), 1.6, 0.05, 0.20, Color(1, 0.98, 0.95, 0.5), 0.6)
+	_hearts(3.2, b + Vector3(0, 1.3, 0.5), 3)
+	_hearts(4.3, b + Vector3(0, 1.7, 0.4), 5)
+
+
+## It runs round and round on the road, until the officer whistles. Then it comes for a pat, and goes home
+func _at_loose_dog(dt: float):
+	var w: float = drive.work if scene in ["rescue", "end"] else 0.0
+	var o: Node3D = who.dog
+	who.officer.visible = scene in ["rescue", "end"]
+	_walk("officer", Vector3(-8.0, 0, -1.7), Vector3(-3.7, 0, -3.4), 0.2, 1.7, o.position)
+	who.officer.rotation.x = 0.0
+	who.officer.rotate_object_local(Vector3.RIGHT, 0.45 * smoothstep(2.4, 2.8, w) * (1.0 - smoothstep(3.9, 4.3, w)))
+	o.position.y = 0.16 if o.position.z < -6.5 else 0.0
+	var was := o.position
+	var fast := 0.0
+	if w < 1.7:
+		var a := clock * 1.9
+		o.position = Vector3(0.5 + 2.6 * cos(a), 0, -2.3 + 1.5 * sin(a))
+		o.rotation.y = atan2(-2.6 * sin(a), 1.5 * cos(a))
+		fast = 1.0
+	else:
+		var goal := Vector3(-2.75, 0, -3.5) if w < 4.3 else Vector3(1.05, 0.16, -7.2)
+		o.position = o.position.move_toward(goal, dt * 5.2)
+		var way := o.position - was
+		if way.length() > 0.01:
+			o.rotation.y = lerp_angle(o.rotation.y, atan2(way.x, way.z), 1.0 - exp(-dt * 14.0))
+			fast = 1.0
+		elif w < 4.3:
+			o.rotation.y = lerp_angle(o.rotation.y, -PI / 2, 0.15)
+		else:
+			o.rotation.y = lerp_angle(o.rotation.y, 0.5, 0.15)
+	var step_ := clock * 15.0
+	_legs("dog", step_, 0.75 * fast)
+	o.rotation.z = (1.0 - fast) * 0.07 * sin(clock * 13.0)               # it wags all over
+	o.position.y = (0.16 if o.position.z < -6.5 else 0.0) + absf(sin(step_ * 0.5)) * 0.10 * fast
+	_hearts(3.0, Vector3(-3.0, 1.3, -3.5), 4)
+	_hearts(5.8, Vector3(1.3, 1.5, -7.3), 4)
+
+
+## The ladder swings round and up to the cat, which comes down by itself
+func _at_tall_tree(dt: float):
+	var w: float = drive.work if scene in ["rescue", "end"] and deed == "ladder" else 0.0
+	var home := Vector3(Plan.house_at(), 0, 0)
+	var cat: Node3D = who.cat
+	var top: Vector3 = Plan.BRANCH
+	var v: Node3D = vehicles[kind]
+	var from: Vector3 = v.to_global(Plan.LADDER) + v.lean
+	ladder.visible = scene in ["rescue", "end"] and deed == "ladder"
+	var d := home + top + Vector3(0, -0.05, 0.1) - from
+	var long := d.length()
+	var yaw := lerpf(PI, atan2(-d.z, d.x), smoothstep(0.35, 1.7, w))
+	var pitch := lerpf(0.0, asin(d.y / long), smoothstep(0.1, 1.3, w))
+	ladder.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, pitch), from)
+	ladder_top.position = Vector3(lerpf(0.35, long - 4.35, smoothstep(1.5, 2.8, w)), 0.14, 0)
+	var was := cat.position
+	var roof := from - home + Vector3(0, 0.25, 0)
+	var road := Vector3(-3.9, 0.0, -3.9)
+	var girl := Vector3(-0.75, 0.16, -7.7)
+	var reach := 0.0
+	if w < 3.1:
+		cat.position = top
+		cat.rotation = Vector3(0, 0.25 + 0.25 * sin(clock * 0.9), 0.04 * sin(clock * 2.3))
+	elif w < 4.8:                            # down the ladder, one foot after another
+		cat.position = top.lerp(roof, smoothstep(3.1, 4.8, w)) + Vector3(0, 0.12, 0)
+		reach = 0.7
+	else:                                    # and two big jumps
+		var a := clampf((w - 4.8) / 0.55, 0.0, 1.0)
+		var b := clampf((w - 5.35) / 0.55, 0.0, 1.0)
+		cat.position = (roof.lerp(road, a) + Vector3(0, sin(a * PI) * 1.3, 0)) if a < 1.0 else road.lerp(girl, b) + Vector3(0, sin(b * PI) * 1.2, 0)
+		reach = 0.5 * float(b < 1.0)
+	if w >= 3.1:
+		var way := cat.position - was
+		if Vector2(way.x, way.z).length() > 0.004:
+			cat.rotation.y = lerp_angle(cat.rotation.y, atan2(way.x, way.z), 1.0 - exp(-dt * 16.0))
+		elif w > 5.9:
+			cat.rotation.y = lerp_angle(cat.rotation.y, 0.45, 0.1)
+		cat.rotation.z = 0.0
+	_legs("cat", clock * 17.0, reach)
+	_hearts(5.9, Vector3(-0.5, 1.2, -7.8), 5)
 
 
 func _choice(dt: float):
@@ -550,7 +830,7 @@ func _choice(dt: float):
 
 
 func _silly(v: Node3D, at: Vector3, d: Dictionary, dt: float):
-	var s := Plan.silly(fool_t)
+	var s := Plan.silly(fool_t, Plan.leap(v.kind))
 	var b := Basis(Vector3.UP, Plan.TURN) * Basis(Vector3.BACK, s[2])
 	var mid := Vector3(0, 1.5, 0)
 	v.transform = Transform3D(b.scaled_local(Vector3(1.0 + s[3] * 0.35, 1.0 - s[3], 1.0 + s[3] * 0.35)), at + Plan.ahead() * s[0] + mid + Vector3(0, s[1], 0) - b * mid)
@@ -587,7 +867,7 @@ func _title():
 
 
 func _camera(dt: float):
-	var to_ := Plan.view(scene, drive.at / Plan.UNIT, smoothstep(0.0, 5.0, clock - since))
+	var to_ := Plan.view(scene, drive.at / Plan.UNIT, smoothstep(1.2, 3.4, drive.work) if scene == "rescue" else smoothstep(0.0, 5.0, clock - since), place)
 	var k := 1.0 if steady or scene != "end" else 1.0 - exp(-dt * 2.2)
 	eye = eye.lerp(to_[0], k)
 	look = look.lerp(to_[1], k)

@@ -23,17 +23,94 @@ func _inside():
 	check(Rect2(Vector2.ZERO, size).grow_individual(-size.x * 0.05, -size.y * 0.05, -size.x * 0.05, -size.y * 0.05).encloses(box), "the %s and its frame keep clear of the edges: %d%% to %d%%" % [st.WHO[st.picked], box.position.x / size.x * 100, box.end.x / size.x * 100])
 
 
-## Once through, with the wrong vehicle first
+## Two whole games: every call, every wrong vehicle, and the turns
 func _call():
-	check(game.scr == "title", "it starts on the title")
+	check(game.scr == "title" and game.music.playing == "town", "it starts on the title, with music")
+	await wait(0.5)
+	var order := []
+	var turns := []
+	var wrong_ones := {}
+	for g in 2:
+		await tap(KEY_ENTER)
+		check(game.scr == "turn", "---- game %d: OK starts, with whose turn it is" % (g + 1))
+		check(game.deck.size() == 5 and game.Calls.CALLS.all(func(c): return game.deck.has(c)), "all five calls are in it")
+		check(range(1, 5).all(func(i): return game.deck[i].vehicle != game.deck[i - 1].vehicle), "and never the same vehicle twice running")
+		for n in 5:
+			if not await scene("turn", 15):
+				check(false, "the next turn comes by itself: it's still on " + game.scr)
+				return
+			turns.append(game.stage.child)
+			check(ear.said(game.stage.child.capitalize() + "'s turn", ear.heard.size() - 1) and game.stage.mascots[game.stage.child].visible, "the %s's turn, said and shown" % game.stage.child)
+			if g == 1:
+				await wait(0.5)
+				await tap(KEY_ENTER)
+			check(await scene("ring", 9), "the phone rings")
+			check(game.show_.child.visible, "with a small picture of the one whose turn it is")
+			if g == 1:
+				await wait(0.5)
+				await tap(KEY_ENTER)
+			check(await scene("call", 9), "it's answered")
+			var c: Dictionary = the_call()
+			order.append(c.place)
+			check(c == game.deck[n] and ear.said(c.say.get_slice("! ", 0).trim_suffix("!"), ear.heard.size() - 1) and game.stage.places[c.place].visible, "%s: shown and said" % c.place)
+			check(await scene("choose", 9), "then come the vehicles")
+			await wait(0.5)
+			if g == 0 and n == 0:
+				await _arrows()
+			if g == 0:
+				for wrong in 3:
+					if game.Calls.VEHICLES[wrong] == c.vehicle:
+						continue
+					await choose(wrong)
+					await wait(0.3)
+					var from: int = ear.heard.size()
+					await tap(KEY_ENTER)
+					check(game.scr == "choose" and game.stage.fool == wrong and ear.said("banana", from), "the %s, which can't help, falls over a banana" % game.Calls.VEHICLES[wrong])
+					wrong_ones[game.Calls.VEHICLES[wrong]] = 1
+					await tap(KEY_RIGHT)
+					check(game.stage.picked == wrong, "nothing else happens meanwhile")
+					await wait(1.9)
+					check(game.scr == "choose" and not game.siren.on, "and it's time to try again")
+			await choose()
+			await tap(KEY_ENTER)
+			check(await scene("drive") and game.stage.kind == c.vehicle, "the %s sets off" % c.vehicle)
+			await waiting()
+			key(KEY_ENTER, true)
+			await wait(0.3)
+			check(game.siren.on and game.siren.players[0].stream == game.sound.sfx["siren_" + game.Plan.KINDS[c.vehicle].siren], "and sounds its own siren")
+			await wait(0.5)
+			key(KEY_ENTER, false)
+			var waits: int = 1 + await clear_the_way()
+			check(waits == 3, "it waited behind the traffic %d times" % waits)
+			check(game.scr == "rescue" and not game.siren.on, "and got there")
+			check(await scene("end", 15), "%s: done" % c.rescue)
+			check(game.drive.fires.all(func(f): return f.size == 0.0) and ear.said("Hooray", ear.heard.size() - 1), "with a cheer")
+			if g == 1:
+				await wait(0.5)
+				await tap(KEY_ENTER)
+				check(game.scr == "end", "an early OK doesn't skip the cheer")
+				await wait(1.5)
+				await tap(KEY_ENTER)
+		check(await scene("party", 15) and game.music.playing == "party", "after five calls, the celebration, with its own music")
+		await wait(1.0)
+		await tap(KEY_ENTER)
+		check(game.scr == "party" and not game.show_.round_.visible, "which an early OK doesn't skip")
+		await wait(3.0)
+		check(game.show_.round_.visible, "and then the button to play again")
+	check(wrong_ones.size() == 3, "every vehicle was wrong once: %s" % [wrong_ones.keys()])
+	check(range(1, 10).all(func(i): return turns[i] != turns[i - 1]) and turns[5] == "frog", "they took turns, and the other one began the second game: %s" % [turns])
+	check(order.slice(0, 5) != order.slice(5), "in another order: %s" % [order])
+	await tap(KEY_ENTER)
+	check(game.scr == "turn" and game.stage.child == "duck", "and the third game is the duck's again")
+	await tap(KEY_ESCAPE)
+	check(game.scr == "title", "Back goes to the title")
 	await wait(0.5)
 	await tap(KEY_ENTER)
-	check(game.scr == "ring", "OK starts, and the phone rings")
-	check(await scene("call", 9), "it's answered by itself if nobody presses")
-	check(await scene("choose", 9), "and after the picture come the vehicles")
-	check(ear.said("The house is on fire"), "the call was said aloud")
+	check(game.stage.child == "duck", "a call that's left halfway is still the same child's turn")
+
+
+func _arrows():
 	check(game.stage.picked == 1, "the one in the middle is picked out")
-	await wait(0.5)
 	for w in [[KEY_RIGHT, 2, "yelp"], [KEY_RIGHT, 0, "wail"], [KEY_LEFT, 2, "yelp"], [KEY_LEFT, 1, "hilo"]]:
 		await tap(w[0])
 		check(game.stage.picked == w[1] and game.siren.on and game.siren.players[0].stream == game.sound.sfx["siren_" + w[2]], "an arrow moves to %s, with its own siren, %s" % [game.Calls.VEHICLES[w[1]], w[2]])
@@ -41,46 +118,11 @@ func _call():
 		_inside()
 	await wait(0.8)
 	check(not game.siren.on, "which is a short one")
-	for wrong in [1, 2]:
-		while game.stage.picked != wrong:
-			await tap(KEY_RIGHT)
-		var from: int = ear.heard.size()
-		await tap(KEY_ENTER)
-		check(game.scr == "choose" and game.stage.fool == wrong and ear.said("banana", from), "%s falls over a banana" % game.Calls.VEHICLES[wrong])
-		await tap(KEY_RIGHT)
-		check(game.stage.picked == wrong, "nothing else happens meanwhile")
-		await wait(1.9)
-		check(game.scr == "choose" and not game.siren.on, "then it's time to try again, as often as they like")
-	while game.stage.picked != 0:
-		await tap(KEY_RIGHT)
-	await tap(KEY_ENTER)
-	check(await scene("drive"), "the fire engine sets off")
-	var n := 0
-	while game.scr == "drive" and n < 9:
-		if await waiting():
-			n += 1
-			print("      waiting %d: %d groups gone, %d units short of the next, at %.1f s" % [n, gone(), (game.drive.next_lot().rear - game.drive.at) if game.drive.next_lot() else 0.0, game.clock])
-			await wait(0.4)
-			key(KEY_ENTER, true)
-			await wait(1.0)
-			key(KEY_ENTER, false)
-			await wait(0.3)
-	check(n == 3, "it waited behind the traffic %d times" % n)
-	check(game.scr == "rescue", "and came to the fire")
-	check(await scene("end", 15), "the fire was put out")
-	check(game.drive.fires.all(func(f): return f.size == 0.0), "all of it")
-	check(ear.said("Hooray"), "and there was a cheer")
-	await wait(0.8)
-	await tap(KEY_ENTER)
-	check(game.scr == "ring", "OK goes round again")
-	await tap(KEY_ESCAPE)
-	check(game.scr == "title", "and Back goes to the title")
 
 
 func _siren():
 	await to_choose()
-	await tap(KEY_LEFT)
-	await wait(0.4)
+	await choose()
 	print("---- OK held from the choice right through")
 	key(KEY_ENTER, true)
 	await scene("drive")
@@ -171,22 +213,24 @@ func _siren():
 
 func _odd():
 	print("---- Back from everywhere")
-	for s in ["ring", "call", "choose", "silly", "drive", "siren", "clear", "rescue", "end"]:
+	var places := 0                          # a rescue of every kind
+	for s in ["turn", "ring", "call", "choose", "silly", "drive", "siren", "clear", "rescue", "rescue", "rescue", "rescue", "rescue", "end", "party"]:
 		await until(func(): return game.scr == "title")
 		await wait(0.5)
-		await tap(KEY_ENTER)
-		if s != "ring":
-			await wait(0.5)
+		for w in ["turn", "ring", "call", "choose"]:
 			await tap(KEY_ENTER)
-		if not s in ["ring", "call"]:
+			if w == "turn":
+				game.deck = game.Calls.CALLS.duplicate()
+				game.nth = 4 if s == "party" else places % 5
+				places += int(s == "rescue")
+			if w == s:
+				break
 			await wait(0.5)
-			await tap(KEY_ENTER)
-			await wait(0.4)
 		if s == "silly":
+			await choose((game.Calls.VEHICLES.find(the_call().vehicle) + 1) % 3)
 			await tap(KEY_ENTER)
-		if s in ["drive", "siren", "clear", "rescue", "end"]:
-			await tap(KEY_LEFT)
-			await wait(0.3)
+		if s in ["drive", "siren", "clear", "rescue", "end", "party"]:
+			await choose()
 			await tap(KEY_ENTER)
 			await scene("drive")
 			await wait(0.5)
@@ -197,22 +241,22 @@ func _odd():
 				while not game.drive.next_lot().is_empty():
 					await tap(KEY_ENTER)
 					await wait(0.3)
-			if s in ["rescue", "end"]:
+			if s in ["rescue", "end", "party"]:
 				while game.scr == "drive":
 					await tap(KEY_ENTER)
 					await wait(0.5)
 				await wait(1.5)
-			if s == "end":
-				await scene("end")
+			if s in ["end", "party"]:
+				await scene(s, 40)
 				await wait(0.3)
 		var was: String = game.scr
-		check(was == {silly = "choose", siren = "drive", clear = "drive"}.get(s, s), "on %s" % s)
+		check(was == {silly = "choose", siren = "drive", clear = "drive"}.get(s, s), "on %s%s" % [s, ", " + the_call().rescue if s == "rescue" else ""])
 		if s == "drive":
 			game.notification(NOTIFICATION_WM_GO_BACK_REQUEST)      # as Android sends it
 			await wait(0.1)
 		else:
 			await tap(KEY_ESCAPE)
-		check(game.scr == "title" and not game.siren.on, "Back goes to the title, and it's quiet")
+		check(game.scr == "title" and not game.siren.on and game.music.playing == "town", "Back goes to the title, and the siren's quiet")
 		key(KEY_ENTER, false)
 		await wait(9.0 if s in ["clear", "rescue"] else 2.5)      # longer than what was going on would have taken
 		check(game.scr == "title", "and nothing left over moves it on")
@@ -220,11 +264,11 @@ func _odd():
 
 	print("---- a controller")
 	await pad(JOY_BUTTON_A)
-	check(game.scr == "ring", "cross is OK")
+	check(game.scr == "turn", "cross is OK")
 	await pad(JOY_BUTTON_X)
 	check(game.scr == "title", "square is Back")
 	await wait(0.5)
-	for i in 3:
+	for i in 4:
 		await pad(JOY_BUTTON_START)
 		await wait(0.5)
 	check(game.scr == "choose", "Start is OK")
@@ -235,7 +279,7 @@ func _odd():
 	await pad(JOY_BUTTON_DPAD_LEFT)
 	await pad(JOY_BUTTON_DPAD_LEFT)
 	check(game.stage.picked == 0, "and so does the D-pad")
-	await wait(0.3)
+	await choose()
 	await pad(JOY_BUTTON_A)
 	await scene("drive")
 	await pad(JOY_BUTTON_A, 1.0)
@@ -249,7 +293,7 @@ func _odd():
 	var seen := {}
 	var t0: float = game.clock
 	var keys := [KEY_ENTER, KEY_ENTER, KEY_ENTER, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]
-	while game.clock - t0 < 150.0:
+	while game.clock - t0 < 420.0:
 		var k: int = keys.pick_random()
 		key(k, true)
 		await wait(randf_range(0.0, 0.12))
@@ -261,4 +305,4 @@ func _odd():
 				key(j, false)
 		await wait(randf_range(0.0, 0.15))
 		seen[game.scr] = seen.get(game.scr, 0) + 1
-	check(seen.has("end") and game.turn >= 2, "two and a half minutes of mashing gets round %d times: %s" % [game.turn, seen])
+	check(seen.has("party") and game.turn >= 5, "seven minutes of mashing does %d calls, and gets to the celebration: %s" % [game.turn, seen])

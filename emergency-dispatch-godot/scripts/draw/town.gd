@@ -6,6 +6,7 @@ extends RefCounted
 const Kit := preload("res://scripts/draw/kit.gd")
 const Plan := preload("res://scripts/plan.gd")
 const V := preload("res://scripts/draw/vehicles.gd")
+const Beings := preload("res://scripts/draw/beings.gd")
 const X := Vector3.RIGHT
 const Y := Vector3.UP
 const Z := Vector3.BACK
@@ -143,6 +144,10 @@ static func gable(k: Kit, w: float, h: float, deep: float, rise: float, roof: Co
 			if s > 0:
 				a.x = w - a.x
 			k.panel(Vector3(a.x, a.y - 0.16, 0.42), Vector3(b.x, b.y - 0.16, 0.42), Vector3(b.x, b.y + 0.10, 0.42), Vector3(a.x, a.y + 0.10, 0.42), Z)
+			# and what's behind that board, under the edge of the roof. Without it the board hangs in the air
+			k.paint(roof.lightened(0.15))
+			k.panel(Vector3(a.x, a.y - 0.16, 0.0), Vector3(b.x, b.y - 0.16, 0.0), Vector3(b.x, b.y - 0.16, 0.42), Vector3(a.x, a.y - 0.16, 0.42), -Vector3(-rise if s == 0 else rise, w / 2, 0).normalized())
+			k.paint(Color("e8dcc2"))
 	boxes.append([k.xf, Vector3(w * 0.12 if not along else 0.0, h, -deep * (0.72 if along else 1.0)), Vector3(w * 0.88 if not along else w, h + rise * 0.62, -deep * 0.28 if along else 0.0)])
 
 
@@ -577,21 +582,51 @@ static func frame(long: float, wide: float, t := 0.20) -> Kit:
 
 # ---------------------------------------------------------------- people
 
-## kind: what they wear. They face +z, and their feet are at 0. One arm is up, and waves
-static func person(tall: float, skin: Color, hair: Color, top: Color, legs: Color, kind: String) -> Kit:
+## How far somebody who sits is lower than somebody who stands, for somebody 1.75 tall
+const SIT := 0.38
+
+
+## kind: what they wear. They face +z, and their feet are at 0. One arm is up, and waves.
+## o.sit: on a bench. o.walk: their legs can swing. o.arms: "wave", "down", or "lap". o.sad: not smiling.
+## Also o.scarf, o.bag, o.tash, and o.plaster, on the right knee
+static func person(tall: float, skin: Color, hair: Color, top: Color, legs: Color, kind: String, o := {}) -> Kit:
 	var k := Kit.new()
 	var child := kind == "kid"
-	k.xf = Transform3D(Basis.from_scale(Vector3.ONE * tall / 1.75), Vector3.ZERO)
+	var feet := Transform3D(Basis.from_scale(Vector3.ONE * tall / 1.75), Vector3.ZERO)
+	k.xf = feet
 	var hw := 0.20 if not child else 0.19
 	for s in [-1.0, 1.0]:                    # shoes and legs
+		if o.has("sit"):
+			_lap(k, s, skin, legs, child)
+			continue
+		if o.has("walk"):                    # no outline, as that doesn't know about legs
+			k.ink = false
+			k.paint("33272a", 0.3)
+			k.slot = 5 if s < 0 else 6
+			k.box(Vector3(s * 0.12 - 0.07, 0, -0.10), Vector3(s * 0.12 + 0.07, 0.10, 0.19), 0.03)
+			k.paint(legs, 0.1)
+			k.slot = 5 if s < 0 else 6
+			k.tube(Vector3(s * 0.12, 0.07, 0), Vector3(s * 0.105, 0.86, 0), 0.085, 8, 0.112)
+			k.slot = 0
+			k.ink = true
+			continue
 		k.paint("33272a", 0.3)
 		k.box(Vector3(s * 0.12 - 0.065, 0, -0.10), Vector3(s * 0.12 + 0.065, 0.10, 0.19), 0.03)
 		if kind != "dress":
 			k.paint(legs, 0.1)
-			k.tube(Vector3(s * 0.12, 0.07, 0), Vector3(s * 0.105, 0.86, 0), 0.078, 8, 0.108)
+			if child:                        # in shorts
+				k.tube(Vector3(s * 0.115, 0.46, 0), Vector3(s * 0.105, 0.86, 0), 0.105, 8, 0.112)
+				k.paint(skin, 0.1)
+				k.tube(Vector3(s * 0.12, 0.07, 0), Vector3(s * 0.115, 0.48, 0), 0.055, 7, 0.070)
+			else:
+				k.tube(Vector3(s * 0.12, 0.07, 0), Vector3(s * 0.105, 0.86, 0), 0.078, 8, 0.108)
 		else:
 			k.paint(skin, 0.1)
 			k.tube(Vector3(s * 0.11, 0.07, 0), Vector3(s * 0.10, 0.60, 0), 0.050, 7, 0.066)
+	if o.has("plaster"):
+		plaster(k, Transform3D(Basis(X, PI / 2), Vector3(0.118, 0.40, 0.055)))
+	if o.has("sit"):
+		k.xf = feet * Transform3D(Basis.IDENTITY, Vector3(0, -SIT, 0))
 	k.paint(top, 0.1)
 	if kind == "dress":
 		k.lathe([Vector2(0.30, 0.48), Vector2(0.22, 0.80), Vector2(0.155, 1.00), Vector2(0.19, 1.26), Vector2(0.17, 1.38), Vector2(0.06, 1.44)], 12, Transform3D(Basis.from_scale(Vector3(1, 1, 0.74)), Vector3.ZERO), 0.3)
@@ -608,19 +643,45 @@ static func person(tall: float, skin: Color, hair: Color, top: Color, legs: Colo
 		k.lathe([Vector2(0.19, 0.80), Vector2(0.188, 0.87)], 12, Transform3D(Basis.from_scale(Vector3(1, 1, 0.72)), Vector3.ZERO))
 	# arms: the left one on the hip or down, the right one up
 	var sleeve := top if kind != "dress" else top.lightened(0.06)
-	for a in [[-1.0, Vector3(-0.235, 1.33, 0), Vector3(-0.34, 1.07, 0.02), Vector3(-0.30, 0.82, 0.12)], [1.0, Vector3(0.235, 1.33, 0), Vector3(0.43, 1.47, 0.04), Vector3(0.47, 1.76, 0.06)]]:
-		k.slot = 4 if a[0] > 0 else 0
+	var held := [[-1.0, Vector3(-0.235, 1.33, 0), Vector3(-0.34, 1.07, 0.02), Vector3(-0.30, 0.82, 0.12)], [1.0, Vector3(0.235, 1.33, 0), Vector3(0.43, 1.47, 0.04), Vector3(0.47, 1.76, 0.06)]]
+	var wave: bool = o.get("arms", "wave") == "wave"
+	match o.get("arms", "wave"):
+		"down":
+			held[1] = [0.5, Vector3(0.235, 1.33, 0), Vector3(0.33, 1.07, 0.03), Vector3(0.32, 0.82, 0.14)]
+		"lap":                               # both hands on the right knee
+			held = [[-1.0, Vector3(-0.225, 1.33, 0), Vector3(-0.25, 1.06, 0.14), Vector3(0.03, 0.97, 0.20)], [1.0, Vector3(0.225, 1.33, 0), Vector3(0.31, 1.07, 0.12), Vector3(0.20, 0.97, 0.20)]]
+	if kind in ["medic", "officer"]:         # a bright band, and a belt
+		k.ink = false
+		k.paint("f3ead2" if kind == "medic" else "e9c04a", 0.3, 0.0, 0.25)
+		k.lathe([Vector2(0.219, 1.13), Vector2(0.221, 1.19)], 12, Transform3D(Basis.from_scale(Vector3(1, 1, 0.74)), Vector3.ZERO))
+		k.ink = true
+	if o.has("scarf"):
+		k.paint("c0392b", 0.1)
+		k.lathe([Vector2(0.10, 1.35), Vector2(0.150, 1.39), Vector2(0.145, 1.46), Vector2(0.09, 1.49)], 10, Transform3D.IDENTITY, -2.0)
+		k.box(Vector3(0.02, 1.08, 0.13), Vector3(0.12, 1.42, 0.18), 0.02)
+	if o.has("bag"):                         # in the left hand, with a heart on it
+		k.paint("c8372c", 0.5)
+		k.box(Vector3(-0.42, 0.44, -0.06), Vector3(-0.22, 0.74, 0.34), 0.03)
+		k.paint("33272a", 0.3)
+		k.box(Vector3(-0.335, 0.74, 0.05), Vector3(-0.305, 0.80, 0.23), 0.01)
+		k.ink = false
+		k.paint("fbf3e2", 0.2, 0.0, 0.2)
+		for s in [-1.0, 1.0]:
+			k.decal(Beings.heart(0.10), Vector3(-0.32 + s * 0.104, 0.59, 0.14), Z * s, Y, X * s)
+		k.ink = true
+	for a in held:
+		k.slot = 4 if a[0] > 0 and wave else 0
 		k.paint(sleeve, 0.1)
-		k.slot = 4 if a[0] > 0 else 0
+		k.slot = 4 if a[0] > 0 and wave else 0
 		k.tube(a[1], a[2], 0.066, 7, 0.056)
-		if kind == "crew" or kind == "jumper":
+		if kind in ["crew", "jumper", "medic", "officer"]:
 			k.tube(a[2], a[3], 0.056, 7, 0.046)
 		else:
 			k.paint(skin, 0.1)
-			k.slot = 4 if a[0] > 0 else 0
+			k.slot = 4 if a[0] > 0 and wave else 0
 			k.tube(a[2], a[3], 0.047, 7, 0.036)
 		k.paint(skin, 0.1)
-		k.slot = 4 if a[0] > 0 else 0
+		k.slot = 4 if a[0] > 0 and wave else 0
 		var up: Vector3 = (a[3] - a[2]).normalized()
 		k.ball(a[3] + up * 0.05, Vector3(0.052, 0.072, 0.036), 7, 5)
 		k.slot = 0
@@ -638,11 +699,29 @@ static func person(tall: float, skin: Color, hair: Color, top: Color, legs: Colo
 	for s in [-1.0, 1.0]:
 		k.ball(c + Vector3(s * 0.043, 0.026, 0.100) * big, Vector3(0.0155, 0.021, 0.012) * big, 6, 4)
 	k.paint("8e2f2a", 0.2)                   # a broad smile, just proud of the face
-	var smile := V.arc(0, 0.014, 0.056, 190, 350, 8)
-	k.decal(smile, c + Vector3(0, -0.040, 0.121) * big, X * big, Y * big, Z)
-	k.paint("fff6ea", 0.2)
-	k.decal([Vector2(-0.044, 0.002), Vector2(-0.036, -0.012), Vector2(0.036, -0.012), Vector2(0.044, 0.002)], c + Vector3(0, -0.040, 0.123) * big, X * big, Y * big, Z)
+	if o.has("sad"):                         # a small mouth turned down, and brows that lean
+		k.decal([Vector2(-0.034, -0.034), Vector2(-0.016, -0.018), Vector2(0.016, -0.018), Vector2(0.034, -0.034), Vector2(0.030, -0.040), Vector2(0.013, -0.029), Vector2(-0.013, -0.029), Vector2(-0.030, -0.040)], c + Vector3(0, -0.030, 0.121) * big, X * big, Y * big, Z)
+		k.paint(hair.darkened(0.2), 0.2)
+		for s in [-1.0, 1.0]:
+			k.decal([Vector2(s * 0.022, 0.066), Vector2(s * 0.066, 0.050), Vector2(s * 0.066, 0.058), Vector2(s * 0.022, 0.076)], c + Vector3(0, 0, 0.122) * big, X * big, Y * big, Z)
+	else:
+		var smile := V.arc(0, 0.014, 0.056, 190, 350, 8)
+		k.decal(smile, c + Vector3(0, -0.040, 0.121) * big, X * big, Y * big, Z)
+		k.paint("fff6ea", 0.2)
+		k.decal([Vector2(-0.044, 0.002), Vector2(-0.036, -0.012), Vector2(0.036, -0.012), Vector2(0.044, 0.002)], c + Vector3(0, -0.040, 0.123) * big, X * big, Y * big, Z)
 	k.ink = true
+	if o.has("ill"):                         # a red nose and cheeks. A thermometer looked like a cigarette
+		k.ink = false
+		k.paint("d9503c", 0.3, 0.0, 0.1)
+		k.ball(c + Vector3(0, -0.012, 0.126) * big, Vector3(0.026, 0.026, 0.020) * big, 8, 5)
+		k.paint("e08a6c", 0.1)
+		for s in [-1.0, 1.0]:
+			k.ball(c + Vector3(s * 0.066, -0.020, 0.088) * big, Vector3(0.024, 0.018, 0.012) * big, 7, 4)
+		k.ink = true
+	if o.has("tash"):
+		k.paint(hair, 0.2)
+		for s in [-1.0, 1.0]:
+			k.ball(c + Vector3(s * 0.026, -0.036, 0.115) * big, Vector3(0.034, 0.014, 0.018) * big, 7, 4)
 	k.paint(hair, 0.35)
 	var cap := Transform3D(Basis(X, -0.32) * Basis.from_scale(Vector3(1, 1, 1.08) * big), c + Vector3(0, 0.012, -0.012) * big)
 	match kind:
@@ -651,11 +730,161 @@ static func person(tall: float, skin: Color, hair: Color, top: Color, legs: Colo
 			k.lathe([Vector2(0.185, 0.035), Vector2(0.185, 0.050), Vector2(0.128, 0.060), Vector2(0.118, 0.13), Vector2(0.07, 0.185), Vector2(0, 0.20)], 14, Transform3D(Basis(X, -0.10) * Basis.from_scale(Vector3(0.95, 1, 1.12) * big), c), 0.6)
 			k.paint("c23a24", 0.6)
 			k.box(c + Vector3(-0.035, 0.075, 0.125) * big, c + Vector3(0.035, 0.150, 0.145) * big, 0.006)
+		"officer":                           # a cap with a peak and a gold badge
+			k.paint("22304f", 0.5)
+			k.lathe([Vector2(0.118, 0.045), Vector2(0.120, 0.085), Vector2(0.158, 0.125), Vector2(0.150, 0.150), Vector2(0, 0.168)], 14, Transform3D(Basis(X, -0.10) * Basis.from_scale(Vector3(1, 1, 1.08) * big), c), 0.5)
+			k.paint("17171d", 0.9)
+			k.box(c + Vector3(-0.085, 0.046, 0.095) * big, c + Vector3(0.085, 0.060, 0.185) * big, 0.008)
+			k.paint("f0c033", 0.9, 0.0, 0.2)
+			k.ball(c + Vector3(0, 0.100, 0.138) * big, Vector3(0.022, 0.026, 0.014) * big, 7, 4)
 		"dress":
 			k.lathe([Vector2(0.116, -0.01), Vector2(0.120, 0.06), Vector2(0.085, 0.135), Vector2(0, 0.160)], 12, cap, -2.0)
 			k.ball(c + Vector3(0, -0.05, -0.065) * big, Vector3(0.115, 0.155, 0.065) * big, 9, 6)
 		_:
 			k.lathe([Vector2(0.114, 0.0), Vector2(0.117, 0.06), Vector2(0.084, 0.132), Vector2(0, 0.156)], 12, cap, -2.0)
+	return k
+
+
+## The legs of somebody on a bench: out over its edge and down. s: which one
+static func _lap(k: Kit, s: float, skin: Color, legs: Color, child: bool):
+	var knee := Vector3(s * 0.125, 0.52, 0.44)
+	k.paint(legs, 0.1)
+	k.tube(Vector3(s * 0.105, 0.53, -0.02), knee if not child else Vector3(s * 0.12, 0.525, 0.30), 0.108, 8, 0.088)
+	if child:
+		k.paint(skin, 0.1)
+		k.tube(Vector3(s * 0.12, 0.525, 0.28), knee, 0.070, 7, 0.068)
+	k.ball(knee, Vector3(0.073, 0.073, 0.073) if child else Vector3(0.09, 0.09, 0.09), 8, 5)
+	k.tube(knee, Vector3(s * 0.125, 0.07, 0.48), 0.068 if child else 0.086, 7, 0.052 if child else 0.07)
+	k.paint("33272a", 0.3)
+	k.box(Vector3(s * 0.125 - 0.065, 0, 0.38), Vector3(s * 0.125 + 0.065, 0.10, 0.67), 0.03)
+
+
+## A big sticking plaster, with stars, whose middle is at `at` and whose face is up
+static func plaster(k: Kit, at: Transform3D):
+	var keep := k.xf
+	k.xf = k.xf * at
+	k.paint("ff8fb0", 0.3, 0.0, 0.15)
+	k.box(Vector3(-0.155, 0.010, -0.058), Vector3(0.155, 0.040, 0.058), 0.012)
+	k.ink = false
+	k.paint("fff6ea", 0.2, 0.0, 0.25)
+	k.crate(Vector3(-0.060, 0.035, -0.050), Vector3(0.060, 0.045, 0.050), "xXYzZ")
+	k.paint("ffd23c", 0.2, 0.0, 0.3)
+	for x in [-0.108, 0.108]:
+		k.decal(Beings.star(0.034), Vector3(x, 0.043, 0), X, -Z, Y)
+	k.ink = true
+	k.xf = keep
+
+
+# ---------------------------------------------------------------- what else can be at the end of the road
+
+static func bench(k: Kit, at: Vector3, long := 1.9):
+	var keep := k.xf
+	k.xf = Transform3D(Basis.IDENTITY, at)
+	for j in 4:
+		k.paint(Color("8a5832").darkened(0.08 * (j % 2)))
+		k.crate(Vector3(-long / 2, 0.36, -0.30 + j * 0.15), Vector3(long / 2, 0.42, -0.17 + j * 0.15), "xXyYzZ")
+		if j < 3:
+			k.crate(Vector3(-long / 2, 0.54 + j * 0.17, -0.38), Vector3(long / 2, 0.67 + j * 0.17, -0.32), "xXyYzZ")
+	k.paint("2c3436")
+	for e in [-long / 2 + 0.2, long / 2 - 0.2]:
+		k.crate(Vector3(e - 0.05, 0, -0.42), Vector3(e + 0.05, 1.0, -0.345), "xXzZ")
+		k.crate(Vector3(e - 0.05, 0, 0.18), Vector3(e + 0.05, 0.36, 0.28), "xXzZ")
+	k.xf = keep
+	boxes.append([Transform3D(Basis.IDENTITY, at), Vector3(-long / 2, 0.30, -0.30), Vector3(long / 2, 0.42, 0.28)])
+	boxes.append([Transform3D(Basis.IDENTITY, at), Vector3(-long / 2, 0.54, -0.38), Vector3(long / 2, 1.0, -0.33)])
+
+
+## A slide, swings, a climbing arch and a fence behind, round the middle of the plot, on the lawn. x is from house_at()
+static func playground() -> Kit:
+	var k := Kit.new()
+	k.ink = false
+	bench(k, Plan.BENCH)
+	var y := 0.16
+	k.paint("d9b777")                        # bark to fall on
+	k.decal(Array(V.arc(0, 0, 1.0, 0, 340, 18)).map(func(p): return Vector2(p.x * 8.0, p.y * 2.9)), Vector3(-0.5, y + 0.005, -14.0), X, Z, Y)
+	# the slide, its steps at the back
+	var s := Vector3(2.4, y, -14.6)
+	k.paint("e0532f", 0, 0, 0.1)
+	for z in [-0.55, 0.55]:
+		for x in [0.0, 1.1]:
+			k.tube(s + Vector3(x, 0, z), s + Vector3(x, 3.5, z), 0.07, 6)
+	k.panel(s + Vector3(-0.2, 3.35, -0.75), s + Vector3(1.3, 3.35, -0.75), s + Vector3(0.55, 4.25, 0), s + Vector3(0.55, 4.25, 0), Vector3(0, 0.6, -0.8))
+	k.panel(s + Vector3(-0.2, 3.35, 0.75), s + Vector3(1.3, 3.35, 0.75), s + Vector3(0.55, 4.25, 0), s + Vector3(0.55, 4.25, 0), Vector3(0, 0.6, 0.8))
+	boxes.append([Transform3D(Basis.IDENTITY, s), Vector3(-0.1, 1.9, -0.6), Vector3(1.2, 3.6, 0.6)])
+	k.paint("3a6fb0", 0, 0, 0.1)
+	k.crate(s + Vector3(-0.05, 1.95, -0.6), s + Vector3(1.15, 2.1, 0.6), "xXyYzZ")
+	k.paint("f0b429", 0, 0, 0.15)
+	k.hexa([s + Vector3(-3.4, 0.25, -0.42), s + Vector3(0, 2.0, -0.42), s + Vector3(-3.4, 0.35, -0.42), s + Vector3(0, 2.1, -0.42), s + Vector3(-3.4, 0.25, 0.42), s + Vector3(0, 2.0, 0.42), s + Vector3(-3.4, 0.35, 0.42), s + Vector3(0, 2.1, 0.42)], 0.02)
+	for z in [-0.48, 0.44]:
+		k.hexa([s + Vector3(-3.45, 0.25, z), s + Vector3(0, 2.0, z), s + Vector3(-3.45, 0.62, z), s + Vector3(0, 2.45, z), s + Vector3(-3.45, 0.25, z + 0.06), s + Vector3(0, 2.0, z + 0.06), s + Vector3(-3.45, 0.62, z + 0.06), s + Vector3(0, 2.45, z + 0.06)], 0.01)
+	# two swings
+	var w := Vector3(-5.6, y, -14.2)
+	k.paint("3f8a78", 0, 0, 0.1)
+	for x in [0.0, 3.6]:
+		for z in [-0.9, 0.9]:
+			k.tube(w + Vector3(x, 0, z), w + Vector3(x, 2.9, 0), 0.06, 6)
+	k.tube(w + Vector3(-0.15, 2.9, 0), w + Vector3(3.75, 2.9, 0), 0.06, 6)
+	boxes.append([Transform3D(Basis.IDENTITY, w), Vector3(0, 2.8, -0.08), Vector3(3.6, 2.95, 0.08)])
+	for x in [0.95, 2.65]:
+		k.paint("cfcac0")
+		for e in [-0.28, 0.28]:
+			k.crate(w + Vector3(x + e - 0.015, 0.65, -0.015), w + Vector3(x + e + 0.015, 2.9, 0.015), "xXZ")
+		k.paint("c8372c", 0, 0, 0.1)
+		k.crate(w + Vector3(x - 0.34, 0.58, -0.16), w + Vector3(x + 0.34, 0.66, 0.16), "xXyYzZ")
+	k.paint("e8dcc2")                        # a fence, and bushes along it
+	for i in 44:
+		k.crate(Vector3(-9.4 + i * 0.52, y, -18.1), Vector3(-9.16 + i * 0.52, 1.25, -18.04), "xXYZ")
+	for h in [0.45, 0.95]:
+		k.crate(Vector3(-9.4, h, -18.16), Vector3(13.4, h + 0.1, -18.1), "YZ")
+	for i in 9:
+		k.paint(Color("566d38").lightened(0.06 * (i % 3)))
+		k.ball(Vector3(-9.0 + i * 2.7, 0.8, -19.4), Vector3(1.6, 1.3 + 0.35 * (i % 2), 1.0), 8, 5)
+	return k
+
+
+## The tree the cat is in, with one bare branch that reaches out over the kerb
+static func tall_tree() -> Kit:
+	var k := Kit.new()
+	k.ink = false
+	var t := Plan.TREE
+	var b := Plan.BRANCH
+	k.paint("4b3a2c")                        # earth round its foot
+	k.decal(Array(V.arc(0, 0, 1.15, 0, 340, 14)), t + Vector3(0, 0.012, 0), X, Z, Y)
+	k.paint("6a4c38")
+	k.lathe([Vector2(0.62, 0), Vector2(0.42, 0.5), Vector2(0.34, 2.5), Vector2(0.30, 5.6), Vector2(0.18, 8.0)], 10, Transform3D(Basis.IDENTITY, t))
+	k.pipe([t + Vector3(0, 4.9, 0), t.lerp(b, 0.35) * Vector3(1, 0, 1) + Vector3(0, 5.55, 0), t.lerp(b, 0.75) * Vector3(1, 0, 1) + Vector3(0, b.y - 0.17, 0), b + Vector3(0, -0.12, 0), b + (b - t) * Vector3(0.28, 0, 0.28) + Vector3(0, 0.10, 0)], 0.125, 7)
+	k.tube(t + Vector3(0, 5.2, 0), t + Vector3(1.9, 7.2, 0.6), 0.16, 7, 0.10)
+	k.tube(t + Vector3(0, 5.6, 0), t + Vector3(-1.2, 7.6, -0.9), 0.15, 7, 0.10)
+	var balls := [[0.0, 8.2, -0.2, 2.1, "4d6233"], [1.9, 7.7, 0.5, 1.7, "56703a"], [-1.7, 8.1, -0.9, 1.6, "4a6034"], [0.7, 7.9, 1.3, 1.45, "5d763c"], [0.4, 7.6, -1.6, 1.5, "44592f"],
+			[1.0, 9.5, 0.2, 1.65, "6b8342"], [-0.8, 9.6, 0.1, 1.55, "64803f"], [0.2, 10.5, 0.0, 1.2, "7d9149"]]
+	for c in balls:
+		k.paint(c[4])
+		k.ball(t + Vector3(c[0], c[1], c[2]), Vector3(c[3], c[3] * 0.82, c[3]), 11, 7)
+		c[0] += t.x
+		c[1] += t.y
+		c[2] += t.z
+		boxes.append([Transform3D.IDENTITY, Vector3(c[0], c[1], c[2]) - Vector3.ONE * c[3] * 0.62, Vector3(c[0], c[1], c[2]) + Vector3.ONE * c[3] * 0.62])
+	_hollow(k, balls)
+	boxes.append([Transform3D(Basis.IDENTITY, t), Vector3(-0.3, 0, -0.3), Vector3(0.3, 7.0, 0.3)])
+	return k
+
+
+## What makes grandpa feel better: a warm blanket over his knees, and a cup of tea beside him
+static func comfort() -> Kit:
+	var k := Kit.new()
+	var tall := Transform3D(Basis.from_scale(Vector3.ONE * 1.08), Vector3.ZERO)
+	k.xf = tall
+	k.paint("2f7f9a", 0.05, 0.0, 0.05)
+	k.taper(Vector3(-0.30, 0.18, -0.10), Vector3(0.30, 0.18, 0.60), Vector3(-0.25, 0.18, -0.08), Vector3(0.25, 0.655, 0.53), 0.05)
+	k.ink = false
+	for i in 3:
+		k.paint(["f0c35a", "e9e2cf", "f0c35a"][i], 0.05, 0.0, 0.1)
+		var x := -0.17 + i * 0.17
+		k.panel(Vector3(x - 0.03, 0.659, -0.04), Vector3(x + 0.03, 0.659, -0.04), Vector3(x + 0.03, 0.659, 0.49), Vector3(x - 0.03, 0.659, 0.49), Y)
+		k.panel(Vector3(x * 1.17 - 0.03, 0.20, 0.603), Vector3(x * 1.17 + 0.03, 0.20, 0.603), Vector3(x + 0.03, 0.61, 0.544), Vector3(x - 0.03, 0.61, 0.544), Z)
+	k.ink = true
+	k.paint("e9e4d6", 0.9)
+	k.lathe([Vector2(0.07, 0.0), Vector2(0.095, 0.02), Vector2(0.105, 0.17), Vector2(0.085, 0.17), Vector2(0.08, 0.13), Vector2(0, 0.13)], 12, Transform3D(Basis.IDENTITY, Vector3(-0.56, 0.39, 0.0)))
 	return k
 
 
@@ -885,27 +1114,56 @@ static func _hollow(k: Kit, balls: Array):
 	k.ix = out
 
 
-const FAMILY := [[1.72, "c98f68", "3a2a22", "b5762a", "3f4a63", "jumper", 6.3, -9.1, -0.20], [1.64, "a8714d", "2a1d1a", "9c3a3a", "000000", "dress", 7.2, -8.8, -0.30],
-	[1.12, "b98058", "33231d", "2f7f78", "5a4a3a", "kid", 7.95, -8.4, -0.40], [1.80, "8a5a3c", "1d1514", "2b3148", "2b3148", "crew", 5.1, -8.7, -0.05]]
+## Everybody there is: [how tall, skin, hair, top, legs, what they wear, and the rest as person() takes it]
+const CAST := {
+	dad = [1.72, "c98f68", "3a2a22", "b5762a", "3f4a63", "jumper", {}],
+	mum = [1.64, "a8714d", "2a1d1a", "9c3a3a", "000000", "dress", {}],
+	kid = [1.12, "b98058", "33231d", "2f7f78", "5a4a3a", "kid", {}],
+	girl = [1.18, "8a5a3c", "1d1514", "d9a032", "000000", "dress", {}],
+	boy = [1.14, "d3a07a", "7a4a26", "c0452f", "39506e", "kid", {}],
+	crew = [1.80, "8a5a3c", "1d1514", "2b3148", "2b3148", "crew", {}],
+	hurt = [1.16, "b98058", "33231d", "3f78b8", "4a4150", "kid", {sit = 1, arms = "lap", sad = 1}],
+	better = [1.16, "b98058", "33231d", "3f78b8", "4a4150", "kid", {plaster = 1}],
+	poorly = [1.66, "d6a582", "dcd8d0", "7a8a5c", "5b5148", "jumper", {sit = 1, arms = "lap", sad = 1, scarf = 1, ill = 1}],
+	well = [1.66, "d6a582", "dcd8d0", "7a8a5c", "5b5148", "jumper", {sit = 1, scarf = 1}],
+	medic = [1.74, "a8714d", "2a1d1a", "2f8a5c", "24463a", "medic", {walk = 1, arms = "down", bag = 1}],
+	officer = [1.78, "c98f68", "3a2a22", "2f4f8f", "22304f", "officer", {walk = 1, arms = "down"}]}
+## Where the ones stand that aren't in Plan.PLACES as people. The walkers turn every way, so they're whole
+const SEATED := {hurt = "playground", better = "playground", poorly = "cottage", well = "cottage"}
 
 
-## The family, on the lawn by the fence, a house's width from the fire. And one of the crew. [[mesh, outline, shadow, place, yaw]]
-static func family() -> Array:
-	var o := []
-	for p in FAMILY:
-		var k := person(p[0] * 1.12, Color(p[1]), Color(p[2]), Color(p[3]), Color(p[4]), p[5])
-		var at := Vector3(Plan.house_at() + p[6], 0.16, p[7])
+## Everybody, as {who: [mesh, outline, shadow]}, without what nobody sees of them where they stand
+static func cast() -> Dictionary:
+	var o := {}
+	for who in CAST:
+		var p: Array = CAST[who]
+		var big: float = p[0] * 1.12
+		var k := person(big, Color(p[1]), Color(p[2]), Color(p[3]), Color(p[4]), p[5], p[6])
 		var from := []
-		for v in Plan.views("house"):
-			for turn in [-0.35, 0.0, 0.35]:
-				from.append((v[0] - at) * Basis(Y, p[8] + turn))
-		k.trim(from, 0.25)
+		var h := Vector3(Plan.house_at(), 0, 0)
+		for place in Plan.PLACES:
+			var at := []
+			for q in Plan.PLACES[place].people:
+				if q[0] == who:
+					at.append([Vector3(q[1], 0.16, q[2]), q[3]])
+			if SEATED.get(who, "") == place:
+				at.append([Plan.BENCH, 0.0])
+				at.append([Plan.BENCH + Vector3(0.1, 0, 0.9), 0.0])
+			for q in at:
+				for v in Plan.around(place):
+					for turn in [-0.35, 0.0, 0.35]:
+						from.append((v[0] - h - q[0]) * Basis(Y, q[1] + turn))
+		if not p[6].has("walk"):
+			k.trim(from, 0.25)
 		var s := Kit.new()
 		s.ink = false
-		s.xf = Transform3D(Basis.from_scale(Vector3.ONE * p[0] * 1.12 / 1.75), Vector3.ZERO)
-		s.crate(Vector3(-0.17, 0.02, -0.08), Vector3(0.17, 1.40, 0.08), "xXyYzZ")
-		s.ball(Vector3(0, 1.62, 0), Vector3(0.11, 0.15, 0.11), 6, 4)
-		o.append([k.mesh(true), k.ink_mesh(), s.mesh(), at, p[8]])
+		var low := Vector3(0, -SIT, 0) if p[6].has("sit") else Vector3.ZERO
+		s.xf = Transform3D(Basis.from_scale(Vector3.ONE * big / 1.75), Vector3.ZERO)
+		s.crate(Vector3(-0.17, 0.02 - low.y, -0.08) + low, Vector3(0.17, 1.40, 0.08) + low, "xXyYzZ")
+		s.ball(Vector3(0, 1.62, 0) + low, Vector3(0.11, 0.15, 0.11), 6, 4)
+		if p[6].has("sit"):
+			s.crate(Vector3(-0.19, 0.02, 0.40), Vector3(0.19, 0.58, 0.52), "xXyYzZ")
+		o[who] = [k.mesh(true), k.ink_mesh(), s.mesh()]
 	return o
 
 
@@ -925,8 +1183,9 @@ static func whole_street() -> Dictionary:
 			o.fixed.append(k.mesh())
 	var n := boxes.size()
 	var k := house()
-	for i in range(n, boxes.size()):         # the house was made round its own middle
-		boxes[i][0].origin += Plan.house()
+	var street_boxes := boxes.slice(0, n)    # the house's shadow is its own, as it isn't at every place
+	boxes = boxes.slice(n)
+	o.house_shade = shadows()
 	var near := []
 	for v in from:
 		near.append([v[0] - Plan.house()] + v.slice(1))
@@ -935,7 +1194,9 @@ static func whole_street() -> Dictionary:
 		var some: Kit = bits(x0 + n_ * 32.0, minf(x0 + n_ * 32.0 + 28.1, x1), h).trim(from)
 		if some.ix.size():
 			o.fixed.append(some.mesh())
+	boxes = street_boxes
 	o.shade = shadows()
+	boxes = []
 	o.ground = ground(x0, x1, h).trim(from).mesh()
 	# trees and lamps take turns along both kerbs, and more trees stand in the park
 	var rng := RandomNumberGenerator.new()
@@ -970,8 +1231,33 @@ static func whole_street() -> Dictionary:
 	o.tree_far = tree(true).mesh()
 	o.tree_shade = tree_shade().mesh()
 	o.lamp = lamp().mesh()
-	o.family = family()
+	o.cast = cast()
+	# what stands at each place, round house_at()
+	var round_ := from.map(func(v): return [v[0] - Vector3(h, 0, 0)] + v.slice(1))
+	for p in [["playground", playground], ["tall_tree", tall_tree], ["cottage", seat]]:
+		boxes = []
+		var made: Kit = p[1].call().trim(round_)
+		o[p[0]] = [made.mesh(), shadows()]
+	o.comfort = comfort().meshes()
+	o.stuck = stuck().meshes()
+	for a in ["cat", "dog"]:
+		o[a] = Beings.make(a).meshes() + [Beings.shade(a).mesh()]
+	o.ladder = [V.ladder(false).meshes(), V.ladder(true).meshes()]
 	return o
+
+
+static func seat() -> Kit:
+	var k := Kit.new()
+	k.ink = false
+	bench(k, Plan.BENCH)
+	return k
+
+
+## The plaster by itself, for the knee of somebody who sits
+static func stuck() -> Kit:
+	var k := Kit.new()
+	plaster(k, Transform3D(Basis.from_scale(Vector3.ONE * 1.16 * 1.12 / 1.75) * Basis(X, 1.05), Vector3.ZERO))
+	return k
 
 
 static func tree_shade() -> Kit:
@@ -1005,6 +1291,8 @@ static func yard() -> Dictionary:
 static func room() -> Dictionary:
 	var from := Plan.views("ring").map(func(v): return [v[0] - Plan.OFFICE] + v.slice(1))
 	var o := {office = office().trim(from).mesh(), desk = desk().trim(from).mesh()}
+	for a in ["duck", "frog"]:               # also in the yard, for the celebration
+		o[a] = Beings.make(a).meshes() + [Beings.shade(a).mesh()]
 	for w in [["phone", phone()], ["handset", handset()], ["things", desk_things()]]:
 		o[w[0]] = w[1].trim(from.map(func(v): return v[0] - Vector3(0, DESK, 0)), 0.2).meshes()
 	return o

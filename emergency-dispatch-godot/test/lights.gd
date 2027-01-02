@@ -13,6 +13,10 @@ func _process(dt):
 	super(dt)
 	if not watching:
 		return
+	if game.clock - game.scene_at < 0.1:     # a cut to another scene isn't the lights changing
+		was.clear()
+		before.clear()
+		return
 	frames += 1
 	for k in game.stage.vehicles:
 		var t: Node3D = game.stage.vehicles[k]
@@ -26,6 +30,8 @@ func _process(dt):
 			changes[t] = changes.get(t, 0) + 1
 		was[t] = first
 		if before.has(t):
+			if absf(g - before[t]) >= 0.1:
+				print("a jump of %.2f on the %s, %.2f s into %s" % [absf(g - before[t]), k, game.clock - game.scene_at, game.scr])
 			steepest = maxf(steepest, absf(g - before[t]))
 		before[t] = g
 
@@ -33,19 +39,25 @@ func _process(dt):
 ## How much of the whole picture looks different, by more than a tenth, between one lamp at its brightest and the other
 func _spread(what: String):
 	var v: Node3D = game.stage.vehicles[game.stage.WHO[game.stage.picked] if game.scr == "choose" else game.stage.kind]
-	var two := []
-	for i in 2:
-		await until(func(): return v.beat[i] > 0.985)
+	var three := []
+	await until(func(): return v.beat[0] > 0.985)
+	for i in 3:                              # the second shows what else is moving: the camera, and people. Then straight to the other lamp
+		if i == 2:
+			game.stage.clock += v.LIGHTS / 2
+		if i:
+			await get_tree().process_frame
+			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var im: Image = (page if page else get_viewport()).get_texture().get_image()
 		im.resize(320, 180, Image.INTERPOLATE_BILINEAR)
-		two.append(im)
-	var n := 0
-	for y in 180:
-		for x in 320:
-			if absf(two[0].get_pixel(x, y).get_luminance() - two[1].get_pixel(x, y).get_luminance()) > 0.1:
-				n += 1
-	check(n / 57600.0 < 0.10, "%s: the lights change %.1f%% of the picture" % [what, n / 576.0])
+		three.append(im)
+	var n := [0, 0]
+	for i in 2:
+		for y in 180:
+			for x in 320:
+				if absf(three[i].get_pixel(x, y).get_luminance() - three[i + 1].get_pixel(x, y).get_luminance()) > 0.1:
+					n[i] += 1
+	check((n[1] - n[0]) / 57600.0 < 0.10, "%s: the lights change %.1f%% of the picture, and what moves %.1f%%" % [what, (n[1] - n[0]) / 576.0, n[0] / 576.0])
 
 
 func _told(what: String):
@@ -54,6 +66,8 @@ func _told(what: String):
 	check(most > 1.0 and most < 2.0, "%s: %.2f changes a second, over %.0f s" % [what, most, secs])
 	frames = 0
 	changes.clear()
+	was.clear()
+	before.clear()
 
 
 func _ready():
@@ -67,20 +81,26 @@ func _ready():
 		await _spread("picking the " + game.Calls.VEHICLES[game.stage.picked])
 		await tap(KEY_RIGHT)
 		await wait(1.5)
-	await tap(KEY_LEFT)
-	await wait(0.3)
-	await tap(KEY_ENTER)
-	await scene("drive")
-	await waiting()
-	await wait(0.5)
-	await _spread("waiting in the drive")
+	for n in 5:
+		await tap(KEY_ESCAPE)
+		skip_to = n
+		await to_drive()
+		await waiting()
+		await wait(0.5)
+		await _spread("%s, waiting" % game.stage.kind)
+		watching = true
+		while await waiting():
+			await wait(1.5)
+			await tap(KEY_ENTER, 1.5)
+		await scene("rescue")
+		await wait(3.0)
+		watching = false
+		_told("%s, in the drive" % game.stage.kind)
+		await _spread("at the %s" % game.stage.place)
+	await scene("party", 30)
 	watching = true
-	for i in 3:
-		await wait(2.0)
-		await tap(KEY_ENTER, 1.5)
-	await scene("rescue")
+	await wait(13.0)
 	watching = false
-	_told("in the drive")
-	await _spread("at the house, with the water and the smoke moving")
+	_told("all three at the celebration")
 	check(steepest < 0.1, "they swell and fade: %.2f at most from one frame to the next" % steepest)
 	finish()

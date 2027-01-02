@@ -105,4 +105,5 @@ func _ready():
 		await wait(0.2 + i * 0.013)
 		starts.append(roundi(_ends()[0] * 1000))
 	print("      %s ms" % [starts])
+	p.stop()
 	finish()

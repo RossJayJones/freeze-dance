@@ -1,63 +1,65 @@
 extends "res://test/kit.gd"
-## Test only: a picture of every screen.   -- out=<folder> size=1920x1080
+## Test only: a picture of every screen.   -- out=<folder> size=1920x1080 only=<number of one call>
 
 func _ready():
 	await open()
 	await wait(0.8)
-	await snap("01-title")
-	await tap(KEY_ENTER)
-	await wait(0.6)
-	await snap("02-ring")
-	await tap(KEY_ENTER)
-	await wait(1.4)
-	await snap("03-call")
-	await tap(KEY_ENTER)
-	await wait(0.9)
-	await snap("04-choose")
-	await tap(KEY_ENTER)
-	await wait(0.6)
-	await snap("05-silly")
-	for i in 3:
-		await wait(0.25)
-		await snap("05-silly-%d" % (i + 2))
-	await wait(1.0)
-	await tap(KEY_LEFT)
-	await wait(0.6)
-	await snap("06-fire-picked")
-	await tap(KEY_ENTER)
-	await scene("drive")
-	await waiting()
-	await wait(3.4)
-	await snap("07-waiting")
-	key(KEY_ENTER, true)
-	await wait(0.35)
-	await snap("08-siren")
-	await wait(0.65)
-	key(KEY_ENTER, false)
-	await wait(0.6)
-	await snap("09-passing")
-	await waiting()
-	await tap(KEY_ENTER)
-	await wait(1.6)
-	await snap("10-two-cars")
-	await waiting()
-	await tap(KEY_ENTER)
-	for i in 5:
-		await snap("11-bus-%d" % (i + 1))
+	await snap("0-title")
+	for n in 5:
+		if opt.has("only") and int(opt.only) != n:
+			continue
+		await until(func(): return game.scr == "title")
 		await wait(0.5)
-	await scene("rescue")
-	await wait(1.9)
-	await snap("12-hose")
-	await wait(1.4)
-	await snap("13-steam")
-	await scene("end")
-	await wait(2.8)
-	await snap("14-end")
-	game.to_lag()
-	await wait(0.2)
-	key(KEY_ENTER, true)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	await snap("15-lag")
-	key(KEY_ENTER, false)
+		await tap(KEY_ENTER)
+		game.deck = game.Calls.CALLS.duplicate()
+		game.nth = n
+		if n % 2:
+			game.turn += 1
+			game.to_turn()
+		await wait(0.8)
+		var p := "%d-" % (n + 1)
+		await snap(p + "a-turn")
+		await tap(KEY_ENTER)
+		await wait(0.6)
+		await snap(p + "b-ring")
+		await tap(KEY_ENTER)
+		await wait(2.0)
+		await snap(p + "c-call")
+		await tap(KEY_ENTER)
+		await wait(0.5)
+		await choose((game.Calls.VEHICLES.find(the_call().vehicle) + 1) % 3)
+		await tap(KEY_ENTER)
+		await wait(0.55)
+		await snap(p + "d-silly")
+		await wait(1.5)
+		await choose()
+		await wait(0.4)
+		await snap(p + "e-picked")
+		await tap(KEY_ENTER)
+		await scene("drive")
+		var i := 0
+		while await waiting():
+			i += 1
+			if i == 1:
+				await wait(3.4)
+			await snap(p + "f-waiting-%d" % i)
+			key(KEY_ENTER, true)
+			await wait(0.8)
+			key(KEY_ENTER, false)
+			await wait(0.5)
+			await snap(p + "f-waiting-%d-gone" % i)
+		for k in 8:
+			if game.scr != "rescue":
+				break
+			await wait(0.85 if k else 0.5)
+			await snap(p + "g-rescue-%d" % k)
+		await scene("end")
+		await wait(2.0)
+		await snap(p + "h-end")
+		if n < 4:
+			await tap(KEY_ESCAPE)
+	if not opt.has("only"):
+		await scene("party", 30)
+		await wait(4.0)
+		await snap("6-party")
 	finish()

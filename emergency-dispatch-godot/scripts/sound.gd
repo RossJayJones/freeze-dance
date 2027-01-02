@@ -67,6 +67,29 @@ func _note(f: float, d: float, len: float, kind := "sine", v := 0.2, slide := 0.
 		b[i0 + i] += s * v * pow(0.001 / v, u) * minf(1.0, i / 40.0)
 
 
+## Something like a voice: a buzz whose pitch goes through three notes, heard through a mouth that rings at `mouth`. growl: how many times
+## a second it flutters
+func _voice(d: float, len: float, f: Array, v: float, mouth: float, growl: float):
+	var i0 := int(d * RATE)
+	var m := int(len * RATE)
+	var ph := 0.0
+	var y1 := 0.0
+	var y2 := 0.0
+	var r := exp(-PI * mouth * 0.35 / RATE)
+	var c := 2.0 * r * cos(TAU * mouth / RATE)
+	for i in mini(m, b.size() - i0):
+		var u := float(i) / m
+		ph += (lerpf(f[0], f[1], u * 2.0) if u < 0.5 else lerpf(f[1], f[2], u * 2.0 - 1.0)) / RATE
+		var x := 1.0 - 2.0 * (ph - floorf(ph))
+		var y := x * (1.0 - r) * 2.2 + c * y1 - r * r * y2
+		y2 = y1
+		y1 = y
+		var env := minf(1.0, u * 12.0) * minf(1.0, (1.0 - u) * 5.0)
+		if growl:
+			env *= 0.55 + 0.45 * sin(TAU * growl * i / RATE)
+		b[i0 + i] += (y * 0.8 + x * 0.12) * v * env
+
+
 ## Noise through a filter that sweeps from freq to sweep
 func _noise(d: float, len: float, v: float, freq: float, sweep: float):
 	var i0 := int(d * RATE)
@@ -136,6 +159,28 @@ func _make() -> Dictionary:
 	for i in 5:
 		_note([523, 659, 784, 1047, 1319][i], i * 0.1, 0.35, "triangle", 0.14)
 	_done("cheer")
+	# the two children's animals, and the one in the tree and the one on the road
+	_buf(0.75)
+	for d in [0.0, 0.22, 0.44]:
+		_voice(d, 0.17, [330.0, 400.0, 290.0], 0.24, 1150.0, 0.0)
+	_done("quack")
+	_buf(0.9)
+	_voice(0.0, 0.26, [120.0, 135.0, 190.0], 0.30, 620.0, 32.0); _voice(0.36, 0.42, [130.0, 150.0, 245.0], 0.30, 760.0, 32.0)
+	_done("ribbit")
+	_buf(0.8); _voice(0.0, 0.72, [520.0, 800.0, 470.0], 0.22, 1700.0, 0.0); _done("meow")
+	_buf(0.9); _voice(0.0, 0.85, [58.0, 62.0, 56.0], 0.34, 300.0, 24.0); _done("purr")
+	_buf(0.5); _voice(0.0, 0.15, [210.0, 340.0, 170.0], 0.34, 700.0, 0.0); _voice(0.24, 0.16, [220.0, 360.0, 170.0], 0.34, 760.0, 0.0); _done("woof")
+	_buf(0.7); _note(1500, 0, 0.22, "sine", 0.14, 2100); _note(2100, 0.24, 0.42, "sine", 0.14, 1350); _done("whistle")
+	_buf(1.3)                                # the ladder's motor
+	for i in 13:
+		_note(150 + i * 7, i * 0.095, 0.12, "triangle", 0.10)
+	_done("motor")
+	_buf(0.4); _noise(0, 0.05, 0.3, 4000, 1500); _note(420, 0.02, 0.2, "sine", 0.22, 900); _note(1260, 0.14, 0.24, "sine", 0.08); _done("stick")
+	_buf(0.6); _noise(0, 0.35, 0.25, 900, 300); _note(523, 0.10, 0.4, "sine", 0.10); _note(784, 0.22, 0.36, "sine", 0.10); _done("puff")
+	_buf(0.8)
+	for i in 5:
+		_voice(i * 0.13, 0.10, [430.0 - i * 14, 560.0 - i * 18, 400.0 - i * 14], 0.17, 1250.0, 0.0)
+	_done("giggle")
 	_buf(0.05); _note(1000, 0, 0.045, "sine", 0.3); _done("blip")     # for the lag test
 	for k in ["wail", "hilo", "yelp"]:
 		sfx["siren_" + k] = loop(k)

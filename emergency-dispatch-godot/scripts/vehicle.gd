@@ -18,6 +18,7 @@ var beat := [0.0, 0.0]
 var rolled := 0.0
 var spring := Vector3.ZERO               # how far the body is up, forward and sideways
 var pushed := Vector3.ZERO
+var lean := Vector3.ZERO                 # where that puts its roof
 var speed := 0.0
 var clock := 0.0
 var lamp_clock := 0.0                    # the same for all of them
@@ -51,17 +52,25 @@ func _init(k: String, shade: Material):
 	clock = randf() * 9.0
 
 
-static func shape(k: String) -> Array:
-	return Store.thing("vehicle_" + k, func(): return make(k))
+## part: "drive" or "rescue" has only the sides that are seen there. That's half the triangles
+static func shape(k: String, part := "") -> Array:
+	return Store.thing("vehicle_" + k + part, func(): return make(k, false, part))
 
 
 ## Only for the bake. whole: with the sides that the game never shows, for the icon
-static func make(k: String, whole := false) -> Array:
+static func make(k: String, whole := false, part := "") -> Array:
 	var V: GDScript = load("res://scripts/draw/vehicles.gd")
 	var kit: RefCounted = V.make(k)
+	var plain := k.trim_suffix("_bare")
 	if not whole:
-		kit.trim(Plan.eyes(k), 0.10)
-	return kit.meshes() + [V.shade(k).mesh()]
+		kit.trim(Plan.eyes(plain, part), 0.10)
+	return kit.meshes() + [V.shade(plain).mesh()]
+
+
+## Put on another shape of the same vehicle
+func wear(made: Array):
+	for i in 2:
+		skins[i].mesh = made[i]
 
 
 ## How brightly each lamp glows, 0 to 1. They swell and fade in turn, and never blink
@@ -98,3 +107,4 @@ func _process(dt: float):
 	var s := spring + Vector3(0.006 * sin(clock * 31.0), 0, 0.005 * sin(clock * 23.0)) + Vector3(0.012 * sin(rolled * 0.9), 0, 0.010 * sin(rolled * 0.63)) * minf(1.0, speed)
 	mat.set_shader_parameter("sway", s)
 	ink.set_shader_parameter("sway", s)
+	lean = Vector3(s.y, s.x, s.z)

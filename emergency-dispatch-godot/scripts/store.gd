@@ -4,8 +4,9 @@ extends RefCounted
 ## each thing is made here the first time it's wanted.
 
 const PATH := "res://baked/things.res"
-const FROM := ["res://scripts/sound.gd", "res://scripts/pictures.gd", "res://scripts/plan.gd", "res://scripts/drive.gd",
-	"res://scripts/draw/kit.gd", "res://scripts/draw/town.gd", "res://scripts/draw/vehicles.gd", "res://sirens/wail.wav", "res://sirens/hilo.wav", "res://sirens/yelp.wav"]
+const FROM := ["res://scripts/sound.gd", "res://scripts/pictures.gd", "res://scripts/plan.gd", "res://scripts/drive.gd", "res://scripts/calls.gd", "res://scripts/draw/beings.gd",
+	"res://scripts/draw/kit.gd", "res://scripts/draw/town.gd", "res://scripts/draw/vehicles.gd", "res://sirens/wail.wav", "res://sirens/hilo.wav", "res://sirens/yelp.wav",
+	"res://music/town.wav", "res://music/party.wav"]
 const DRAWN := "res://art/photos"        # and every picture in here
 
 static var things := {}

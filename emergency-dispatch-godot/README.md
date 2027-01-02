@@ -1,11 +1,9 @@
 # Emergency Dispatch
 
 A game for two four-year-olds who share one remote and can't read yet, made with Godot 4.7.
-The phone rings, a picture shows what's wrong, and the child picks who can help. Then the
-fire engine drives across town, and holding OK sounds the siren that clears the traffic.
-
-**One whole call is built,** the house on fire, in 3D. Still to come: the other four calls, taking
-turns, music, and the celebration after five calls.
+The phone rings, a picture shows what's wrong, and the child picks who can help. Then the fire engine,
+ambulance or police car drives across town, and holding OK sounds the siren that clears the traffic.
+Five calls make a game, and the children take turns.
 
 ## Run it
 
@@ -28,6 +26,9 @@ It opens full screen. Add `--windowed --resolution 1280x720` for a window. On a 
 
 ## How it goes
 
+The duck and the frog are the two children. Before every call one of them shows whose turn it is, and stays in
+the corner until the call is done. Five is an odd number, so the other child begins the next game.
+
 1. The phone rings. OK answers it, and so does waiting.
 2. A big picture shows the call, and a voice says it.
 3. Three vehicles in the station's yard. Moving to one lights it up and sounds its own siren for a
@@ -35,7 +36,13 @@ It opens full screen. Add `--windowed --resolution 1280x720` for a window. On a 
    to try again.
 4. The right one sets off, and stops behind the traffic. It waits there, safely, for as long as
    it takes. After 3 seconds a picture of the OK button shows.
-5. OK sounds the siren, and the cars pull aside. Then the fire is put out, and everybody cheers.
+5. OK sounds the siren, and the cars pull aside. Then comes the rescue, and everybody cheers:
+   the house on fire is put out with the hose, the hurt knee gets a plaster, the runaway dog is taken home, the cat
+   comes down the ladder, and grandpa gets a blanket and a hot drink.
+6. After five calls, the duck, the frog and all three vehicles celebrate. OK plays again.
+
+The first game has the calls in the order of the list. After that they're shuffled, never with the same vehicle twice
+running. The traffic comes in four arrangements.
 
 The siren:
 
@@ -58,11 +65,15 @@ Calls are a list in `scripts/calls.gd`, and nothing else has to change:
 	place = "burning_house", rescue = "hose", done = "Hooray! The fire is out! Well done!"}
 ```
 
+A game has all the calls in the list, and keeps taking turns properly as long as there's an odd number of them. With an
+even number the same child would begin every game. The children are `CHILDREN` in the same file.
+
 1. `vehicle` is `fire`, `ambulance` or `police`.
 2. `place` is what's at the end of the road, and `rescue` what happens there. They're names from `PLACES`
    in `scripts/plan.gd` and `RESCUES` in `scripts/drive.gd`, so a call like one that's there needs no code. A
    new *kind* of place is a function in `scripts/stage.gd` that builds it, like `_burning_house`, with its shapes
-   in `scripts/draw/town.gd`. A new kind of rescue is a function in `drive.gd`, like `_rescue_hose`.
+   in `scripts/draw/town.gd`. A new kind of rescue is a line in `RESCUES`, how long it takes and its
+   sounds, and a function in `stage.gd` that moves the people, like `_at_playground`.
 3. Put `say`, `yes` and `done` in `bake/lines.txt` and in `../letter-sounds/phrases.json`.
 4. Run `tools/photos.sh`, which takes the picture of the call in its place, and then `tools/bake.sh`.
 
@@ -85,7 +96,12 @@ clip for each call. Then run `tools/voice.sh`. Lines are looked up by their word
 | Police car | `yelp.wav` | the fire engine's sweep, six times as fast |
 
 They have a sound bus of their own, with a limiter. `LEVEL` in `scripts/siren.gd` is how loud
-they are. When there's music, turn that until they sit a little below it.
+they are, and must stay below the music: `test/music.py` checks.
+
+## The music
+
+`tools/music.py` writes both tunes to `music/`: `town.wav`, and `party.wav` for the celebration. Run `tools/bake.sh`
+afterwards. They have a bus of their own, with `LEVEL` in `scripts/music.gd`, and go quieter while somebody speaks.
 
 ## On the TV
 
@@ -150,6 +166,7 @@ The log has a line a second with the frame rate, frame times and draw calls. On 
 
 - `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
 - `scripts/game.gd`: the screens, the controls, and the log of each press.
+- `scripts/calls.gd`: the calls, and the two children. `music.gd`: the music.
 - `scripts/siren.gd`: how long a burst lasts. `sound.gd`: every other sound, worked out from sums.
 - `scripts/drive.gd`: the rules of the drive: the traffic, who has pulled aside, and the rescue. Nothing that's seen.
 - `scripts/stage.gd`: everything in 3D, drawn where `drive.gd` says. `vehicle.gd` is one vehicle, and `fx.gd` the
@@ -174,7 +191,8 @@ Nothing is saved yet. Touch and the mouse aren't there yet either.
 
 ```
 python3 test/sirens.py                                    # the joins of the loops, and the notes
-godot --path . res://test/play.tscn -- part=call          # with real keys; also part=siren and part=odd
+python3 test/music.py                                     # the joins of the tunes, and the sirens are quieter
+godot --path . res://test/play.tscn -- part=call          # two whole games, with real keys; also part=siren and part=odd
 godot --path . res://test/lights.tscn                     # under 2 changes a second?
 godot --path . --audio-driver Dummy res://test/hear.tscn  # what comes out of the siren's bus. Never with --fixed-fps
 godot --path . res://test/shots.tscn -- out=/tmp size=1920x1080

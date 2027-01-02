@@ -2,10 +2,12 @@ extends Node2D
 ## Emergency Dispatch: a phone rings, a picture shows what's wrong, the child picks who can help, and drives there with the
 ## siren clearing the way.
 ##
-## The screens, in order: title, ring, call, choose, drive, rescue, end. The calls are in calls.gd. Anything that waits checks
+## The screens, in order: title, then for every call turn, ring, call, choose, drive, rescue and end, and after the last one party.
+## The calls are in calls.gd. Anything that waits checks
 ## `gen` afterwards: it goes up whenever the game moves on, so what was waiting knows to give up.
 
 const Calls := preload("res://scripts/calls.gd")
+const Music := preload("res://scripts/music.gd")
 const Plan := preload("res://scripts/plan.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Shape := preload("res://scripts/screen.gd")
@@ -21,9 +23,10 @@ const PADS := {JOY_BUTTON_A: "ok", JOY_BUTTON_B: "ok", JOY_BUTTON_START: "ok", J
 	JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down", JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right"}
 const SETTLE := 0.35                     # an OK this soon after the screen changes was meant for the one before
 const TASTE := 1.2                       # seconds of siren when a vehicle is highlighted: a whole rise of the slow one
+const CHEER := 1.5                        # seconds of the cheer that no press skips
 const NUDGE := 3.0                       # waiting this long behind the traffic brings up the picture of the OK button
 
-var scr := "boot"                        # boot, title, ring, call, choose, drive, rescue, end, lag
+var scr := "boot"                        # boot, title, turn, ring, call, choose, drive, rescue, end, party, lag
 var gen := 0
 var clock := 0.0
 var scene_at := 0.0
@@ -35,11 +38,16 @@ var drive: Node                          # and the rules of the drive
 var show_: Show
 var siren: Siren
 var sound: Sound
+var music: Music
 var speech: Node
 var said := ""                           # the last thing, for the log
 var talk_end := 0.0                      # when it should be over, by `clock`
 
-var turn := 0                            # goes up by one with every call. Stage 2: whose turn it is comes from this
+var turn := 0                            # how many calls are done. Every other one is the duck's, and a game has an odd number of them,
+                                         # so the other child begins the next one. A call that's left halfway is still the same child's turn
+var games := 0
+var deck := []                           # the calls of this game
+var nth := 0                             # and which one it is
 var call := {}
 var busy_until := 0.0                    # the silly one is still spinning
 var stick := ""
@@ -70,6 +78,8 @@ func _ready():
 	for k in ["wail", "hilo", "yelp"]:
 		siren.loops[k] = sound.sfx["siren_" + k]
 	siren.quiet.connect(_siren_over)
+	music = Music.new()
+	add_child(music)
 	add_child(siren)
 	speech = Speech.new()
 	speech.app = app
@@ -81,6 +91,7 @@ func _ready():
 	drive.arrived.connect(to_rescue)
 	drive.out.connect(func(_which): sound.play("psss", 1.0, -4.0))
 	drive.water.connect(func(): sound.play("water", randf_range(0.95, 1.05), -8.0))
+	drive.sounds.connect(func(which): sound.play(which, 1.0, -3.0))
 	drive.rescued.connect(to_end)
 	show_ = Show.new()
 	add_child(show_)
@@ -104,13 +115,22 @@ func _fit():
 func warm():
 	stage.warming = true
 	show_.picture(Calls.CALLS[0].place)
-	for s in ["lag"] + Stage.SCENES:
+	show_.whose("duck")
+	var all := [["lag", null], ["title", null], ["turn", null], ["ring", null], ["choose", null], ["drive", null], ["party", null]]
+	for c in Calls.CALLS:                    # and every place, with what happens there
+		for s in ["call", "rescue", "end"]:
+			all.append([s, c])
+	for a in all:
+		var s: String = a[0]
+		if a[1]:
+			stage.set_up(a[1].vehicle, a[1].place, a[1].rescue)
+		stage.child = "frog" if s == "turn" else "duck"
 		_scene(s)
 		if s == "lag":
 			_lag_words()
 		else:
 			show_.hint.visible = true
-			for i in 2:
+			for i in 2 if s != "call" else 1:
 				stage.show_off()
 				show_.sounds(Vector2(400, 400))
 				show_.round_.visible = true
@@ -186,20 +206,45 @@ func home():
 	siren.stop()
 	sound.hush()
 	_scene("title")
+	nth = 0
+	deck = []
 
 
 func to_title():
 	home()
 	quality.rest()
+	music.play("town")
 	talk("Emergency Dispatch! Press OK to play!")
 
 
+func new_game():
+	deck = Calls.deal(games == 0, call.get("vehicle", ""))
+	nth = 0
+	games += 1
+	to_turn()
+
+
+## Whose turn it is
+func to_turn():
+	var c: Dictionary = Calls.CHILDREN[turn % Calls.CHILDREN.size()]
+	siren.stop()
+	sound.hush()
+	quality.rest()
+	music.play("town")
+	stage.child = c.name
+	show_.whose(c.name)
+	_scene("turn")
+	sound.play(c.sound)
+	later(1.9, func(): sound.play(c.sound, 1.06, -4.0))
+	talk(c.say)
+	later(3.4, to_ring)
+
+
 func to_ring():
-	call = Calls.CALLS[turn % Calls.CALLS.size()]
-	stage.set_up(call.vehicle, call.place)
+	call = deck[nth]
+	stage.set_up(call.vehicle, call.place, call.rescue, turn)
 	show_.picture(call.place)
 	siren.stop()
-	quality.rest()
 	_scene("ring")
 	hush()
 	for i in 4:
@@ -247,7 +292,6 @@ func pick():
 
 
 func to_drive():
-	stage.set_up(call.vehicle, call.place)
 	_scene("drive")
 	idle = 0.0
 	nudges = 0
@@ -268,12 +312,30 @@ func to_end():
 	turn += 1
 	sound.play("cheer")
 	later(0.7, func(): sound.play("cheer", 1.12))
-	later(talk_time(call.done) + 1.5, func(): talk("Press OK to play again!"))
 	talk(call.done)
+	later(talk_end - clock + 2.2, on_from_here)
 
 
-static func talk_time(words: String) -> float:
-	return 0.7 + words.length() * 0.062
+## To the next call, or to the celebration after the last
+func on_from_here():
+	nth += 1
+	if nth < deck.size():
+		to_turn()
+	else:
+		to_party()
+
+
+func to_party():
+	siren.stop()
+	sound.hush()
+	quality.rest()
+	_scene("party")
+	music.play("party")
+	sound.play("cheer")
+	later(0.8, func(): sound.play("quack", 1.0, -3.0))
+	later(1.6, func(): sound.play("ribbit", 1.0, -3.0))
+	talk("Hooray! You helped everybody!")
+	later(talk_end - clock + 1.6, func(): talk("Press OK to play again!"))
 
 
 # ---------------------------------------------------------------- the siren, in the drive
@@ -304,6 +366,7 @@ func _siren_over(secs: float):
 
 func to_lag():
 	home()
+	music.play("")
 	_scene("lag")
 	show_.lag_dot.visible = false
 	_lag_words()
@@ -335,13 +398,28 @@ func back() -> bool:
 	return true
 
 
+## Quiet first: Godot complains about a sound that's still playing when it stops
+func leave():
+	scr = "boot"
+	gen += 1
+	silence()
+	await get_tree().create_timer(0.15).timeout
+	get_tree().quit()
+
+
+func silence():
+	speech.hush()
+	for p in find_children("*", "AudioStreamPlayer", true, false):
+		p.stop()
+
+
 func press(what: String):
 	if scr == "boot":
 		return
 	if what == "back":
 		siren.stop()
 		if not back():
-			get_tree().quit()
+			leave()
 		return
 	if what == "ok":
 		if ok_down:
@@ -367,7 +445,14 @@ func press(what: String):
 
 func _ok():
 	match scr:
-		"title", "end": to_ring()
+		"title": new_game()
+		"turn": to_ring()
+		"end":
+			if clock - scene_at >= CHEER:
+				on_from_here()
+		"party":
+			if clock - scene_at >= Show.AGAIN:
+				new_game()
 		"ring": to_call()
 		"call": to_choose()
 		"choose":
@@ -432,10 +517,15 @@ func _notification(what):
 		if what != NOTIFICATION_WM_WINDOW_FOCUS_OUT and sound:
 			hush()
 			sound.hush()
+			if music:
+				music.hold(true)
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED] and music:
+		music.hold(false)
 
 
 func _process(dt: float):
 	clock += dt
+	music.speak(clock < talk_end, dt)
 	show_.waves.visible = false
 	show_.choose.visible = scr == "choose" and not stage.flying()
 	if stage.ringing():

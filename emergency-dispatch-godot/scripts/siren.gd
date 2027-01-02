@@ -4,9 +4,9 @@ extends Node
 ## A burst starts the moment OK goes down. It lasts as long as OK is held, but at least LEAST, so that a quick tap is a
 ## nice sound too, and at most CAP. Then it stays quiet until OK is let go and pressed again.
 
-## How loud the sirens are beside everything else, in dB. This is the one to turn when there's music (stage 3): they
-## should sit a little below it.
-const LEVEL := -9.0
+## How loud the sirens are beside everything else, in dB. They sit a little below the music: test/music.py checks that against LEVEL
+## in music.gd
+const LEVEL := -14.0
 const BUS := "Siren"
 const FADE := 0.045                      # seconds, on the way out. The way in is part of the sound: see loop() in sound.gd
 const CAP := 3.0

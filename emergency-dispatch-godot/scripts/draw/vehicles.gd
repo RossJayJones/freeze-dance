@@ -21,6 +21,7 @@ const BRAKE := 3
 static func make(kind: String) -> Kit:
 	match kind:
 		"fire": return fire()
+		"fire_bare": return fire(false)      # without its ladder, which is up against a tree
 		"ambulance": return ambulance()
 		"police": return police()
 		"car_yellow": return hatch(Color("d99a1e"))
@@ -54,6 +55,20 @@ static func shade(kind: String) -> Kit:
 	var w: float = BLOCKS[kind][0][1].z
 	for x in AXLES[kind]:
 		k.crate(Vector3(x - r * 0.8, 0.03, -w), Vector3(x + r * 0.8, r * 1.4, w), "xXyYzZ")
+	return k
+
+
+## The ladder's two lengths by themselves, for when it goes up: each lies along x from where it turns
+static func ladder(top: bool) -> Kit:
+	var k := Kit.new()
+	var long := 4.35 if top else 5.12
+	var w := 0.31 if top else 0.40
+	k.paint(Color("b9a36a") if top else Color("d3d6d8"), 0.9, 0.5)
+	for s in [-1.0, 1.0]:
+		k.box(Vector3(0, 0, s * w - 0.035), Vector3(long, 0.11, s * w + 0.035), 0.012)
+	k.ink = false
+	for i in int(long / 0.36):
+		k.crate(Vector3(0.175 + i * 0.36, 0.03, -w), Vector3(0.225 + i * 0.36, 0.08, w), "xXyY")
 	return k
 
 
@@ -170,7 +185,7 @@ static func _heads(k: Kit, x: float, y: float, z: float, r: float):
 		k.lathe([Vector2(r * 0.8, 0.03), Vector2(r * 0.4, 0.07), Vector2(0, 0.08)], 12, at)
 
 
-static func fire() -> Kit:
+static func fire(with_ladder := true) -> Kit:
 	var k := Kit.new()
 	var W := 1.25
 	# the frame, the wells and the axles
@@ -331,7 +346,7 @@ static func fire() -> Kit:
 	k.paint("3b383d", 0.4)
 	for x in [-3.6, -0.7]:
 		k.box(Vector3(x - 0.05, 2.70, -0.98), Vector3(x + 0.05, 3.08, -0.14), 0.02)
-	for lay in [[3.10, 0.0, -4.62, 0.50, 0.40], [3.24, 0.04, -4.20, 0.15, 0.31]]:
+	for lay in ([[3.10, 0.0, -4.62, 0.50, 0.40], [3.24, 0.04, -4.20, 0.15, 0.31]] if with_ladder else []):
 		k.paint(Color("d3d6d8") if lay[1] == 0.0 else Color("b9a36a"), 0.9, 0.5)
 		for s in [-1.0, 1.0]:
 			k.box(Vector3(lay[2], lay[0], -0.56 + s * lay[4] - 0.035), Vector3(lay[3], lay[0] + 0.11, -0.56 + s * lay[4] + 0.035), 0.012)

@@ -13,6 +13,7 @@ var touched := 0                         # frames in which the vehicle was in th
 var moved := {}                          # cars that have pulled aside, to see that they stay there
 var back_again := 0
 var page: SubViewport
+var skip_to := -1                        # to_choose() goes to this call of the list
 
 
 func open(skip := true):
@@ -98,6 +99,9 @@ func finish():
 	all_listed()
 	for p in album:
 		album[p].save_png(opt.get("out", OS.get_user_data_dir()).path_join(p + ".png"))
+	game.silence()
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait(0.3)
 	print("TEST DONE, %d failed" % bad)
 	get_tree().quit(int(bad > 0))
 
@@ -163,20 +167,43 @@ func scene(s: String, secs := 20.0) -> bool:
 func to_choose():
 	await until(func(): return game.scr == "title")
 	await wait(0.5)
-	await tap(KEY_ENTER)
-	await wait(0.5)
-	await tap(KEY_ENTER)
-	await wait(0.5)
-	await tap(KEY_ENTER)
-	await wait(0.5)
+	for i in 4:                              # whose turn, the phone, the picture, the vehicles
+		await tap(KEY_ENTER)
+		if i == 0 and skip_to >= 0:
+			game.nth = skip_to
+			game.deck = game.Calls.CALLS.duplicate()
+		await wait(0.5)
+
+
+## What the phone said. (A Node's own `call` is something else)
+func the_call() -> Dictionary:
+	return game.get("call")
+
+
+## Arrows, until the vehicle that can help is picked out, or else this one
+func choose(which := -1):
+	var i: int = game.Calls.VEHICLES.find(the_call().vehicle) if which < 0 else which
+	while game.stage.picked != i:
+		await tap(KEY_RIGHT)
+	await wait(0.3)
 
 
 func to_drive():
 	await to_choose()
-	await tap(KEY_LEFT)
-	await wait(0.3)
+	await choose()
 	await tap(KEY_ENTER)
 	await scene("drive")
+
+
+## Through the traffic, a second of siren at a time. How many times it had to wait
+func clear_the_way() -> int:
+	var n := 0
+	while game.scr == "drive" and n < 9:
+		if await waiting():
+			n += 1
+			await wait(0.3)
+			await tap(KEY_ENTER, 1.0)
+	return n
 
 
 func waiting(secs := 15.0) -> bool:

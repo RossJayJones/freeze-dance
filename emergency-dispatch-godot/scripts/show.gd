@@ -12,6 +12,7 @@ const CREAM := Color("fbf0d6")
 const INK := Color("2b1d16")
 const RED := Color("c93a24")
 const MARGIN := Vector2(98, 56)
+const AGAIN := 3.0                       # seconds of celebration before the button to play again
 
 
 ## Something drawn by a function
@@ -47,6 +48,8 @@ var font := FontFile.new()
 var wide := 1920.0
 var high := 1080.0
 var edge := Vector2.ZERO                 # how far to keep from the edges
+var child: Piece                        # a small picture of whose turn it is
+var child_photo: Texture2D
 var clock := 0.0
 var since := 0.0                         # when this screen came up
 
@@ -73,7 +76,7 @@ static func plate(on: Node2D, r: Rect2, fill: Color, edge_: Color, w: int, round
 func _ready():
 	scale = Vector2.ONE * K
 	font.data = FileAccess.get_file_as_bytes("res://fonts/LilitaOne-Regular.woff2")
-	screens = {title = title, call = null, choose = null, end = again, lag = lag}
+	screens = {title = title, call = null, choose = null, party = again, lag = lag}
 	name_ = _piece(title, _draw_name)
 	play = _piece(title, _draw_play)
 	call_ = _piece(self, _draw_frame)
@@ -81,6 +84,7 @@ func _ready():
 	screens.call = call_
 	screens.choose = choose
 	round_ = _piece(again, _draw_again)
+	child = _piece(self, _draw_child)
 	waves = _piece(self, _draw_waves)
 	_piece(hint, _draw_remote)
 	hint_ring = _piece(hint, func(n): n.draw_arc(Vector2.ZERO, 54, 0, TAU, 48, GOLD, 7, true))
@@ -112,6 +116,7 @@ func fit(screen: Node):
 	round_.position = Vector2(wide / 2, high - edge.y - 96)
 	hint.position = Vector2(wide - edge.x - 130, high * 0.5 + 260)
 	lag.position = Vector2((wide - 1920) / 2, (high - 1080) / 2)
+	child.position = Vector2(edge.x + 88, edge.y + 88)
 	for p in [name_, call_, choose]:
 		p.queue_redraw()
 
@@ -120,6 +125,7 @@ func fit(screen: Node):
 func to(scene: String):
 	for k in screens:
 		screens[k].visible = k == scene
+	child.visible = scene in ["ring", "choose", "drive", "rescue"]
 	hint.visible = false
 	waves.visible = false
 	since = clock
@@ -128,6 +134,11 @@ func to(scene: String):
 func picture(which: String):
 	photo = Pictures.photo(which)
 	choose.queue_redraw()
+
+
+func whose(name__: String):
+	child_photo = Pictures.photo(name__)
+	child.queue_redraw()
 
 
 ## The sound of something, at a place on the screen in the units of screen.gd
@@ -148,8 +159,8 @@ func _process(dt: float):
 	if title.visible:
 		play.scale = Vector2.ONE * (1.0 + 0.06 * beat)
 	if again.visible:
-		round_.visible = t > 1.2
-		round_.scale = Vector2.ONE * pop(maxf(0.0, t - 1.2)) * (1.0 + 0.06 * beat)
+		round_.visible = t > AGAIN
+		round_.scale = Vector2.ONE * pop(maxf(0.0, t - AGAIN)) * (1.0 + 0.06 * beat)
 	if hint.visible:
 		hint_ok.scale = Vector2.ONE * (1.0 - 0.1 * beat)
 		hint_ring.scale = Vector2.ONE * (1.0 + 0.44 * beat)
@@ -204,6 +215,20 @@ func _draw_photo(n: Node2D):
 		var r := Rect2(wide / 2 - 262, maxf(56.0, edge.y) + 17, 524, 300)
 		plate(n, r.grow(9), DARK, GOLD, 7, 26)
 		n.draw_texture_rect(photo, r, false)
+
+
+func _draw_child(n: Node2D):
+	n.draw_circle(Vector2(0, 5), 88, Color(0, 0, 0, 0.3), true, -1, true)
+	n.draw_circle(Vector2.ZERO, 86, DARK, true, -1, true)
+	if child_photo:
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for i in 48:
+			var d := Vector2.from_angle(TAU * i / 48)
+			pts.append(d * 79)
+			uvs.append(d * 0.5 + Vector2(0.5, 0.5))
+		n.draw_polygon(pts, [Color.WHITE], uvs, child_photo)
+	n.draw_arc(Vector2.ZERO, 81, 0, TAU, 64, GOLD, 8, true)
 
 
 ## Waves that go out and fade

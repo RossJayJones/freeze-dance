@@ -1232,13 +1232,26 @@
       "note": "Short and cheerful, for two four-year-olds.",
       "phrases": [
         {"id": "dispatch-call-house-fire", "game": "emergency-dispatch-godot", "text": "Oh no! The house is on fire!", "note": "The clip for this call: surprised, not frightened. It’s a little fire and everybody is fine."},
+        {"id": "dispatch-call-knee", "game": "emergency-dispatch-godot", "text": "Ouch! Somebody hurt their knee!", "note": "The clip for this call. Kind, as you would be at the playground."},
+        {"id": "dispatch-call-dog", "game": "emergency-dispatch-godot", "text": "Uh oh! A dog is running on the road!", "note": "The clip for this call. Hurried, but the dog thinks it’s a game."},
+        {"id": "dispatch-call-cat", "game": "emergency-dispatch-godot", "text": "Oh no! A cat is stuck up a tree!", "note": "The clip for this call."},
+        {"id": "dispatch-call-grandpa", "game": "emergency-dispatch-godot", "text": "Oh dear! Grandpa feels sick!", "note": "The clip for this call. Gentle: he only needs a blanket and some tea."},
         {"id": "dispatch-title", "game": "emergency-dispatch-godot", "text": "Emergency Dispatch! Press OK to play!", "note": "Big and jolly."},
+        {"id": "dispatch-turn-duck", "game": "emergency-dispatch-godot", "text": "Duck's turn!", "note": "The child who is the duck answers this call. Bright."},
+        {"id": "dispatch-turn-frog", "game": "emergency-dispatch-godot", "text": "Frog's turn!", "note": "And the child who is the frog, the next one."},
         {"id": "dispatch-ring", "game": "emergency-dispatch-godot", "text": "Ring ring! Somebody needs help!", "note": "Like answering a phone in a hurry."},
         {"id": "dispatch-who", "game": "emergency-dispatch-godot", "text": "Who can help?", "note": "A real question."},
         {"id": "dispatch-banana", "game": "emergency-dispatch-godot", "text": "Whoops! A banana! Try again!", "note": "The wrong vehicle has slipped on a banana. Laughing, never cross."},
         {"id": "dispatch-yes-fire", "game": "emergency-dispatch-godot", "text": "Yes! Here comes the fire engine!", "note": "Excited."},
+        {"id": "dispatch-yes-ambulance", "game": "emergency-dispatch-godot", "text": "Yes! Here comes the ambulance!", "note": "Excited."},
+        {"id": "dispatch-yes-police", "game": "emergency-dispatch-godot", "text": "Yes! Here comes the police car!", "note": "Excited."},
         {"id": "dispatch-hold", "game": "emergency-dispatch-godot", "text": "Hold OK for the siren!", "note": "Clear and quick."},
         {"id": "dispatch-done-house-fire", "game": "emergency-dispatch-godot", "text": "Hooray! The fire is out! Well done!", "note": "A big cheer."},
+        {"id": "dispatch-done-knee", "game": "emergency-dispatch-godot", "text": "Hooray! The knee is all better! Well done!", "note": "A big cheer."},
+        {"id": "dispatch-done-dog", "game": "emergency-dispatch-godot", "text": "Hooray! The dog is safe! Well done!", "note": "A big cheer."},
+        {"id": "dispatch-done-cat", "game": "emergency-dispatch-godot", "text": "Hooray! The cat is down! Well done!", "note": "A big cheer."},
+        {"id": "dispatch-done-grandpa", "game": "emergency-dispatch-godot", "text": "Hooray! Grandpa feels better! Well done!", "note": "A big cheer, and a warm one."},
+        {"id": "dispatch-party", "game": "emergency-dispatch-godot", "text": "Hooray! You helped everybody!", "note": "The biggest cheer, after the last call."},
         {"id": "dispatch-again", "game": "emergency-dispatch-godot", "text": "Press OK to play again!", "note": "Warm."}
       ]
     }

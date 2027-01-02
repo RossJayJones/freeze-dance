@@ -31,7 +31,7 @@ Each game has its own top-level folder:
 - `pirate-treasure-godot/`: a reading game. Sail to the island each clue
   describes, collecting treasure on the way to the X.
 - `emergency-dispatch-godot/`: answer the phone, pick who can help, and hold OK to clear the
-  traffic with the siren. Only its first call, the house on fire, is built.
+  traffic with the siren.
 - `letter-sounds/`: records a parent's voice for all the games. See "Privacy".
 - `shared/funny-monkey/`: the drawings of the splash and intro every game opens with.
 

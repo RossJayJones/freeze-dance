@@ -18,13 +18,21 @@ func _init():
 	var Calls: GDScript = load("res://scripts/calls.gd")
 	for c in Calls.CALLS:
 		Pictures.photo(c.place)
+	for c in Calls.CHILDREN:
+		Pictures.photo(c.name)
 	var Stage: GDScript = load("res://scripts/stage.gd")
 	for k in Stage.SHAPES:
 		Stage.shape(k)
 	var Plan: GDScript = load("res://scripts/plan.gd")
 	for k in Plan.KINDS.keys() + Plan.TRAFFIC.keys():
 		load("res://scripts/vehicle.gd").shape(k)
+		if Plan.KINDS.has(k):
+			for part in ["drive", "rescue"]:
+				load("res://scripts/vehicle.gd").shape(k, part)
+	load("res://scripts/vehicle.gd").shape("fire_bare", "rescue")
 	load("res://scripts/fx.gd").new().free()
+	for k in ["town", "party"]:
+		load("res://scripts/music.gd").tune(k)
 	var s := Sound.new()
 	Store.things["sounds"] = s._make()
 	s.free()
