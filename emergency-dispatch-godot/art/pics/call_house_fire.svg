@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600"><rect width="1000" height="600" fill="#a7dcec"/><path d="M0 470Q260 400 520 450T1000 430V600H0Z" fill="#8fcb6a"/><path d="M0 540H1000V600H0Z" fill="#e6d9bd"/>
+<put pic="cloud" x="660" y="50" scale="1"/><put pic="tree" x="560" y="290" scale="1"/>
+<put pic="house" x="70" y="118" scale="1"/><put pic="flame" x="206" y="112" scale="0.9"/><put pic="flame" x="136" y="254" scale="0.9"/>
+<put pic="mum" x="720" y="330" scale="1.15"/><put pic="kid" x="808" y="390" scale="0.85"/><put pic="dad" x="866" y="330" scale="1.15"/></svg>

@@ -1,0 +1,14 @@
+# Godot's cache, rebuilt by itself
+.godot/
+.import/
+/android/
+/build/
+/baked/
+# The family's own voice, which tools/voice.sh copies into baked/. This repo is public, so it never goes in. The only
+# sound files that do are the three sirens, which tools/sirens.py works out.
+voice.res
+*.sample
+*.wav
+!/sirens/wail.wav
+!/sirens/hilo.wav
+!/sirens/yelp.wav

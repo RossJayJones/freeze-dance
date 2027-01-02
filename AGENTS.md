@@ -30,6 +30,8 @@ Each game has its own top-level folder:
   sentence and do what it says.
 - `pirate-treasure-godot/`: a reading game. Sail to the island each clue
   describes, collecting treasure on the way to the X.
+- `emergency-dispatch-godot/`: answer the phone, pick who can help, and hold OK to clear the
+  traffic with the siren. In flat 2D, unlike the others. Only its first stage is built.
 - `letter-sounds/`: records a parent's voice for all the games. See "Privacy".
 - `shared/funny-monkey/`: the drawings of the splash and intro every game opens with.
 
@@ -100,7 +102,7 @@ adb logcat -s godot <tag>
 ```
 
 `tweak` changes one setting of a level. The log has a line a second with the frame rate
-and frame times. The tags are `FD3D`, `RB3D`, `HR3D`, `GOLF3D`, `MT3D` and `PT3D`.
+and frame times. The tags are `FD3D`, `RB3D`, `HR3D`, `GOLF3D`, `MT3D`, `PT3D` and `ED2D`.
 
 **Saves** are one small JSON file in Godot's user folder. Check everything read from it,
 and ignore what makes no sense. Write to a new file and rename it, so that a power cut

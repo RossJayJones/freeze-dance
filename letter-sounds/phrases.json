@@ -1226,6 +1226,21 @@
         {"id": "pirate-have-18", "game": "pirate-treasure-godot", "text": "You have 18.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."},
         {"id": "pirate-have-19", "game": "pirate-treasure-godot", "text": "You have 19.", "note": "How many coins they have: it comes after “That needs 8 coins.” and is kind, not sad."}
       ]
+    },
+    {
+      "title": "Emergency Dispatch",
+      "note": "Short and cheerful, for two four-year-olds.",
+      "phrases": [
+        {"id": "dispatch-call-house-fire", "game": "emergency-dispatch-godot", "text": "Oh no! The house is on fire!", "note": "The clip for this call: surprised, not frightened. It’s a little fire and everybody is fine."},
+        {"id": "dispatch-title", "game": "emergency-dispatch-godot", "text": "Emergency Dispatch! Press OK to play!", "note": "Big and jolly."},
+        {"id": "dispatch-ring", "game": "emergency-dispatch-godot", "text": "Ring ring! Somebody needs help!", "note": "Like answering a phone in a hurry."},
+        {"id": "dispatch-who", "game": "emergency-dispatch-godot", "text": "Who can help?", "note": "A real question."},
+        {"id": "dispatch-banana", "game": "emergency-dispatch-godot", "text": "Whoops! A banana! Try again!", "note": "The wrong vehicle has slipped on a banana. Laughing, never cross."},
+        {"id": "dispatch-yes-fire", "game": "emergency-dispatch-godot", "text": "Yes! Here comes the fire engine!", "note": "Excited."},
+        {"id": "dispatch-hold", "game": "emergency-dispatch-godot", "text": "Hold OK for the siren!", "note": "Clear and quick."},
+        {"id": "dispatch-done-house-fire", "game": "emergency-dispatch-godot", "text": "Hooray! The fire is out! Well done!", "note": "A big cheer."},
+        {"id": "dispatch-again", "game": "emergency-dispatch-godot", "text": "Press OK to play again!", "note": "Warm."}
+      ]
     }
   ]
 }
