@@ -1,64 +1,153 @@
-extends Node2D
-## Little things that fly: water, steam and confetti. One node draws them all, a kind at a time, so it's a few draw calls.
+extends Node3D
+## Smoke, steam, spray, confetti, and everything that glows. Each kind is one MultiMesh, so one draw call however much there is.
 
-const Pictures := preload("res://scripts/pictures.gd")
-const MOST := 90
-const PARTY := [Color("e8475a"), Color("f6c445"), Color("35a98c"), Color("fff6e0"), Color("4a86d6"), Color("b79ae0")]
+const MOST := 150
+const GLOWS := 90
+const BITS := 110
+const PARTY := [Color("f04a3a"), Color("ffc53a"), Color("3fb58e"), Color("fff3d6"), Color("4f93e6"), Color("b48cf0")]
+const Store := preload("res://scripts/store.gd")
 
-var live := {drop = [], puff = [], bit = []}
-
-
-func _add(kind: String, at: Vector2, vel: Vector2, life: float, size: float, fall := 0.0, colour := Color.WHITE):
-	if live[kind].size() < MOST:
-		live[kind].append({p = at, v = vel, life = life, t = 0.0, size = size, fall = fall, colour = colour, turn = randf() * TAU, spin = randf_range(-5, 5)})
-
-
-## A drop that flies from one place to another in so many seconds
-func drop(from: Vector2, to: Vector2, secs: float):
-	var fall := 900.0
-	_add("drop", from, Vector2((to.x - from.x) / secs, (to.y - from.y) / secs - fall * secs / 2), secs, randf_range(20, 34), fall)
+var puffs := MultiMesh.new()
+var glows := MultiMesh.new()
+var bits := MultiMesh.new()
+var falling := []                        # {p, v, t, life, axis, turn, spin, col}
+var live := []                           # {p, v, t, life, s0, s1, drag, g, col, seed, turn}
+var n := 0
+static var lump: Texture2D
+static var grain: Texture2D
 
 
-func splash(at: Vector2):
-	_add("drop", at, Vector2(randf_range(-130, 130), randf_range(-220, -60)), 0.35, 16, 900)
+static func noise(size: int, fine: float) -> Texture2D:
+	var nz := FastNoiseLite.new()
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = fine
+	nz.fractal_octaves = 3
+	var i := nz.get_seamless_image(size, size)
+	i.generate_mipmaps()
+	return ImageTexture.create_from_image(i)
 
 
-func puff(at: Vector2):
-	for i in 4:
-		_add("puff", at + Vector2(randf_range(-24, 24), randf_range(-16, 16)), Vector2(randf_range(-26, 26), randf_range(-95, -45)), 1.3, randf_range(80, 130))
-
-
-func party(wide: float):
-	for i in 60:
-		_add("bit", Vector2(randf() * wide, randf_range(-300, -20)), Vector2(randf_range(-40, 40), randf_range(190, 320)), 4.5, randf_range(16, 26), 0.0, PARTY[i % PARTY.size()])
+func _init():
+	lump = Store.thing("noise_lump", func(): return noise(96, 0.045))
+	grain = Store.thing("noise_grain", func(): return noise(256, 0.11))
+	for m in [[puffs, MOST, "puff"], [glows, GLOWS, "glow"]]:
+		var q := QuadMesh.new()
+		q.size = Vector2(2, 2)
+		m[0].transform_format = MultiMesh.TRANSFORM_3D
+		m[0].use_colors = true
+		m[0].use_custom_data = true
+		m[0].mesh = q
+		m[0].instance_count = m[1]
+		m[0].visible_instance_count = 0
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/%s.gdshader" % m[2])
+		if m[2] == "puff":
+			mat.set_shader_parameter("lump", lump)
+		mat.render_priority = 1 if m[2] == "glow" else 0
+		var o := MultiMeshInstance3D.new()
+		o.multimesh = m[0]
+		o.material_override = mat
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
+		add_child(o)
+	bits.transform_format = MultiMesh.TRANSFORM_3D
+	bits.use_colors = true
+	bits.mesh = Store.thing("confetti", func():
+		var k: RefCounted = load("res://scripts/draw/kit.gd").new()
+		k.paint("ffffff", 0, 0, 0.55)
+		k.crate(Vector3(-0.5, -0.02, -0.32), Vector3(0.5, 0.02, 0.32), "yY")
+		return k.mesh())
+	bits.instance_count = BITS
+	bits.visible_instance_count = 0
+	var b := MultiMeshInstance3D.new()
+	b.multimesh = bits
+	b.material_override = ShaderMaterial.new()
+	b.material_override.shader = load("res://shaders/fixed.gdshader")
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.custom_aabb = AABB(Vector3(-500, -50, -500), Vector3(1000, 200, 1000))
+	add_child(b)
 
 
 func clear():
-	for k in live:
-		live[k].clear()
-	queue_redraw()
+	live.clear()
+	falling.clear()
+	puffs.visible_instance_count = 0
+	bits.visible_instance_count = 0
+
+
+## Confetti out of the sky over a place, `wide` across, for a few seconds
+func party(over: Vector3, wide: Vector3):
+	falling.clear()
+	for i in BITS:
+		falling.append({p = over + Vector3(randf_range(-1, 1), randf_range(0, 2.2), randf_range(-1, 1)) * wide, v = Vector3(0, randf_range(-2.1, -1.3), 0), t = -randf() * 1.2, life = 9.0,
+			axis = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized(), turn = randf() * TAU, spin = randf_range(2.0, 5.0), col = PARTY.pick_random()})
+
+
+func puff(at: Vector3, vel: Vector3, life: float, s0: float, s1: float, col: Color, drag := 1.5, g := 0.0):
+	if live.size() >= MOST:
+		live.pop_front()
+	live.append({p = at, v = vel, t = 0.0, life = life, s0 = s0, s1 = s1, drag = drag, g = g, col = col, seed = randf(), turn = randf() * TAU})
+
+
+## Start this frame's list of glows
+func dark():
+	n = 0
+
+
+## Light in the air round a lamp
+func glow(at: Vector3, size: float, col: Color, strong: float, hard := 0.0):
+	_glow(Transform3D(Basis.from_scale(Vector3.ONE * size), at), col, strong, hard, 1.0)
+
+
+## Light on the ground, long in the direction of `yaw`
+func pool(at: Vector3, long: float, wide: float, yaw: float, col: Color, strong: float):
+	_glow(Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI / 2) * Basis.from_scale(Vector3(long, wide, 1)), at), col, strong, 0.0, 0.0)
+
+
+func _glow(t: Transform3D, col: Color, strong: float, hard: float, face: float):
+	if n >= GLOWS or strong < 0.01:
+		return
+	glows.set_instance_transform(n, t)
+	glows.set_instance_color(n, Color(col, strong))
+	glows.set_instance_custom_data(n, Color(face, hard, 0, 0))
+	n += 1
+
+
+func lay():
+	glows.visible_instance_count = n
 
 
 func _process(dt: float):
-	var any := false
-	for k in live:
-		for b in live[k]:
-			b.t += dt
-			b.v.y += b.fall * dt
-			b.p += b.v * dt
-			b.turn += b.spin * dt
-			any = true
-		live[k] = live[k].filter(func(b): return b.t < b.life)
-	if any:
-		queue_redraw()
+	dt = minf(dt, 0.05)
+	if falling:
+		_confetti(dt)
+	if live.is_empty():
+		puffs.visible_instance_count = 0
+		return
+	var i := 0
+	for b in live:
+		b.t += dt
+		b.v += Vector3(0, b.g, 0) * dt
+		b.v *= exp(-b.drag * dt)
+		b.p += b.v * dt
+	live = live.filter(func(b): return b.t < b.life)
+	for b in live:
+		var u: float = b.t / b.life
+		puffs.set_instance_transform(i, Transform3D(Basis.IDENTITY, b.p))
+		puffs.set_instance_color(i, b.col)
+		puffs.set_instance_custom_data(i, Color(u, b.turn, b.seed, lerpf(b.s0, b.s1, 1.0 - (1.0 - u) * (1.0 - u))))
+		i += 1
+	puffs.visible_instance_count = i
 
 
-func _draw():
-	for k in ["drop", "puff"]:
-		var pic := Pictures.pic(k)
-		for b in live[k]:
-			var s: float = b.size * (1.0 if k == "drop" else 0.6 + 0.6 * b.t / b.life)
-			draw_texture_rect(pic, Rect2(b.p - Vector2(s, s) / 2, Vector2(s, s)), false, Color(1, 1, 1, 1.0 if k == "drop" else 1.0 - b.t / b.life))
-	for b in live.bit:
-		draw_set_transform(b.p, b.turn, Vector2(1.0, 0.35 + 0.65 * absf(sin(b.turn))))
-		draw_rect(Rect2(-b.size / 2, -b.size / 2, b.size, b.size * 0.7), b.colour)
+func _confetti(dt: float):
+	falling = falling.filter(func(b): return b.p.y > 0.0 and b.t < b.life)
+	var i := 0
+	for b in falling:
+		b.t += dt
+		b.turn += b.spin * dt
+		b.p += (b.v + Vector3(sin(b.turn * 0.7) * 0.7, 0, cos(b.turn * 0.5) * 0.3)) * dt
+		bits.set_instance_transform(i, Transform3D(Basis(b.axis, b.turn).scaled(Vector3.ONE * 0.26), b.p))
+		bits.set_instance_color(i, b.col)
+		i += 1
+	bits.visible_instance_count = i

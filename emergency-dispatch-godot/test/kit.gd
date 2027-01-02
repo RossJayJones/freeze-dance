@@ -23,7 +23,7 @@ func open(skip := true):
 	if opt.has("size"):                  # exactly that big, whatever a tiling desktop makes of the window
 		page = SubViewport.new()
 		page.size = Vector2i(int(opt.size.get_slice("x", 0)), int(opt.size.get_slice("x", 1)))
-		page.size_2d_override = Vector2i(1600, 1600 * page.size.y / page.size.x)
+		page.size_2d_override = Vector2i(Vector2(page.size) * maxf(1600.0 / page.size.x, 900.0 / page.size.y))      # as the real window does
 		page.size_2d_override_stretch = true
 		page.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(page)
@@ -55,19 +55,23 @@ func check(ok: bool, what: String):
 
 ## Every frame of every drive: does the vehicle ever touch a car, and does a car ever come back?
 func _process(_dt):
-	if not is_instance_valid(game) or game.town == null or game.scr != "drive":
+	if not is_instance_valid(game) or game.stage == null or game.scr != "drive":
 		moved.clear()
 		return
-	var t: Node = game.town
-	for l in t.lots:
+	var t: Node = game.stage                 # as they're drawn, in metres
+	var v: Node3D = t.vehicles[t.kind]
+	for l in game.drive.lots:
 		for c in l.cars:
-			var n: Sprite2D = c.node
-			var apart := absf(n.position.y - t.MIDDLE)
-			if n.position.x - c.wide / 2 < t.at and n.position.x + c.wide / 2 > t.at - t.truck.wide() and apart < 100:
+			var n: Node3D = t.cars[c.id]
+			var apart := absf(n.position.z - v.position.z)
+			var ends: float = (t.Plan.long(c.kind) + t.Plan.long(t.kind)) / 2
+			if absf(n.position.x - v.position.x) < ends and apart < t.Plan.wide(c.kind) + t.Plan.wide(t.kind):
 				touched += 1
-			if moved.get(c, 0.0) > apart + 0.01:
+				if touched == 1:
+					print("touches: %s at %s, vehicle at %s" % [c.kind, n.position, v.position])
+			if moved.get(c.id, 0.0) > apart + 0.001:
 				back_again += 1
-			moved[c] = apart
+			moved[c.id] = apart
 
 
 ## Everything that was said must be in the list of recordings to make, and in phrases.json
@@ -176,8 +180,8 @@ func to_drive():
 
 
 func waiting(secs := 15.0) -> bool:
-	return await until(func(): return game.town.waiting or game.scr != "drive", secs) and game.scr == "drive"
+	return await until(func(): return game.drive.waiting or game.scr != "drive", secs) and game.scr == "drive"
 
 
 func gone() -> int:
-	return game.town.lots.filter(func(l): return l.gone).size()
+	return game.drive.lots.filter(func(l): return l.gone).size()

@@ -48,7 +48,7 @@ import java.util.Set;
  * okAge, okHeld and okRepeats.
  */
 public class GodotApp extends GodotActivity {
-	private static final String TAG = "ED2D";
+	private static final String TAG = "ED3D";
 
 	// ---- Godot's own start-up, as in its template ----
 
@@ -348,7 +348,7 @@ public class GodotApp extends GodotActivity {
 	// ---- The remote ----
 
 	// For the siren: when OK was really pressed, how long it was held, and whether this remote tells the truth about that.
-	// Every OK is in the log, as it came:  adb logcat -s ED2D
+	// Every OK is in the log, as it came:  adb logcat -s ED3D
 
 	private volatile long okMade, okHeld;
 	private volatile int okRepeats;

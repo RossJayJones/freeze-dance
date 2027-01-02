@@ -34,3 +34,10 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.655, 0.863, 0.925, 1)
 textures/vram_compression/import_etc2_astc=true
+
+[shader_globals]
+
+ink_px={
+"type": "float",
+"value": 1.6
+}

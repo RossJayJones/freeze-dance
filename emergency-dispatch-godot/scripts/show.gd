@@ -1,198 +1,140 @@
 extends Node2D
-## Everything in front of the street: the title, the phone, the big picture of a call, the three vehicles to pick from, and
-## the buttons. Laid out for 1600 x 900, in the middle of a screen of any shape. Nothing that matters is within 80 units of a
-## side or 45 of the top and bottom: that's a margin of 5%.
+## What lies flat over the 3D: the name, the buttons, the picture of the call, and the one that says to hold OK. It's drawn as if
+## the screen were 1080 high. A picture that doesn't change is drawn once and then only grows and shrinks, which costs the TV
+## nothing. Nothing that matters is within 5% of an edge.
 
-const Calls := preload("res://scripts/calls.gd")
 const Pictures := preload("res://scripts/pictures.gd")
-const Truck := preload("res://scripts/truck.gd")
+const K := 900.0 / 1080.0
+const DARK := Color("1f2429")
+const EDGE := Color("f3e3bf")
+const GOLD := Color("f2ab27")
+const CREAM := Color("fbf0d6")
 const INK := Color("2b1d16")
-const CREAM := Color("fff6e0")
-const WALL := Color("5d86b8")
-const DESK := Color("c98d5f")
-const SUN := Color("ffd23f")
-const CARD := Vector2(440, 356)
-const CARD_Y := 640.0
+const RED := Color("c93a24")
+const MARGIN := Vector2(98, 56)
+
+
+## Something drawn by a function
+class Piece extends Node2D:
+	var how: Callable
+
+	func _init(h: Callable):
+		how = h
+
+	func _draw():
+		how.call(self)
+
 
 var screens := {}                        # by the name of the scene
 var title := Node2D.new()
-var play: Sprite2D
-var ring := Node2D.new()
-var phone: Sprite2D
-var handset: Sprite2D
-var waves := []
-var call_ := Node2D.new()
-var big: Sprite2D
-var choose := Node2D.new()
-var small: Sprite2D
-var cards := []                          # {box, truck, back, banana}
-var arrows := []
-var hint := Node2D.new()
-var hint_ok: Sprite2D
+var name_: Piece
+var play: Piece
+var call_: Piece
+var choose: Piece
 var again := Node2D.new()
-var again_star: Sprite2D
-var again_pic: Sprite2D
+var round_: Piece
+var hint := Node2D.new()                 # hold OK for the siren
+var hint_ok: Piece
+var hint_ring: Piece
+var waves: Piece                         # of sound, on both sides of whatever makes it
+var source := Vector2.ZERO
+var clear_of := 0.0                      # how wide the thing itself is, to each side
 var lag := Node2D.new()
-var lag_dot := Node2D.new()
+var lag_dot: Piece
 var lag_text := Label.new()
+var photo: Texture2D
+var font := FontFile.new()
+var wide := 1920.0
+var high := 1080.0
+var edge := Vector2.ZERO                 # how far to keep from the edges
 var clock := 0.0
 var since := 0.0                         # when this screen came up
-var sel := 1
-var fool := -1                           # the card that's being funny, and since when
-var fool_t := 0.0
-var font := FontFile.new()
 
 
-static func plate(fill: Color, edge: Color, w: int, r: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fill
-	s.border_color = edge
-	s.set_border_width_all(w)
-	s.set_corner_radius_all(r)
-	s.corner_detail = 8
-	return s
-
-
-func write(into: Node, l: Label, words: String, letters: int, at: Rect2, line: int) -> Label:
-	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", letters)
-	l.add_theme_color_override("font_color", CREAM)
-	l.add_theme_color_override("font_outline_color", INK)
-	l.add_theme_constant_override("outline_size", line)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.text = words
-	l.position = at.position
-	l.size = at.size
-	into.add_child(l)
-	return l
-
-
-func put(into: Node, pic: String, wide: float, at: Vector2) -> Sprite2D:
-	var s := Pictures.sprite(pic, wide)
-	s.position = at
-	into.add_child(s)
-	return s
-
-
-## A plain wall and a desk. The street behind is hidden while it shows, so that nothing is painted twice
-func _room(into: Node2D, desk: float):
-	var n := Node2D.new()
-	n.draw.connect(func():
-		n.draw_rect(Rect2(-1200, -600, 4000, 600 + desk), WALL)
-		n.draw_rect(Rect2(-1200, desk, 4000, 10), INK)
-		n.draw_rect(Rect2(-1200, desk + 10, 4000, 1200), DESK))
-	into.add_child(n)
-
-
-func _panel(into: Node, at: Rect2, style: StyleBox) -> Panel:
-	var p := Panel.new()
-	p.position = at.position
-	p.size = at.size
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", style)
+func _piece(into: Node, how: Callable) -> Piece:
+	var p := Piece.new(how)
 	into.add_child(p)
 	return p
 
 
+static func plate(on: Node2D, r: Rect2, fill: Color, edge_: Color, w: int, round_by: int):
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = edge_
+	s.set_border_width_all(w)
+	s.set_corner_radius_all(round_by)
+	s.corner_detail = 12
+	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_size = 14
+	s.shadow_offset = Vector2(0, 6)
+	on.draw_style_box(s, r)
+
+
 func _ready():
+	scale = Vector2.ONE * K
 	font.data = FileAccess.get_file_as_bytes("res://fonts/LilitaOne-Regular.woff2")
-	screens = {title = title, ring = ring, call = call_, choose = choose, end = again, lag = lag}
-	write(title, Label.new(), "Emergency Dispatch", 156, Rect2(80, 46, 1440, 150), 34)
-	play = put(title, "play", 260, Vector2(1130, 480))
-
-	_room(ring, 640)
-	phone = put(ring, "phone", 560, Vector2(800, 560))
-	handset = put(ring, "handset", 590, Vector2(800, 400))
-	for side in [-1, 1]:
-		var w := put(ring, "arcs", 130, Vector2(800 + side * 440, 380))
-		w.flip_h = side < 0
-		waves.append(w)
-
-	_room(call_, 1000)
-	_panel(call_, Rect2(190, 84, 1220, 732), plate(CREAM, INK, 9, 40))
-	big = put(call_, "call_house_fire", 1180, Vector2(800, 450))
-
-	_room(choose, 560)
-	_panel(choose, Rect2(491, 45, 618, 378), plate(CREAM, INK, 7, 26))
-	small = put(choose, "call_house_fire", 594, Vector2(800, 234))
-	for i in Calls.VEHICLES.size():
-		var box := Node2D.new()
-		box.position = Vector2(320 + i * 480, CARD_Y)
-		choose.add_child(box)
-		var back := _panel(box, Rect2(-CARD / 2, CARD), plate(Color("b9cfe0"), INK, 7, 34))
-		var t := Truck.new(Calls.VEHICLES[i])
-		t.scale = Vector2.ONE * 0.86
-		t.position = Vector2(0, 118)
-		box.add_child(t)
-		var b := put(box, "banana", 84, Vector2(150, 112))
-		b.visible = false
-		cards.append({box = box, truck = t, back = back, banana = b, on = plate(CREAM, SUN, 20, 34), off = back.get_theme_stylebox("panel")})
-
-	add_child(hint)
-	put(hint, "remote", 250, Vector2.ZERO)
-	hint_ok = put(hint, "ok", 78, Vector2(0, -27))
-	hint.position = Vector2(500, 262)
-
-	again_star = put(again, "star", 190, Vector2(1010, 712))
-	again_pic = put(again, "again", 200, Vector2(1290, 712))
-
-	_room(lag, 2000)
-	lag_dot.draw.connect(func(): lag_dot.draw_circle(Vector2.ZERO, 70, CREAM))
-	lag_dot.position = Vector2(800, 400)
-	var ringed := Node2D.new()
-	ringed.position = lag_dot.position
-	ringed.draw.connect(func(): ringed.draw_circle(Vector2.ZERO, 82, INK))
-	lag.add_child(ringed)
-	lag.add_child(lag_dot)
-	write(lag, lag_text, "", 44, Rect2(100, 560, 1400, 220), 12)
-
-	for s in screens.values():
-		if not s.get_parent():
-			add_child(s)
-	move_child(hint, -1)
+	screens = {title = title, call = null, choose = null, end = again, lag = lag}
+	name_ = _piece(title, _draw_name)
+	play = _piece(title, _draw_play)
+	call_ = _piece(self, _draw_frame)
+	choose = _piece(self, _draw_photo)
+	screens.call = call_
+	screens.choose = choose
+	round_ = _piece(again, _draw_again)
+	waves = _piece(self, _draw_waves)
+	_piece(hint, _draw_remote)
+	hint_ring = _piece(hint, func(n): n.draw_arc(Vector2.ZERO, 54, 0, TAU, 48, GOLD, 7, true))
+	hint_ok = _piece(hint, func(n):
+		n.draw_circle(Vector2.ZERO, 50, GOLD, true, -1, true)
+		n.draw_arc(Vector2.ZERO, 50, 0, TAU, 48, Color("ffe2a0"), 5, true))
+	_piece(lag, func(n): n.draw_rect(Rect2(-2000, -2000, 8000, 8000), Color("33506a")))
+	var ringed := _piece(lag, func(n): n.draw_circle(Vector2.ZERO, 98, INK))
+	lag_dot = _piece(lag, func(n): n.draw_circle(Vector2.ZERO, 84, CREAM))
+	ringed.position = Vector2(960, 480)
+	lag_dot.position = ringed.position
+	lag_text.add_theme_font_override("font", font)
+	lag_text.add_theme_font_size_override("font_size", 52)
+	lag_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lag_text.position = Vector2(120, 680)
+	lag_text.size = Vector2(1680, 260)
+	lag.add_child(lag_text)
+	for s in [title, again, hint, lag]:
+		add_child(s)
 	to("")
 
 
-func fit(size: Vector2):
-	position = (size - Vector2(1600, 900)) / 2
+## size and edges come in the units of screen.gd
+func fit(screen: Node):
+	wide = screen.size.x / K
+	high = screen.size.y / K
+	edge = Vector2(maxf(screen.edge(0, MARGIN.x * K), screen.edge(2, MARGIN.x * K)), maxf(screen.edge(1, MARGIN.y * K), screen.edge(3, MARGIN.y * K))) / K
+	play.position = Vector2(wide * 0.5 - 530, high * 0.5 + 260)
+	round_.position = Vector2(wide / 2, high - edge.y - 96)
+	hint.position = Vector2(wide - edge.x - 130, high * 0.5 + 260)
+	lag.position = Vector2((wide - 1920) / 2, (high - 1080) / 2)
+	for p in [name_, call_, choose]:
+		p.queue_redraw()
 
 
 ## Only this one is to be seen
 func to(scene: String):
 	for k in screens:
 		screens[k].visible = k == scene
-		screens[k].process_mode = Node.PROCESS_MODE_INHERIT if k == scene else Node.PROCESS_MODE_DISABLED
 	hint.visible = false
+	waves.visible = false
 	since = clock
-	fool = -1
 
 
-## Does it hide the street altogether?
-static func covers(scene: String) -> bool:
-	return scene in ["ring", "call", "choose", "lag"]
+func picture(which: String):
+	photo = Pictures.photo(which)
+	choose.queue_redraw()
 
 
-func picture(name_: String):
-	for s in [[big, 1180.0], [small, 594.0]]:
-		s[0].texture = Pictures.pic("call_" + name_)
-		s[0].scale = Vector2.ONE * s[1] / s[0].texture.get_width()
-
-
-func focus(i: int):
-	sel = i
-	for j in cards.size():
-		var c: Dictionary = cards[j]
-		c.back.add_theme_stylebox_override("panel", c.on if j == i else c.off)
-		c.truck.lit = j == i
-		c.truck.loud = false
-		c.box.z_index = int(j == i)
-
-
-## The wrong one drives onto a banana, spins round in the air and lands with a bump
-func be_silly(i: int):
-	fool = i
-	fool_t = clock
+## The sound of something, at a place on the screen in the units of screen.gd
+func sounds(at: Vector2, out := 0.0):
+	waves.visible = true
+	source = at / K
+	clear_of = out
 
 
 static func pop(t: float) -> float:
@@ -202,63 +144,96 @@ static func pop(t: float) -> float:
 func _process(dt: float):
 	clock += dt
 	var t := clock - since
+	var beat := 0.5 + 0.5 * sin(clock * 3.6)
 	if title.visible:
-		_size(play, 260 * (1.0 + 0.06 * sin(clock * 3.6)))
-	elif ring.visible:
-		var shake := 1.0 if fmod(t, 1.9) < 1.0 else 0.0
-		handset.rotation = sin(clock * 38.0) * 0.035 * shake
-		handset.position.y = 400 - absf(sin(clock * 19.0)) * 16 * shake
-		phone.rotation = sin(clock * 38.0) * 0.008 * shake
-		for w in waves:
-			w.visible = shake > 0.0
-			_size(w, 130 * (1.0 + 0.1 * sin(clock * 9.0)))
-	elif call_.visible:
-		call_.scale = Vector2.ONE * pop(t)
-		call_.position = Vector2(800, 450) * (1.0 - pop(t))
-	elif choose.visible:
-		_cards(dt)
-	elif again.visible:
-		_size(again_star, 190 * pop(t) * (1.0 + 0.03 * sin(clock * 2.6)))
-		again_star.rotation = sin(clock * 2.0) * 0.12
-		_size(again_pic, 200 * (1.0 + 0.06 * sin(clock * 3.6)))
+		play.scale = Vector2.ONE * (1.0 + 0.06 * beat)
+	if again.visible:
+		round_.visible = t > 1.2
+		round_.scale = Vector2.ONE * pop(maxf(0.0, t - 1.2)) * (1.0 + 0.06 * beat)
 	if hint.visible:
-		var beat := absf(sin(clock * 2.8))
-		hint.scale = Vector2.ONE * (0.96 + 0.07 * beat)
-		_size(hint_ok, 78 * (1.28 - 0.3 * beat))
+		hint_ok.scale = Vector2.ONE * (1.0 - 0.1 * beat)
+		hint_ring.scale = Vector2.ONE * (1.0 + 0.44 * beat)
+		hint_ring.modulate.a = 0.75 * (1.0 - beat)
+	if waves.visible:
+		waves.queue_redraw()
 
 
-func _size(s: Sprite2D, wide: float):
-	s.scale = Vector2.ONE * wide / s.texture.get_width()
+# ---------------------------------------------------------------- the pictures
+
+func _draw_name(n: Node2D):
+	var at := Vector2(0, 236 + maxf(0.0, edge.y - 60))
+	n.draw_string_outline(font, at + Vector2(0, 8), "Emergency Dispatch", HORIZONTAL_ALIGNMENT_CENTER, wide, 176, 44, INK)
+	n.draw_string(font, at, "Emergency Dispatch", HORIZONTAL_ALIGNMENT_CENTER, wide, 176, CREAM)
 
 
-func _cards(dt: float):
-	for i in cards.size():
-		var c: Dictionary = cards[i]
-		c.box.scale = Vector2.ONE * move_toward(c.box.scale.x, 1.06 if i == sel else 0.94, dt * 1.6)
-		var tr: Node2D = c.truck
-		tr.position = Vector2(0, 118)
-		tr.rotation = 0.0
-		tr.scale = Vector2.ONE * 0.86
-		c.banana.visible = i == fool
-		if i != fool:
-			continue
-		var t := clock - fool_t
-		c.banana.position = Vector2(140, 108)
-		c.banana.rotation = 0.0
-		if t < 0.3:                      # off it goes,
-			tr.position.x = 26 * smoothstep(0.0, 0.3, t)
-			tr.roll(dt * 300)
-		elif t < 1.05:                   # up and right round
-			var u := (t - 0.3) / 0.75
-			var mid := Vector2(26, 118 - 90 - sin(u * PI) * 105)
-			tr.rotation = -TAU * smoothstep(0.0, 1.0, u)
-			tr.position = mid + Vector2(0, 90).rotated(tr.rotation)
-			tr.roll(dt * 900)
-			c.banana.position += Vector2(60 * u, -150 * sin(u * PI))
-			c.banana.rotation = u * 9.0
-		else:                            # and down, flat and wobbling
-			var u := t - 1.05
-			var squash := 0.3 * exp(-u * 5.0) * cos(u * 22.0)
-			tr.position.x = 26 * (1.0 - smoothstep(0.1, 0.6, u))
-			tr.scale = Vector2(0.86 * (1.0 + squash * 0.5), 0.86 * (1.0 - squash))
-			c.banana.visible = u < 0.5
+func _draw_play(n: Node2D):
+	plate(n, Rect2(-170, -84, 340, 168), CREAM, GOLD, 11, 84)
+	n.draw_colored_polygon([Vector2(-34, -50), Vector2(58, 0), Vector2(-34, 50)], RED)
+
+
+## An arrow that goes round
+func _draw_again(n: Node2D):
+	plate(n, Rect2(-170, -84, 340, 168), CREAM, GOLD, 11, 84)
+	n.draw_arc(Vector2.ZERO, 40, -0.9, 4.1, 40, RED, 17, true)
+	var tip := Vector2.from_angle(-0.9) * 40
+	n.draw_colored_polygon([tip + Vector2(-34, -6), tip + Vector2(14, -30), tip + Vector2(12, 24)], RED)
+
+
+## The call is seen through a frame, as on a screen in the station
+func _draw_frame(n: Node2D):
+	var hole := Rect2(edge.x - 22, edge.y - 8, wide - 2 * edge.x + 44, high - 2 * edge.y + 16)
+	var s := StyleBoxFlat.new()
+	s.draw_center = false
+	s.border_color = DARK
+	s.set_border_width_all(200)
+	s.set_corner_radius_all(240)
+	s.corner_detail = 16
+	n.draw_style_box(s, hole.grow(190))
+	# the corners beyond its own round ones
+	for c in [Vector2.ZERO, Vector2(wide, 0), Vector2(0, high), Vector2(wide, high)]:
+		n.draw_rect(Rect2(c - Vector2(30, 30), Vector2(60, 60)), DARK)
+	s = s.duplicate()
+	s.border_color = GOLD
+	s.set_border_width_all(10)
+	s.set_corner_radius_all(50)
+	n.draw_style_box(s, hole)
+
+
+func _draw_photo(n: Node2D):
+	if photo:
+		var r := Rect2(wide / 2 - 262, maxf(56.0, edge.y) + 17, 524, 300)
+		plate(n, r.grow(9), DARK, GOLD, 7, 26)
+		n.draw_texture_rect(photo, r, false)
+
+
+## Waves that go out and fade
+func _draw_waves(n: Node2D):
+	for i in 3:
+		var u := fmod(clock * 0.9 + i / 3.0, 1.0)
+		for s in [-0.15, PI + 0.15]:
+			n.draw_arc(source + Vector2(clear_of * cos(s), 0), 74 + 90 * u, s - 0.50, s + 0.50, 18, Color(1.0, 0.88, 0.63, sin(u * PI) * 0.9), 10, true)
+
+
+## The top of a remote, and a lamp over it that says what its OK does
+func _draw_remote(n: Node2D):
+	plate(n, Rect2(-122, -128, 244, 340), DARK, EDGE, 6, 84)
+	n.draw_circle(Vector2.ZERO, 92, Color("3a4249"), true, -1, true)
+	n.draw_arc(Vector2.ZERO, 92, 0, TAU, 64, Color("59636b"), 4, true)
+	for i in 4:
+		var d := Vector2.RIGHT.rotated(i * PI / 2)
+		var o := d * 74
+		n.draw_colored_polygon([o + d * 9, o - d * 4 + d.orthogonal() * 10, o - d * 4 - d.orthogonal() * 10], Color("8b959c"))
+	for i in 2:
+		n.draw_circle(Vector2(-42 + i * 84, 142), 15, Color("3a4249"), true, -1, true)
+	var l := Vector2(0, -218)
+	plate(n, Rect2(l.x - 118, l.y - 74, 236, 132), DARK, EDGE, 6, 50)
+	n.draw_rect(Rect2(l.x - 40, l.y + 20, 80, 16), Color("aeb6bb"))
+	var dome := PackedVector2Array([l + Vector2(-31, 20)])
+	for i in 17:
+		dome.append(l + Vector2(-cos(PI * i / 16) * 31, -18 - sin(PI * i / 16) * 29))
+	dome.append(l + Vector2(31, 20))
+	n.draw_colored_polygon(dome, Color("e23a26"))
+	n.draw_arc(l + Vector2(0, -16), 19, PI * 1.05, PI * 1.45, 10, Color("ffb9a4"), 6, true)
+	for s in [0.0, PI]:
+		for i in 2:
+			n.draw_arc(l + Vector2(0, -6), 54 + i * 21, s - 0.42, s + 0.42, 12, Color(GOLD, 0.9), 8, true)

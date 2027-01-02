@@ -1,11 +1,12 @@
 extends RefCounted
-## Sounds and pictures are worked out from sums and drawings. That's slow on a TV, so bake/bake.gd works them out ahead of
+## Shapes, sounds and pictures are worked out from sums and drawings. That's slow on a TV, so bake/bake.gd works them out ahead of
 ## time and keeps them in baked/things.res. Without that file, or in the editor when the code behind it has changed,
 ## each thing is made here the first time it's wanted.
 
 const PATH := "res://baked/things.res"
-const FROM := ["res://scripts/sound.gd", "res://scripts/pictures.gd", "res://sirens/wail.wav", "res://sirens/hilo.wav", "res://sirens/yelp.wav"]
-const DRAWN := "res://art/pics"          # and every drawing in here
+const FROM := ["res://scripts/sound.gd", "res://scripts/pictures.gd", "res://scripts/plan.gd", "res://scripts/drive.gd",
+	"res://scripts/draw/kit.gd", "res://scripts/draw/town.gd", "res://scripts/draw/vehicles.gd", "res://sirens/wail.wav", "res://sirens/hilo.wav", "res://sirens/yelp.wav"]
+const DRAWN := "res://art/photos"        # and every picture in here
 
 static var things := {}
 static var opened := false

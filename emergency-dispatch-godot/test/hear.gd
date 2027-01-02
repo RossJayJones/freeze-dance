@@ -48,8 +48,7 @@ func _ready():
 	await to_drive()
 	await waiting()
 	await wait(0.5)
-	var k: float = game.town.truck.KINDS.fire.wide      # only to be sure it's the fire engine
-	check(k == 440.0, "in the fire engine, %d samples a second" % rate)
+	check(game.stage.kind == "fire", "in the fire engine, %d samples a second" % rate)
 	_listen()
 	key(KEY_ENTER, true)
 	await wait(3.6)

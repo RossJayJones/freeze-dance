@@ -4,19 +4,19 @@ A game for two four-year-olds who share one remote and can't read yet, made with
 The phone rings, a picture shows what's wrong, and the child picks who can help. Then the
 fire engine drives across town, and holding OK sounds the siren that clears the traffic.
 
-**Only stage 1 is built:** one whole call, the house on fire, to try the remote and the sound
-on the real TV. Stage 2 adds the other calls and taking turns. Stage 3 adds music, better
-drawings and the celebration.
+**One whole call is built,** the house on fire, in 3D. Still to come: the other four calls, taking
+turns, music, and the celebration after five calls.
 
 ## Run it
 
 ```
 cd ~/Work/freeze-dance/emergency-dispatch-godot
-tools/bake.sh            # once, and after changing a drawing, a sound or a siren
+tools/bake.sh            # once, and after changing a shape, a view, a sound or a siren
 ~/.local/opt/godot/Godot_v4.7.2-stable_linux.x86_64 --path .
 ```
 
-It opens full screen. Add `--windowed --resolution 1280x720` for a window.
+It opens full screen. Add `--windowed --resolution 1280x720` for a window. On a computer the 3D is drawn at
+85% of the screen's size and stretched: `-- tweak=scale=1` draws all of it, and `tweak=msaa=2` smooths the edges.
 
 ## Controls
 
@@ -30,8 +30,9 @@ It opens full screen. Add `--windowed --resolution 1280x720` for a window.
 
 1. The phone rings. OK answers it, and so does waiting.
 2. A big picture shows the call, and a voice says it.
-3. Three vehicles. Moving to one sounds its own siren for a moment. A wrong one slips on a
-   banana, spins round and lands with a bump, and then it's time to try again.
+3. Three vehicles in the station's yard. Moving to one lights it up and sounds its own siren for a
+   moment. A wrong one slips on a banana, turns right over and lands with a bump, and then it's time
+   to try again.
 4. The right one sets off, and stops behind the traffic. It waits there, safely, for as long as
    it takes. After 3 seconds a picture of the OK button shows.
 5. OK sounds the siren, and the cars pull aside. Then the fire is put out, and everybody cheers.
@@ -53,17 +54,17 @@ Nothing flashes: the lights swell and fade in turn, 1.5 changes a second.
 Calls are a list in `scripts/calls.gd`, and nothing else has to change:
 
 ```
-{picture = "house_fire", vehicle = "fire", say = "Oh no! The house is on fire!", yes = "Yes! Here comes the fire engine!",
+{vehicle = "fire", say = "Oh no! The house is on fire!", yes = "Yes! Here comes the fire engine!",
 	place = "burning_house", rescue = "hose", done = "Hooray! The fire is out! Well done!"}
 ```
 
-1. Draw the picture, `art/pics/call_<picture>.svg`, 1000×600. `<put pic="house" x= y= scale= />`
-   puts another drawing in it. Add `call_<picture> = [1180]` to `PICS` in `scripts/pictures.gd`.
-2. `vehicle` is `fire`, `ambulance` or `police`.
-3. `place` is what stands at the end of the road, and `rescue` what happens there: names from
-   `PLACES` and `RESCUES` in `scripts/town.gd`. A new *kind* of rescue is a new function there.
-4. Put `say`, `yes` and `done` in `bake/lines.txt` and in `../letter-sounds/phrases.json`.
-5. Run `tools/bake.sh`.
+1. `vehicle` is `fire`, `ambulance` or `police`.
+2. `place` is what's at the end of the road, and `rescue` what happens there. They're names from `PLACES`
+   in `scripts/plan.gd` and `RESCUES` in `scripts/drive.gd`, so a call like one that's there needs no code. A
+   new *kind* of place is a function in `scripts/stage.gd` that builds it, like `_burning_house`, with its shapes
+   in `scripts/draw/town.gd`. A new kind of rescue is a function in `drive.gd`, like `_rescue_hose`.
+3. Put `say`, `yes` and `done` in `bake/lines.txt` and in `../letter-sounds/phrases.json`.
+4. Run `tools/photos.sh`, which takes the picture of the call in its place, and then `tools/bake.sh`.
 
 ## Speech
 
@@ -108,16 +109,16 @@ without the recordings. What the build needs once is in
 
 ```
 adb -s TV_IP:5555 logcat -c
-adb -s TV_IP:5555 logcat -s godot ED2D
+adb -s TV_IP:5555 logcat -s godot ED3D
 ```
 
 In the drive, every OK gives lines like these (the numbers are made up):
 
 ```
 OK down: key 23 from Remote, 9 ms on its way to the app
-ED2D OK 7: 21 ms from the key to the game, 0.1 ms more to start the siren, and about 120 ms for the device to sound it: heard after about 141 ms
+ED3D OK 7: 21 ms from the key to the game, 0.1 ms more to start the siren, and about 120 ms for the device to sound it: heard after about 141 ms
 OK up: held 1240 ms, 22 repeats
-ED2D OK 7 let go after 1240 ms, with 22 repeats while held
+ED3D OK 7 let go after 1240 ms, with 22 repeats while held
 ```
 
 The device's own figure is only what it admits to. A TV's picture and a soundbar add more, which
@@ -134,7 +135,8 @@ usual. On a computer: `godot --path . -- lag`.
 
 ### Picture quality
 
-Everything is flat, and cheap to draw. `low` leaves out the hills and clouds, and draws at 1600×900.
+`medium`, for the TV, draws the 3D at two thirds of the size, with plainer shadows and trees. `low` draws it at
+half, with no shadows but a dark patch under each vehicle. Words and buttons are always sharp.
 
 ```
 C=com.emergencydispatch.tv/com.godot.game.GodotAppLauncher
@@ -149,14 +151,22 @@ The log has a line a second with the frame rate, frame times and draw calls. On 
 - `scripts/start.gd`: the order things start in. `intro.gd` is the Funny Monkey.
 - `scripts/game.gd`: the screens, the controls, and the log of each press.
 - `scripts/siren.gd`: how long a burst lasts. `sound.gd`: every other sound, worked out from sums.
-- `scripts/town.gd`: the street, the traffic, and the rescue. `truck.gd`: the three vehicles.
-- `scripts/show.gd`: everything in front of the street. `fx.gd`: water, steam and confetti.
-- `scripts/pictures.gd`: turns the drawings in `art/pics` into pictures. `store.gd` hands out what
-  `tools/bake.sh` saved in `baked/`.
-- `tools/badge.sh` draws the icon and the banner. They're stand-ins for now.
+- `scripts/drive.gd`: the rules of the drive: the traffic, who has pulled aside, and the rescue. Nothing that's seen.
+- `scripts/stage.gd`: everything in 3D, drawn where `drive.gd` says. `vehicle.gd` is one vehicle, and `fx.gd` the
+  smoke, water, confetti and lights.
+- `scripts/plan.gd`: where everything stands, and where the camera is in each scene.
+- `scripts/draw/`: the shapes. Only the bake runs these.
+- `scripts/show.gd`: what lies flat over the 3D: the name, the buttons and the picture of the call.
+- `shaders/`: the town works out its own sunlight, which is cheap. Only what moves, and the ground, take real shadows.
+- `store.gd` hands out what `tools/bake.sh` saved in `baked/`.
+- `tools/photos.sh` takes the pictures of the calls, and `tools/badge.sh` the icon and the banner.
 
-Every size is for a stage of 1600×900. Keep what matters 80 from the sides and 45 from the top and
-bottom. Add new pictures and effects to `warm()` in `game.gd`, or their first use may stop the TV.
+The bake leaves out every triangle that no camera in `plan.gd` ever sees: the far sides of things, and what's always
+beside the picture. So **after moving a camera or a vehicle, run the bake again**, or there may be holes.
+
+Lengths are in metres, but the rules count in units of 1/40 m. The flat pictures are laid out for 1920×1080: keep
+what matters 96 from the sides and 54 from the top and bottom. Add new effects to `show_off()` in `stage.gd`, or
+their first use may stop the TV.
 
 Nothing is saved yet. Touch and the mouse aren't there yet either.
 

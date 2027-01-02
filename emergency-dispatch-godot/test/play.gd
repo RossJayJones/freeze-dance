@@ -10,6 +10,19 @@ func _ready():
 	finish()
 
 
+## The frame round the vehicle that's picked out, and the vehicle itself, keep 5% from the edges
+func _inside():
+	var st: Node = game.stage
+	var d: Dictionary = st.Plan.KINDS[st.WHO[st.picked]]
+	var size: Vector2 = game.screen.size
+	var box := Rect2(size / 2, Vector2.ZERO)
+	var f: MeshInstance3D = st.frames[st.picked]
+	for i in 8:
+		box = box.expand(st.cam.unproject_position(f.to_global(f.mesh.get_aabb().get_endpoint(i))))
+		box = box.expand(st.cam.unproject_position(st.vehicles[st.WHO[st.picked]].to_global(Vector3(d.nose if i & 1 else d.tail, 3.2 if i & 2 else 0.0, d.wide * (1 if i & 4 else -1)))))
+	check(Rect2(Vector2.ZERO, size).grow_individual(-size.x * 0.05, -size.y * 0.05, -size.x * 0.05, -size.y * 0.05).encloses(box), "the %s and its frame keep clear of the edges: %d%% to %d%%" % [st.WHO[st.picked], box.position.x / size.x * 100, box.end.x / size.x * 100])
+
+
 ## Once through, with the wrong vehicle first
 func _call():
 	check(game.scr == "title", "it starts on the title")
@@ -19,25 +32,26 @@ func _call():
 	check(await scene("call", 9), "it's answered by itself if nobody presses")
 	check(await scene("choose", 9), "and after the picture come the vehicles")
 	check(ear.said("The house is on fire"), "the call was said aloud")
-	check(game.show_.sel == 1, "the one in the middle is picked out")
+	check(game.stage.picked == 1, "the one in the middle is picked out")
 	await wait(0.5)
 	for w in [[KEY_RIGHT, 2, "yelp"], [KEY_RIGHT, 0, "wail"], [KEY_LEFT, 2, "yelp"], [KEY_LEFT, 1, "hilo"]]:
 		await tap(w[0])
-		check(game.show_.sel == w[1] and game.siren.on and game.siren.players[0].stream == game.sound.sfx["siren_" + w[2]], "an arrow moves to %s, with its own siren, %s" % [game.Calls.VEHICLES[w[1]], w[2]])
-		await wait(0.3)
-	await wait(1.2)
+		check(game.stage.picked == w[1] and game.siren.on and game.siren.players[0].stream == game.sound.sfx["siren_" + w[2]], "an arrow moves to %s, with its own siren, %s" % [game.Calls.VEHICLES[w[1]], w[2]])
+		await wait(0.7)
+		_inside()
+	await wait(0.8)
 	check(not game.siren.on, "which is a short one")
 	for wrong in [1, 2]:
-		while game.show_.sel != wrong:
+		while game.stage.picked != wrong:
 			await tap(KEY_RIGHT)
 		var from: int = ear.heard.size()
 		await tap(KEY_ENTER)
-		check(game.scr == "choose" and game.show_.fool == wrong and ear.said("banana", from), "%s falls over a banana" % game.Calls.VEHICLES[wrong])
+		check(game.scr == "choose" and game.stage.fool == wrong and ear.said("banana", from), "%s falls over a banana" % game.Calls.VEHICLES[wrong])
 		await tap(KEY_RIGHT)
-		check(game.show_.sel == wrong, "nothing else happens meanwhile")
+		check(game.stage.picked == wrong, "nothing else happens meanwhile")
 		await wait(1.9)
 		check(game.scr == "choose" and not game.siren.on, "then it's time to try again, as often as they like")
-	while game.show_.sel != 0:
+	while game.stage.picked != 0:
 		await tap(KEY_RIGHT)
 	await tap(KEY_ENTER)
 	check(await scene("drive"), "the fire engine sets off")
@@ -45,6 +59,7 @@ func _call():
 	while game.scr == "drive" and n < 9:
 		if await waiting():
 			n += 1
+			print("      waiting %d: %d groups gone, %d units short of the next, at %.1f s" % [n, gone(), (game.drive.next_lot().rear - game.drive.at) if game.drive.next_lot() else 0.0, game.clock])
 			await wait(0.4)
 			key(KEY_ENTER, true)
 			await wait(1.0)
@@ -53,7 +68,7 @@ func _call():
 	check(n == 3, "it waited behind the traffic %d times" % n)
 	check(game.scr == "rescue", "and came to the fire")
 	check(await scene("end", 15), "the fire was put out")
-	check(game.town.fires.all(func(f): return f.size == 0.0), "all of it")
+	check(game.drive.fires.all(func(f): return f.size == 0.0), "all of it")
 	check(ear.said("Hooray"), "and there was a cheer")
 	await wait(0.8)
 	await tap(KEY_ENTER)
@@ -75,13 +90,13 @@ func _siren():
 		await wait(0.05)
 	check(not game.siren.on and gone() == 0, "the OK that picked the vehicle doesn't sound the siren")
 	check(await waiting(), "and the vehicle waits behind the traffic")
-	var at: float = game.town.at
-	check(game.town.next_lot().rear - at >= game.town.GAP - 1.0, "%d units behind it" % (game.town.next_lot().rear - at))
+	var at: float = game.drive.at
+	check(game.drive.next_lot().rear - at >= game.drive.GAP - 1.0, "%d units behind it" % (game.drive.next_lot().rear - at))
 	check(not game.show_.hint.visible, "no reminder yet")
 	await wait(3.2)
 	check(game.show_.hint.visible, "after 3 s a picture of the OK button shows")
 	await wait(5.0)
-	check(game.town.at == at and gone() == 0, "without a siren nothing moves, for as long as it takes")
+	check(game.drive.at == at and gone() == 0, "without a siren nothing moves, for as long as it takes")
 	key(KEY_ENTER, false)
 	await wait(0.2)
 
@@ -91,7 +106,7 @@ func _siren():
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check(game.siren.on and not game.show_.hint.visible, "let go and pressed again, it sounds at once, and the reminder goes")
-	var l: Dictionary = game.town.lots[0]
+	var l: Dictionary = game.drive.lots[0]
 	check(l.gone and l.cars[0].t > 0.0, "and the nearest car is already moving")
 	await until(func(): return not game.siren.on, 5)
 	var long: float = game.clock - t0
@@ -109,7 +124,7 @@ func _siren():
 	check(game.siren.on and gone() == n + 1, "a tap clears the next lot")
 	await until(func(): return not game.siren.on, 5)
 	check(absf(game.clock - t0 - 0.6) < 0.06, "and sounds for %.2f s" % (game.clock - t0))
-	check(game.town.lots.slice(0, n + 1).all(func(x): return x.cars.all(func(c): return c.t > 0.0)), "every car that began to move goes on moving after the siren")
+	check(game.drive.lots.slice(0, n + 1).all(func(x): return x.cars.all(func(c): return c.t > 0.0)), "every car that began to move goes on moving after the siren")
 	check(await scene("rescue", 20), "all clear, and there")
 	await tap(KEY_ENTER)
 	check(not game.siren.on and game.scr == "rescue", "OK does nothing during the rescue")
@@ -138,9 +153,9 @@ func _siren():
 	check(gone() == 1, "a tap at the very start clears the first lot, which is in sight")
 	await wait(0.7)
 	await tap(KEY_ENTER)
-	check(gone() == 1 and game.town.owed, "a second one, with no car in sight, is owed")
+	check(gone() == 1 and game.drive.owed, "a second one, with no car in sight, is owed")
 	await until(func(): return gone() == 2, 5)
-	check(game.town.lots[1].rear - game.town.at > 700, "and clears the next lot as soon as it can be seen")
+	check(game.drive.lots[1].rear - game.drive.at > 700, "and clears the next lot as soon as it can be seen")
 	t0 = game.clock
 	var most := 0.0
 	var run := 0.0
@@ -156,7 +171,7 @@ func _siren():
 
 func _odd():
 	print("---- Back from everywhere")
-	for s in ["ring", "call", "choose", "silly", "drive", "siren", "rescue", "end"]:
+	for s in ["ring", "call", "choose", "silly", "drive", "siren", "clear", "rescue", "end"]:
 		await until(func(): return game.scr == "title")
 		await wait(0.5)
 		await tap(KEY_ENTER)
@@ -169,7 +184,7 @@ func _odd():
 			await wait(0.4)
 		if s == "silly":
 			await tap(KEY_ENTER)
-		if s in ["drive", "siren", "rescue", "end"]:
+		if s in ["drive", "siren", "clear", "rescue", "end"]:
 			await tap(KEY_LEFT)
 			await wait(0.3)
 			await tap(KEY_ENTER)
@@ -178,6 +193,10 @@ func _odd():
 			if s == "siren":
 				key(KEY_ENTER, true)
 				await wait(0.4)
+			if s == "clear":                 # nothing left in the way: on its own, it would get there
+				while not game.drive.next_lot().is_empty():
+					await tap(KEY_ENTER)
+					await wait(0.3)
 			if s in ["rescue", "end"]:
 				while game.scr == "drive":
 					await tap(KEY_ENTER)
@@ -187,7 +206,7 @@ func _odd():
 				await scene("end")
 				await wait(0.3)
 		var was: String = game.scr
-		check(was == {silly = "choose", siren = "drive"}.get(s, s), "on %s" % s)
+		check(was == {silly = "choose", siren = "drive", clear = "drive"}.get(s, s), "on %s" % s)
 		if s == "drive":
 			game.notification(NOTIFICATION_WM_GO_BACK_REQUEST)      # as Android sends it
 			await wait(0.1)
@@ -195,7 +214,7 @@ func _odd():
 			await tap(KEY_ESCAPE)
 		check(game.scr == "title" and not game.siren.on, "Back goes to the title, and it's quiet")
 		key(KEY_ENTER, false)
-		await wait(2.5)
+		await wait(9.0 if s in ["clear", "rescue"] else 2.5)      # longer than what was going on would have taken
 		check(game.scr == "title", "and nothing left over moves it on")
 	check(not game.back(), "on the title, Back leaves the game")
 
@@ -211,11 +230,11 @@ func _odd():
 	check(game.scr == "choose", "Start is OK")
 	await push(1, 0)
 	await push(0.9, 0.1)
-	check(game.show_.sel == 2, "the stick moves one on, once")
+	check(game.stage.picked == 2, "the stick moves one on, once")
 	await push(0, 0)
 	await pad(JOY_BUTTON_DPAD_LEFT)
 	await pad(JOY_BUTTON_DPAD_LEFT)
-	check(game.show_.sel == 0, "and so does the D-pad")
+	check(game.stage.picked == 0, "and so does the D-pad")
 	await wait(0.3)
 	await pad(JOY_BUTTON_A)
 	await scene("drive")

@@ -1,5 +1,5 @@
 extends SceneTree
-## Works out every sound and picture and keeps them in baked/things.res, so the TV only has to read them.
+## Works out every shape, sound and picture and keeps them in baked/things.res, so the TV only has to read them.
 ## Run by tools/bake.sh. Not part of the game.
 
 const Store := preload("res://scripts/store.gd")
@@ -10,16 +10,29 @@ const Sound := preload("res://scripts/sound.gd")
 func _init():
 	var t := Time.get_ticks_msec()
 	Store.opened = true   # start from nothing
-	for k in Pictures.PICS:
-		Pictures.pic(k)
 	var plan := Pictures.intro_layers()
 	for l in plan.layers:
 		var wide: float = l.box[2] * 1920.0 * (plan.window[2] if l.face else 1.0)
 		Pictures.intro(l.name, int(wide) if l.name != "fmBg" else 960)
 	Pictures.ring(Store.things.intro_fmP)
+	var Calls: GDScript = load("res://scripts/calls.gd")
+	for c in Calls.CALLS:
+		Pictures.photo(c.place)
+	var Stage: GDScript = load("res://scripts/stage.gd")
+	for k in Stage.SHAPES:
+		Stage.shape(k)
+	var Plan: GDScript = load("res://scripts/plan.gd")
+	for k in Plan.KINDS.keys() + Plan.TRAFFIC.keys():
+		load("res://scripts/vehicle.gd").shape(k)
+	load("res://scripts/fx.gd").new().free()
 	var s := Sound.new()
 	Store.things["sounds"] = s._make()
 	s.free()
+	for k in Store.things:
+		if Store.things[k] == null or (Store.things[k] is Array and Store.things[k].has(null)):
+			print("couldn't make %s, so nothing was saved" % k)
+			quit(1)
+			return
 	var r := Resource.new()
 	r.set_meta("stamp", Store.stamp())
 	r.set_meta("things", Store.things)

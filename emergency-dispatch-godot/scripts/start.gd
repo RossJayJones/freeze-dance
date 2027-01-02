@@ -24,7 +24,7 @@ func _ready():
 	await game.warm()
 	t.append(Time.get_ticks_msec())
 	if game.quality.logging:
-		print("ED2D start-up ms: engine %d, picture %d, build %d, warm %d" % [t[0], t[1] - t[0], t[2] - t[1], t[3] - t[2]])
+		print("ED3D start-up ms: engine %d, picture %d, build %d, warm %d" % [t[0], t[1] - t[0], t[2] - t[1], t[3] - t[2]])
 	if game.app:
 		game.app.ready()
 		await get_tree().create_timer(0.25).timeout

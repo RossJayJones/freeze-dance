@@ -6,23 +6,21 @@ extends Node2D
 ## `gen` afterwards: it goes up whenever the game moves on, so what was waiting knows to give up.
 
 const Calls := preload("res://scripts/calls.gd")
+const Plan := preload("res://scripts/plan.gd")
 const Quality := preload("res://scripts/quality.gd")
 const Shape := preload("res://scripts/screen.gd")
 const Show := preload("res://scripts/show.gd")
 const Siren := preload("res://scripts/siren.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Speech := preload("res://scripts/speech.gd")
-const Town := preload("res://scripts/town.gd")
-const Truck := preload("res://scripts/truck.gd")
+const Stage := preload("res://scripts/stage.gd")
 
 const KEYS := {KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right",
 	KEY_ENTER: "ok", KEY_KP_ENTER: "ok", KEY_SPACE: "ok", KEY_ESCAPE: "back", KEY_BACKSPACE: "back"}      # Android's Back comes as a notification
 const PADS := {JOY_BUTTON_A: "ok", JOY_BUTTON_B: "ok", JOY_BUTTON_START: "ok", JOY_BUTTON_X: "back",
 	JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down", JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right"}
-const SKY := Color("a7dcec")
 const SETTLE := 0.35                     # an OK this soon after the screen changes was meant for the one before
 const TASTE := 1.2                       # seconds of siren when a vehicle is highlighted: a whole rise of the slow one
-const SILLY := 1.6                       # how long the wrong vehicle takes to fall over its banana
 const NUDGE := 3.0                       # waiting this long behind the traffic brings up the picture of the OK button
 
 var scr := "boot"                        # boot, title, ring, call, choose, drive, rescue, end, lag
@@ -32,7 +30,8 @@ var scene_at := 0.0
 var app: Object                          # on the TV, the Android app itself (android-tv/GodotApp.java)
 var screen: Node
 var quality: Quality
-var town: Town
+var stage: Stage                         # everything in 3D
+var drive: Node                          # and the rules of the drive
 var show_: Show
 var siren: Siren
 var sound: Sound
@@ -75,20 +74,21 @@ func _ready():
 	speech = Speech.new()
 	speech.app = app
 	add_child(speech)
-	town = Town.new()
-	add_child(town)
-	town.moved_over.connect(func(): sound.play("beep", randf_range(0.9, 1.15), -7.0))
-	town.arrived.connect(to_rescue)
-	town.out.connect(func(): sound.play("psss", 1.0, -4.0))
-	town.water.connect(func(): sound.play("water", randf_range(0.95, 1.05), -8.0))
-	town.rescued.connect(to_end)
+	stage = Stage.new()
+	add_child(stage)
+	drive = stage.drive
+	drive.moved_over.connect(func(): sound.play("beep", randf_range(0.9, 1.15), -7.0))
+	drive.arrived.connect(to_rescue)
+	drive.out.connect(func(_which): sound.play("psss", 1.0, -4.0))
+	drive.water.connect(func(): sound.play("water", randf_range(0.95, 1.05), -8.0))
+	drive.rescued.connect(to_end)
 	show_ = Show.new()
 	add_child(show_)
 	add_child(quality)
 	# the device's own part, and Godot's two buffers of 1024, which it can't tell on Android
 	delay = app.soundDelay() + 2048000.0 / AudioServer.get_mix_rate() if app else AudioServer.get_output_latency() * 1000.0
 	if quality.logging:
-		print("ED2D sound: %d a second, heard about %d ms after the game makes it, by what the device says" % [AudioServer.get_mix_rate(), delay])
+		print("ED3D sound: %d a second, heard about %d ms after the game makes it, by what the device says" % [AudioServer.get_mix_rate(), delay])
 	screen.changed.connect(_fit)
 	_fit()
 	home()
@@ -96,41 +96,32 @@ func _ready():
 
 
 func _fit():
-	town.fit(screen.size)
-	show_.fit(screen.size)
+	stage.spread = screen.spread
+	show_.fit(screen)
 
 
 ## Draw and sound everything once, behind the intro, so that nothing is new to the TV later
 func warm():
-	for s in ["ring", "call", "choose", "end", "lag", "title"]:
+	stage.warming = true
+	show_.picture(Calls.CALLS[0].place)
+	for s in ["lag"] + Stage.SCENES:
 		_scene(s)
-		if s == "choose":
-			show_.be_silly(0)
-			show_.cards[0].truck.loud = true
 		if s == "lag":
 			_lag_words()
-		if s == "end" or s == "title":
+		else:
 			show_.hint.visible = true
-			town.truck.loud = true
-			town.fx.party(1600)
-			town.fx.puff(Vector2(400, 400))
-			town.fx.drop(Vector2(300, 300), Vector2(600, 400), 1.0)
-			for b in town.fx.live.bit:
-				b.p.y = 300.0
-			for l in town.lots:          # all the traffic and the house in front of the camera
-				for c in l.cars:
-					c.node.position = Vector2(300 + randf() * 900, 700)
-			town.place.position.x = 800
-			for k in town.trucks:
-				town.trucks[k].visible = true
-		for i in 2:
-			await RenderingServer.frame_post_draw
-	town.place.position.x = town.end + 400
+			for i in 2:
+				stage.show_off()
+				show_.sounds(Vector2(400, 400))
+				show_.round_.visible = true
+				await get_tree().process_frame
+		await RenderingServer.frame_post_draw
 	var bus := AudioServer.get_bus_index(Siren.BUS)
 	AudioServer.set_bus_mute(bus, true)
 	siren.burst("wail", 0.05)
 	await get_tree().create_timer(0.15).timeout
 	AudioServer.set_bus_mute(bus, false)
+	stage.warming = false
 	home()
 	scr = "boot"
 	for i in 2:
@@ -181,9 +172,11 @@ func _scene(s: String):
 	scene_at = clock
 	busy_until = 0.0
 	show_.to(s)
-	var hidden: bool = Show.covers(s)
-	town.visible = not hidden
-	town.process_mode = Node.PROCESS_MODE_DISABLED if hidden else Node.PROCESS_MODE_INHERIT
+	var hidden := s == "lag"
+	if not hidden:
+		stage.to(s)
+	stage.visible = not hidden
+	stage.process_mode = Node.PROCESS_MODE_DISABLED if hidden else Node.PROCESS_MODE_INHERIT
 	quality.last = 0
 
 
@@ -192,10 +185,6 @@ func _scene(s: String):
 func home():
 	siren.stop()
 	sound.hush()
-	town.set_up("fire", "burning_house")
-	for l in town.lots:
-		for c in l.cars:
-			c.node.visible = false       # the title has an empty road
 	_scene("title")
 
 
@@ -207,6 +196,8 @@ func to_title():
 
 func to_ring():
 	call = Calls.CALLS[turn % Calls.CALLS.size()]
+	stage.set_up(call.vehicle, call.place)
+	show_.picture(call.place)
 	siren.stop()
 	quality.rest()
 	_scene("ring")
@@ -221,50 +212,46 @@ func to_call():
 	_scene("call")
 	sound.hush()
 	sound.play("answer")
-	show_.picture(call.picture)
 	talk(call.say)
 	later(talk_end - clock + 0.9, to_choose)
 
 
 func to_choose():
 	_scene("choose")
-	show_.focus(1)                       # the one in the middle
+	stage.pick(1)                        # the one in the middle
 	talk("Who can help?")
 
 
 func focus(i: int):
-	show_.focus(posmod(i, show_.cards.size()))
+	stage.pick(posmod(i, Calls.VEHICLES.size()))
 	hush()
 	sound.play("tick")
-	siren.burst(Truck.KINDS[Calls.VEHICLES[show_.sel]].siren, TASTE)
+	siren.burst(Plan.KINDS[Calls.VEHICLES[stage.picked]].siren, TASTE)
 
 
 func pick():
 	siren.stop()
 	sound.play("pick")
-	var k: String = Calls.VEHICLES[show_.sel]
+	var k: String = Calls.VEHICLES[stage.picked]
 	if k == call.vehicle:
 		busy_until = INF
 		talk(call.yes)
-		show_.cards[show_.sel].truck.arcs.visible = true
+		stage.leave()
 		later(minf(talk_end - clock, 2.6), to_drive)
 		return
-	busy_until = clock + SILLY
-	show_.be_silly(show_.sel)
+	busy_until = clock + Stage.SILLY
+	stage.be_silly(stage.picked)
 	sound.play("whee", 1.0, -3.0)
 	later(1.05, func(): sound.play("boing"))
 	talk("Whoops! A banana! Try again!")
 
 
 func to_drive():
-	town.set_up(call.vehicle, call.place)
-	for l in town.lots:
-		for c in l.cars:
-			c.node.visible = true
+	stage.set_up(call.vehicle, call.place)
 	_scene("drive")
 	idle = 0.0
 	nudges = 0
-	town.set_off()
+	drive.set_off()
 	talk("Hold OK for the siren!")
 
 
@@ -273,7 +260,7 @@ func to_rescue():
 	_scene("rescue")
 	sound.play("halt")
 	hush()
-	later(0.5, func(): town.start_rescue(call.rescue))
+	later(0.5, func(): drive.start_rescue(call.rescue))
 
 
 func to_end():
@@ -283,9 +270,6 @@ func to_end():
 	later(0.7, func(): sound.play("cheer", 1.12))
 	later(talk_time(call.done) + 1.5, func(): talk("Press OK to play again!"))
 	talk(call.done)
-	town.fx.party(screen.size.x)
-	for b in town.fx.live.bit:           # it falls over the screen, wherever along the street that is
-		b.p -= town.position
 
 
 static func talk_time(words: String) -> float:
@@ -300,20 +284,20 @@ func siren_on(age: float):
 	idle = 0.0
 	show_.hint.visible = false
 	hush()
-	siren.press(Truck.KINDS[call.vehicle].siren)
-	town.burst()
+	siren.press(Plan.KINDS[call.vehicle].siren)
+	drive.burst()
 	if quality.logging:
 		if siren.bursts > was:
 			var ours := (siren.started_us - from) / 1000.0
-			print("ED2D OK %d: %d ms from the key to the game, %.1f ms more to start the siren, and about %d ms for the device to sound it: heard after about %d ms" % [
+			print("ED3D OK %d: %d ms from the key to the game, %.1f ms more to start the siren, and about %d ms for the device to sound it: heard after about %d ms" % [
 				presses, age, ours, delay, age + ours + delay])
 		else:
-			print("ED2D OK %d: %d ms from the key to the game. The siren was still sounding, so it carries on" % [presses, age])
+			print("ED3D OK %d: %d ms from the key to the game. The siren was still sounding, so it carries on" % [presses, age])
 
 
 func _siren_over(secs: float):
 	if quality.logging and scr == "drive":
-		print("ED2D siren quiet after %.2f s%s" % [secs, ": the longest it goes on. OK is still held" if siren.down else ""])
+		print("ED3D siren quiet after %.2f s%s" % [secs, ": the longest it goes on. OK is still held" if siren.down else ""])
 
 
 # ---------------------------------------------------------------- the lag test, for a grown-up
@@ -331,7 +315,7 @@ func _lag_words():
 
 func _lag_press(age: float):
 	sound.play("blip")
-	print("ED2D lag test: %d ms from the key to the game, %d ms more for the sound by what the device says, dot held back %d ms" % [age, delay, lag_by])
+	print("ED3D lag test: %d ms from the key to the game, %d ms more for the sound by what the device says, dot held back %d ms" % [age, delay, lag_by])
 	var flash := func():
 		show_.lag_dot.visible = true
 		get_tree().create_timer(0.12).timeout.connect(func(): show_.lag_dot.visible = false)
@@ -375,7 +359,7 @@ func press(what: String):
 		return
 	var by: int = {left = -1, right = 1}.get(what, 0)
 	if scr == "choose" and by and clock >= busy_until:
-		focus(show_.sel + by)
+		focus(stage.picked + by)
 	elif scr == "lag" and by:
 		lag_by = clampi(lag_by + by * 20, 0, 500)
 		_lag_words()
@@ -399,7 +383,7 @@ func release(what: String):
 	if scr == "drive":
 		siren.release(held)
 	if quality.logging and scr in ["drive", "lag"]:
-		print("ED2D OK %d let go after %d ms%s%s" % [presses, held * 1000, ", with %d repeats while held" % app.okRepeats() if app else "",
+		print("ED3D OK %d let go after %d ms%s%s" % [presses, held * 1000, ", with %d repeats while held" % app.okRepeats() if app else "",
 			". That's too quick for a finger: this remote can't tell how long OK is held" if held < Siren.INSTANT else ""])
 
 
@@ -452,12 +436,19 @@ func _notification(what):
 
 func _process(dt: float):
 	clock += dt
+	show_.waves.visible = false
+	show_.choose.visible = scr == "choose" and not stage.flying()
+	if stage.ringing():
+		show_.sounds(stage.cam.unproject_position(stage.handset.global_position), 300.0)
+	elif siren.on and scr in ["choose", "drive"]:
+		if scr == "choose":                  # a vehicle sounds its siren as it's picked out
+			stage.kind = Calls.VEHICLES[stage.picked]
+		show_.sounds(stage.cam.unproject_position(stage.horn()))
 	if scr != "drive":
 		return
-	town.truck.loud = siren.on
 	if siren.on:
-		town.sounding()
-	if town.waiting and not siren.on:
+		drive.sounding()
+	if drive.waiting and not siren.on:
 		idle += dt
 		if idle >= NUDGE and not show_.hint.visible:
 			show_.hint.visible = true
